@@ -9394,6 +9394,7 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
         <button class="ex-btn" style="background:#2F8F6E;color:#fff" onclick="StripWork.exportXlsx()">Export Excel</button>
         <button class="ex-btn" style="background:var(--surface2);color:var(--text);border:1px solid var(--border)" onclick="StripWork.exportCsv()">Export CSV</button>
         <button class="ex-btn" style="background:#C9A227;color:#fff" onclick="StripWork.openImport()">นำเข้า Excel/CSV</button>
+        <button class="ex-btn" style="background:#A6443C;color:#fff" onclick="StripWork.removeAll()">ลบทั้งหมด</button>
       </div>
     </div>
       <div id="gsBody"><div class="gx-skel tall"></div></div>
@@ -24713,6 +24714,35 @@ function endTour() {
       this.rows = this.rows.filter(x => x.id !== id); this._raw = JSON.stringify(this.rows); this.save(); this.render(); StripSum.render();
       if (typeof addHistoryLog === 'function') addHistoryLog('delete', r.partNo, r.partName, 'ลอกผิวชุบ');
       toast('ลบรายการแล้ว', 'success');
+    },
+    /* ลบรายการลอกผิวชุบทั้งหมด (ทุกแถว ไม่ขึ้นกับตัวกรอง) — ลบทีละรายการผ่าน deleteStripWork เดิม ไม่ต้องแก้ .gs */
+    async removeAll() {
+      const all = this.rows.slice(), n = all.length;
+      if (!n) { toast('ยังไม่มีรายการให้ลบ', 'error'); return; }
+      if (!await confirmBox('ลบรายการลอกผิวชุบทั้งหมด?', `จะลบทั้งหมด ${n.toLocaleString('th-TH')} รายการอย่างถาวร (ไม่ขึ้นกับตัวกรอง) — แนะนำให้กด Export Excel เก็บไว้ก่อน`, 'ลบทั้งหมด')) return;
+      let done = 0, failed = null;
+      if (this.sheet) {
+        /* เร็ว: สั่งล้างทั้งชีตครั้งเดียว (ต้องวาง 26_StripWork.gs v3 ที่มี clearStripWork) — ถ้า Server ยังเป็นเวอร์ชันเก่า ถอยไปลบทีละรายการ */
+        let fast = false;
+        try {
+          const j = await api.post({ action: 'clearStripWork', confirm: true, by: this.by() });
+          if (j && j.success === false) throw new Error(j.error || 'ลบไม่สำเร็จ');
+          fast = true; done = n;
+        } catch (e) {
+          if (!/unknown|ไม่รู้จัก|invalid action/i.test(String(e && e.message))) failed = e;
+        }
+        if (!fast && !failed) for (const r of all) {
+          try { const j = await api.post({ action: 'deleteStripWork', id: r.id, by: this.by() }); if (j && j.success === false) throw new Error(j.error || 'ลบไม่สำเร็จ'); done++; }
+          catch (e) { failed = e; break; }
+          if (done % 5 === 0 || done === n) toast(`กำลังลบ ${done.toLocaleString('th-TH')}/${n.toLocaleString('th-TH')}`, 'success');
+        }
+        this._raw = '';
+        try { await this.refresh(); } catch (e) {}
+      } else { this.rows = []; this._raw = '[]'; this.save(); done = n; }
+      this.page = 1; this.render(); StripSum.render();
+      if (done && typeof addHistoryLog === 'function') addHistoryLog('delete', 'ลอกผิวชุบ', 'ทั้งหมด', 'ลบทั้งหมด ' + done + ' รายการ');
+      if (failed) toast(`ลบได้ ${done}/${n} รายการ แล้วหยุด: ${failed.message}`, 'error');
+      else toast(`ลบรายการลอกผิวชุบทั้งหมดแล้ว (${n.toLocaleString('th-TH')} รายการ)`, 'success');
     },
     cell(k, r) { return k === 'date' ? esc(stripDate(r)) : k === 'qty' ? (r.qty === '' || r.qty == null ? '' : fmtNum(r.qty)) : k === 'price' ? (r.price === '' || r.price == null ? '' : stripMoney(r.price)) : k === 'total' ? (stripTotal(r) ? '<b>' + stripMoney(stripTotal(r)) + '</b>' : '') : esc(r[k]); },
     render() {
