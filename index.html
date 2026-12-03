@@ -24588,7 +24588,7 @@ function endTour() {
   const stripDateField = (name, iso) => dateField(name, stripIsoToDMY(iso)).replace('placeholder="d/m/yyyy"', 'placeholder="dd/mm/yyyy" maxlength="10"');
   const stripLocalISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const StripWork = {
-    rows: [], q: '', year: 'all', model: 'all', maker: 'all', page: 1, per: 100,
+    rows: [], q: '', year: 'all', model: 'all', maker: 'all', order: 'desc', page: 1, per: 100,   // order: desc = เดือนใหม่→เก่า · asc = เก่า→ใหม่
     sheet: false,   // true = ต่อชีต STRIP_WORK ได้ (Apps Script ไฟล์ 26_StripWork.gs) · false = เก็บในเครื่องนี้ก่อน
     /* ชั้นเก็บข้อมูล: อ่านแคช/ที่เก็บเดิมในเครื่องก่อนให้หน้าขึ้นเร็ว แล้วซิงค์กับชีต (refresh) */
     loadLocal() {
@@ -24640,7 +24640,7 @@ function endTour() {
       const q = this.q.trim().toLowerCase();
       return this.rows.filter(r => (this.year === 'all' || stripYear(r) === this.year) && (this.model === 'all' || stripUp(r.model) === this.model) && (this.maker === 'all' || stripUp(r.maker) === this.maker)
         && (!q || STRIP_FIELDS.some(([k]) => String(r[k] == null ? '' : r[k]).toLowerCase().includes(q))))
-        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id).localeCompare(String(a.id)));
+        .sort((a, b) => (this.order === 'asc' ? -1 : 1) * (String(b.date || '').localeCompare(String(a.date || '')) || String(b.id).localeCompare(String(a.id))));
     },
     /* ── Popup เพิ่ม / แก้ไข (ใช้ openModal เดียวกับหมวดอื่น) ── */
     openForm(id) {
@@ -24757,13 +24757,18 @@ function endTour() {
       $('#gsFilters').innerHTML = `
         <label>ปี<select onchange="StripWork.set('year',this.value)">${opt('all', 'ทุกปี', this.year === 'all')}${years.map(y => opt(y, y + 543, this.year === y)).join('')}</select></label>
         <label>Model<select onchange="StripWork.set('model',this.value)">${opt('all', 'ทั้งหมด', this.model === 'all')}${models.map(m => opt(m, m, this.model === m)).join('')}</select></label>
-        <label>Maker<select onchange="StripWork.set('maker',this.value)">${opt('all', 'ทั้งหมด', this.maker === 'all')}${makers.map(m => opt(m, m, this.maker === m)).join('')}</select></label>`;
+        <label>Maker<select onchange="StripWork.set('maker',this.value)">${opt('all', 'ทั้งหมด', this.maker === 'all')}${makers.map(m => opt(m, m, this.maker === m)).join('')}</select></label>
+        <label>เรียงเดือน<select onchange="StripWork.set('order',this.value)">${opt('desc', 'ใหม่ → เก่า', this.order !== 'asc')}${opt('asc', 'เก่า → ใหม่', this.order === 'asc')}</select></label>`;
       if (!this.rows.length) { host.innerHTML = `<div class="gx-empty"><strong>ยังไม่มีรายการ ลอกผิวชุบ</strong><span>กดปุ่ม "เพิ่มรายการ" เพื่อกรอกข้อมูลได้เลย</span></div>`; return; }
       const list = this.view(), pages = Math.max(1, Math.ceil(list.length / this.per));
       if (this.page > pages) this.page = pages;
       const from = (this.page - 1) * this.per;
       const sumQ = list.reduce((a, r) => a + (numOf(r.qty) || 0), 0), sumV = list.reduce((a, r) => a + stripTotal(r), 0);
-      const body = list.slice(from, from + this.per).map((r, i) => `<tr><td class="r">${from + i + 1}</td>${STRIP_COLS.map(([k]) => `<td${(k === 'qty' || k === 'price' || k === 'total') ? ' style="text-align:right"' : ''}>${this.cell(k, r)}</td>`).join('')}<td class="act" style="white-space:nowrap"><button class="gx-icon-btn" title="แก้ไข" aria-label="แก้ไข ${esc(r.partNo)}" onclick="StripWork.openForm('${esc(r.id)}')">${ICON.edit}</button> <button class="gx-icon-btn danger" title="ลบ" aria-label="ลบ ${esc(r.partNo)}" onclick="StripWork.remove('${esc(r.id)}')">${ICON.trash}</button></td></tr>`).join('');
+      /* จัดกลุ่มตามเดือน: แถวหัวเดือน + ยอดรวมของเดือน (นับจากทุกแถวตามตัวกรอง ไม่ใช่แค่หน้านี้) */
+      const mKey = r => { const m = String(r.date || '').match(/^(\d{4})-(\d{2})/); return m ? m[1] + '-' + m[2] : ''; };
+      const mSum = {}; list.forEach(r => { const k = mKey(r), t = mSum[k] || (mSum[k] = { n: 0, q: 0, v: 0 }); t.n++; t.q += numOf(r.qty) || 0; t.v += stripTotal(r); });
+      let lastM = null;
+      const body = list.slice(from, from + this.per).map((r, i) => { const k = mKey(r); let head = ''; if (k !== lastM) { lastM = k; const t = mSum[k], lbl = k ? STRIP_MONTHS_FULL[+k.slice(5) - 1] + ' ' + (+k.slice(0, 4) + 543) : 'ไม่ระบุวันที่'; head = `<tr class="gs-month"><td colspan="${STRIP_COLS.length + 2}" style="background:var(--surface2);font-weight:700;text-align:left">${esc(lbl)} <span style="font-weight:500;opacity:.8">· ${t.n.toLocaleString('th-TH')} รายการ · ${t.q.toLocaleString('th-TH')} ชิ้น · ${stripMoney(t.v)} บาท</span></td></tr>`; } return head + `<tr><td class="r">${from + i + 1}</td>${STRIP_COLS.map(([k]) => `<td${(k === 'qty' || k === 'price' || k === 'total') ? ' style="text-align:right"' : ''}>${this.cell(k, r)}</td>`).join('')}<td class="act" style="white-space:nowrap"><button class="gx-icon-btn" title="แก้ไข" aria-label="แก้ไข ${esc(r.partNo)}" onclick="StripWork.openForm('${esc(r.id)}')">${ICON.edit}</button> <button class="gx-icon-btn danger" title="ลบ" aria-label="ลบ ${esc(r.partNo)}" onclick="StripWork.remove('${esc(r.id)}')">${ICON.trash}</button></td></tr>`; }).join('');
       host.innerHTML = `<section class="ex-card"><div class="ex-scroll"><table class="ex-table ex-left"><thead><tr><th>#</th>${STRIP_COLS.map(([, l]) => `<th>${esc(l)}</th>`).join('')}<th></th></tr></thead><tbody>${body || `<tr><td colspan="${STRIP_COLS.length + 2}">ไม่พบรายการตามตัวกรอง</td></tr>`}</tbody></table></div>
         <div class="ex-foot"><b>รวมตามตัวกรอง ${sumQ.toLocaleString('th-TH')} ชิ้น · ${stripMoney(sumV)} บาท</b> · แสดง ${list.length ? (from + 1).toLocaleString('th-TH') : 0}–${Math.min(from + this.per, list.length).toLocaleString('th-TH')} จาก ${list.length.toLocaleString('th-TH')} รายการ${list.length !== this.rows.length ? ` (ทั้งหมด ${this.rows.length.toLocaleString('th-TH')})` : ''}
           ${pages > 1 ? ` · <button class="ex-btn" onclick="StripWork.go(-1)" ${this.page <= 1 ? 'disabled' : ''}>‹</button> หน้า ${this.page}/${pages} <button class="ex-btn" onclick="StripWork.go(1)" ${this.page >= pages ? 'disabled' : ''}>›</button>` : ''}</div></section>`;
