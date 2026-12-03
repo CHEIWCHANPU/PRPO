@@ -9393,7 +9393,7 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
         <button class="ex-btn" onclick="StripWork.openForm()">+ เพิ่มรายการ</button>
         <button class="ex-btn" style="background:#2F8F6E;color:#fff" onclick="StripWork.exportXlsx()">Export Excel</button>
         <button class="ex-btn" style="background:var(--surface2);color:var(--text);border:1px solid var(--border)" onclick="StripWork.exportCsv()">Export CSV</button>
-        <button class="ex-btn" style="background:#C9A227;color:#fff" onclick="StripWork.openImport()">นำเข้า CSV</button>
+        <button class="ex-btn" style="background:#C9A227;color:#fff" onclick="StripWork.openImport()">นำเข้า Excel/CSV</button>
       </div>
     </div>
       <div id="gsBody"><div class="gx-skel tall"></div></div>
@@ -24562,6 +24562,25 @@ function endTour() {
     if (/หมายเหตุ|remark/.test(h)) return 'remark';
     return null;
   };
+  /* ── อ่านไฟล์ Excel (.xlsx/.xls) → แถวข้อความ (หาชีต/แถวหัวตารางที่มี วันที่ + Part No. ให้เอง) ── */
+  const stripXlsxRows = buf => {
+    const wb = XLSX.read(buf, { type: 'array' });
+    const names = wb.SheetNames.slice().sort((a, b) => (/ลอกผิว|strip/i.test(b) ? 1 : 0) - (/ลอกผิว|strip/i.test(a) ? 1 : 0));   // ชีตชื่อ ลอกผิวชุบ ก่อน
+    for (const nm of names) {
+      const all = XLSX.utils.sheet_to_json(wb.Sheets[nm], { header: 1, raw: true, defval: '', blankrows: false });
+      for (let h = 0; h < Math.min(all.length, 15); h++) {
+        const keys = all[h].map(stripCsvKey);
+        if (!keys.includes('date') || !keys.includes('partNo')) continue;
+        const di = keys.indexOf('date');
+        return all.slice(h).map((r, i) => r.map((c, j) => {
+          if (i > 0 && j === di && typeof c === 'number' && c > 20000) { const d = XLSX.SSF.parse_date_code(c); return d ? `${d.y}-${d.m}-${d.d}` : ''; }   // เลขวันที่ของ Excel → yyyy-m-d
+          if (c instanceof Date) return `${c.getFullYear()}-${c.getMonth() + 1}-${c.getDate()}`;
+          return String(c == null ? '' : c);
+        }));
+      }
+    }
+    return [];
+  };
   /* ── ช่องวันที่ dd/mm/yyyy (ค.ศ.) สำหรับฟอร์มลอกผิวชุบ — เก็บเป็น yyyy-mm-dd เหมือนเดิม ── */
   const stripIsoToDMY = iso => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
   const stripDmyToIso = s => { const n = normDMY(s); if (!n) return ''; const [d, mo, y] = n.split('/').map(Number); return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`; };
@@ -24723,12 +24742,12 @@ function endTour() {
     openImport() {
       let parsed = null, fname = '';
       const el = openModal({
-        wide: true, title: 'นำเข้าข้อมูลลอกผิวชุบจาก CSV',
-        sub: 'ใช้ไฟล์ CSV / แท็บ (UTF-8 หรือ Excel ไทย) — ระบบจับคู่คอลัมน์ให้เอง รองรับวันที่ พ.ศ./ค.ศ. และคำนวณราคาจากช่อง "รวม" ถ้าไม่มีราคาต่อชิ้น',
-        body: `<div class="mt-drop" id="gsDrop" tabindex="0" role="button" aria-label="เลือกไฟล์ CSV">
+        wide: true, title: 'นำเข้าข้อมูลลอกผิวชุบจาก Excel / CSV',
+        sub: 'ใช้ไฟล์ Excel (.xlsx) หรือ CSV / แท็บ (UTF-8 หรือ Excel ไทย) — ระบบจับคู่คอลัมน์ตามหัวตารางให้เอง รองรับวันที่ พ.ศ./ค.ศ. และคำนวณราคาจากช่อง "รวม" ถ้าไม่มีราคาต่อชิ้น',
+        body: `<div class="mt-drop" id="gsDrop" tabindex="0" role="button" aria-label="เลือกไฟล์ Excel หรือ CSV">
             <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13l3 4M11 13l-3 4M14 13h2M14 17h2"/></svg>
-            <b>ลากไฟล์ CSV มาวาง หรือคลิกเพื่อเลือก</b><span>.csv · .tsv · .txt</span>
-            <input type="file" id="gsFile" accept=".csv,.tsv,.txt" hidden></div>
+            <b>ลากไฟล์ Excel / CSV มาวาง หรือคลิกเพื่อเลือก</b><span>.xlsx · .xls · .csv · .tsv · .txt</span>
+            <input type="file" id="gsFile" accept=".xlsx,.xls,.csv,.tsv,.txt" hidden></div>
           <div id="gsPreview"></div>
           <div class="mt-progress" id="gsProg" hidden><div><i id="gsBarI"></i></div><span id="gsProgText"></span></div>
           <p class="gx-form-err" id="gsImpErr" role="alert"></p>`,
@@ -24737,9 +24756,9 @@ function endTour() {
       el.querySelector('[data-close2]').onclick = closeModal;
       const drop = $('#gsDrop'), input = $('#gsFile'), prev = $('#gsPreview'), err = $('#gsImpErr'), btn = $('#gsImport');
       const fmtN = v => Number(v).toLocaleString('th-TH');
-      const parse = txt => {
-        const rows = stripParseCsv(txt);
-        if (rows.length < 2) return { error: 'ไม่พบข้อมูลในไฟล์' };
+      const parse = src => {
+        const rows = Array.isArray(src) ? src : stripParseCsv(src);
+        if (rows.length < 2) return { error: 'ไม่พบข้อมูลในไฟล์ (Excel ต้องมีหัวตาราง วันที่ และ Part No.)' };
         const keys = rows[0].map(stripCsvKey);
         if (!keys.includes('date') || !keys.includes('partNo')) return { error: 'หัวตารางไม่ตรง — ต้องมีคอลัมน์ วันที่ และ Part No.' };
         const recs = [], bad = [];
@@ -24788,7 +24807,12 @@ function endTour() {
         err.textContent = ''; btn.disabled = true;
         try {
           const buf = await file.arrayBuffer(); let txt;
-          try { txt = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { txt = new TextDecoder('windows-874').decode(buf); }
+          if (/\.xlsx?$/i.test(file.name)) {
+            if (typeof XLSX === 'undefined') throw new Error('ยังโหลดตัวอ่าน Excel ไม่เสร็จ ลองใหม่อีกครั้ง');
+            txt = stripXlsxRows(buf);
+          } else {
+            try { txt = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { txt = new TextDecoder('windows-874').decode(buf); }
+          }
           prev.innerHTML = '<div class="gx-skel"></div>';
           try { this._raw = ''; await this.refresh(); } catch (e) {}   // เทียบกับข้อมูลล่าสุดในชีต
           const P = parse(txt);
