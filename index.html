@@ -9372,13 +9372,13 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
     <section class="ex-hero">
       <div>
         <h1>ลอกผิวชุบ</h1>
-        <p>สรุปรายเดือน/รายปี (จำนวนรายการ · ของเสียที่ต้องลอกผิว · มูลค่า) อยู่ด้านบน เลื่อนลงมาเป็นรายการ — เพิ่ม / แก้ไข / ลบ ค้นหา กรองตามปี · Model · Maker และ Export เป็นไฟล์ Excel (ข้อมูลเก็บในชีต STRIP_WORK ของ Google Sheet ผ่าน Apps Script)</p>
+        <p>ด้านบนเป็นสรุปสำหรับผู้บริหาร (ตัวเลขหลัก · แนวโน้ม · อันดับที่ควรโฟกัส) กดดูรายละเอียดเชิงลึกได้ เลื่อนลงมาเป็นรายการ — เพิ่ม / แก้ไข / ลบ ค้นหา กรองตามปี · Model · Maker และ Export เป็นไฟล์ Excel (ข้อมูลเก็บในชีต STRIP_WORK ของ Google Sheet ผ่าน Apps Script)</p>
       </div>
     </section>
 
     <!-- ── สรุป ── -->
     <section id="gsSummary">
-      <div class="ex-slide-title"><h2>สรุป</h2><span>รายเดือน · รายปี · จำนวนของเสีย · มูลค่า · Maker · Model · ลูกค้า</span></div>
+      <div class="ex-slide-title"><h2>สรุปผู้บริหาร</h2><span>ภาพรวม · แนวโน้ม · Top Maker / Model / ลูกค้า</span></div>
       <div class="ex-bar" id="gssBar"></div>
       <div id="gssBody"><div class="gx-skel tall"></div></div>
     </section>
@@ -9399,7 +9399,12 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
     </div>
       <div id="gsBody"><div class="gx-skel tall"></div></div>
     </section>
-    <style>#page-gwstrip{--ex-a:#2E5395;--ex-up:#A6443C;--ex-dn:#2F8F6E}#page-gwstrip .ex-scroll{max-height:68vh}#page-gwstrip tr.gs-canc td{background:rgba(201,162,39,.14)}#page-gwstrip #gssBar{position:static}#page-gwstrip .gs-yr{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:1.1rem 0 .4rem;padding:.55rem .9rem;border-radius:10px;background:var(--surface2);font-size:.95rem}#page-gwstrip details.gs-mo{border:1px solid var(--border);border-radius:10px;margin:.4rem 0;background:var(--surface)}#page-gwstrip details.gs-mo>summary{cursor:pointer;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.6rem .9rem;list-style:none}#page-gwstrip details.gs-mo>summary::-webkit-details-marker{display:none}#page-gwstrip details.gs-mo[open]>summary{border-bottom:1px solid var(--border)}#page-gwstrip details.gs-mo>summary span{color:var(--text-muted,#667)}</style>
+    <style>#page-gwstrip{--ex-a:#2E5395;--ex-up:#A6443C;--ex-dn:#2F8F6E}#page-gwstrip .ex-scroll{max-height:68vh}#page-gwstrip tr.gs-canc td{background:rgba(201,162,39,.14)}#page-gwstrip #gssBar{position:static}#page-gwstrip .gs-yr{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:1.1rem 0 .4rem;padding:.55rem .9rem;border-radius:10px;background:var(--surface2);font-size:.95rem}#page-gwstrip details.gs-mo{border:1px solid var(--border);border-radius:10px;margin:.4rem 0;background:var(--surface)}#page-gwstrip details.gs-mo>summary{cursor:pointer;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.6rem .9rem;list-style:none}#page-gwstrip details.gs-mo>summary::-webkit-details-marker{display:none}#page-gwstrip details.gs-mo[open]>summary{border-bottom:1px solid var(--border)}#page-gwstrip details.gs-mo>summary span{color:var(--text-muted,#667)}#page-gwstrip .xs-head{border-radius:14px;padding:1.1rem 1.3rem;margin-bottom:1rem;color:#fff;background:linear-gradient(135deg,#1F3C75,#2E5395 60%,#3B6BB5);box-shadow:var(--shadow-card)}#page-gwstrip .xs-head-t{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap}#page-gwstrip .xs-tag{font-size:.72rem;font-weight:800;letter-spacing:.4px;padding:.15rem .6rem;border-radius:999px;background:rgba(255,255,255,.18)}#page-gwstrip .xs-scope{font-size:.85rem;opacity:.9}#page-gwstrip .xs-lead{margin:.55rem 0 .2rem;font-size:1.3rem;line-height:1.5}#page-gwstrip .xs-lead b{font-weight:800}#page-gwstrip .xs-sub{margin:0;font-size:.95rem;opacity:.92}#page-gwstrip .xs-head .xs-bad{color:#FFB4AB}#page-gwstrip .xs-head .xs-good{color:#9BE7C4}#page-gwstrip .xs-bad{color:var(--ex-up);font-weight:700}#page-gwstrip .xs-good{color:var(--ex-dn);font-weight:700}
+#page-gwstrip .xs-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;margin-bottom:1rem}#page-gwstrip .xs-kpi{background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--border);border-radius:12px;padding:.9rem 1rem;box-shadow:var(--shadow-card);display:flex;flex-direction:column;gap:.2rem;min-width:0}#page-gwstrip .xs-kpi.primary{border-top-color:var(--ex-a)}#page-gwstrip .xs-kl{font-size:.8rem;color:var(--muted);font-weight:600}#page-gwstrip .xs-kpi>b{font-size:2.1rem;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#page-gwstrip .xs-kpi>b small{font-size:.85rem;font-weight:600;color:var(--muted)}#page-gwstrip .xs-kc{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;min-height:1.4em;font-size:.76rem;color:var(--muted)}#page-gwstrip .xs-kc em{font-style:normal}#page-gwstrip .xs-chip{font-weight:800;font-size:.78rem;padding:.1rem .5rem;border-radius:999px}#page-gwstrip .xs-chip.bad{color:var(--ex-up);background:color-mix(in srgb,var(--ex-up) 14%,transparent)}#page-gwstrip .xs-chip.good{color:var(--ex-dn);background:color-mix(in srgb,var(--ex-dn) 14%,transparent)}
+#page-gwstrip .xs-main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:1rem;margin-bottom:1rem}#page-gwstrip .xs-ins ul{margin:.3rem 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.7rem}#page-gwstrip .xs-ins li{padding-left:.9rem;border-left:3px solid var(--ex-a);font-size:.92rem;line-height:1.5}
+#page-gwstrip .xs-ranks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-bottom:1rem}#page-gwstrip .xs-rank ol{list-style:none;margin:.4rem 0 0;padding:0;display:flex;flex-direction:column;gap:.65rem}#page-gwstrip .xs-rank li{display:grid;grid-template-columns:1.6rem minmax(0,1fr) auto;gap:.6rem;align-items:center}#page-gwstrip .xs-rk{width:1.5rem;height:1.5rem;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:800;background:var(--surface2);color:var(--muted)}#page-gwstrip .xs-rank li:first-child .xs-rk{background:var(--ex-a);color:#fff}#page-gwstrip .xs-nm{min-width:0}#page-gwstrip .xs-nm>b{display:block;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#page-gwstrip .xs-bar{height:7px;border-radius:99px;background:var(--surface2);margin-top:.25rem;overflow:hidden}#page-gwstrip .xs-bar i{display:block;height:100%;border-radius:99px;background:var(--ex-a)}#page-gwstrip .xs-vl{text-align:right;font-variant-numeric:tabular-nums}#page-gwstrip .xs-vl b{display:block;font-size:.9rem}#page-gwstrip .xs-vl small{color:var(--muted);font-size:.72rem}
+#page-gwstrip details.xs-more{border:1px dashed var(--border);border-radius:12px;padding:.2rem .9rem .9rem;margin-top:.4rem}#page-gwstrip details.xs-more>summary{cursor:pointer;display:flex;gap:.5rem;flex-wrap:wrap;align-items:baseline;padding:.7rem 0;list-style:none}#page-gwstrip details.xs-more>summary::-webkit-details-marker{display:none}#page-gwstrip details.xs-more>summary span{color:var(--muted);font-size:.85rem;margin-left:auto}#page-gwstrip details.xs-more>summary::before{content:'▸ ';color:var(--ex-a)}#page-gwstrip details.xs-more[open]>summary::before{content:'▾ '}
+@media (max-width:1100px){#page-gwstrip .xs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#page-gwstrip .xs-main,#page-gwstrip .xs-ranks{grid-template-columns:1fr}}@media print{#page-gwstrip details.xs-more{display:none}}</style>
   </div>
 
   <!-- ═══════════ SUMMARY MEETING ═══════════ -->
@@ -24975,42 +24980,94 @@ function endTour() {
           + D.tbl(['วันที่', 'Model', 'ลูกค้า', 'Part No.', 'Part Name', 'Maker', 'จำนวน (ชิ้น)', 'ราคา/ชิ้น', 'รวม (บาท)'],
             m.items.map(i => [esc(stripDate(i.r)), esc(i.r.model), esc(i.r.cus), esc(i.r.partNo), esc(i.r.partName), esc(i.r.maker), n(i.vol), i.price ? money(i.price) : '', i.val ? '<b>' + money(i.val) + '</b>' : '']), 'ex-left') + `</details>`).join('');
       }).join('');
+      /* ═══ Executive Summary ═══ */
+      const money0 = v => Math.round(v || 0).toLocaleString('th-TH');
+      const useVal = val > 0, mk = useVal ? 'val' : 'vol', mkU = useVal ? 'บาท' : 'ชิ้น';
+      const fmtM = v => useVal ? money0(v) : n(v);
+      const fy = this.year === 'all' ? years[years.length - 1] : this.year;
+      const fyRows = raw.filter(x => x.y === fy);
+      const maxMo = Math.max(0, ...fyRows.map(x => x.mo || 0));
+      const prevRows = raw.filter(x => x.y === fy - 1 && (!maxMo || (x.mo || 0) <= maxMo));
+      const hasPrev = raw.some(x => x.y === fy - 1);
+      const partial = maxMo && maxMo < 12;
+      const cmpLbl = hasPrev ? `ปี ${fy + 543}${partial ? ' (ม.ค.–' + STRIP_MONTHS[maxMo - 1] + ')' : ''} เทียบปี ${fy + 542}${partial ? ' ช่วงเดียวกัน' : ''}` : '';
+      const pctOf = (a, b) => b ? (a - b) / Math.abs(b) * 100 : null;
+      const chip = (a, b) => { const p = pctOf(a, b); if (p == null) return ''; if (Math.abs(p) < 0.05) return '<span class="xs-chip" style="background:var(--surface2);color:var(--muted)">= ไม่เปลี่ยน</span>'; const up = p >= 0; return `<span class="xs-chip ${up ? 'bad' : 'good'}">${up ? '▲' : '▼'} ${Math.abs(p).toFixed(1)}%</span>`; };
+      const fyN = fyRows.length, fyVol = sum(fyRows, 'vol'), fyVal = sum(fyRows, 'val');
+      const pvN = prevRows.length, pvVol = sum(prevRows, 'vol'), pvVal = sum(prevRows, 'val');
+      const nMonths = byM.length || 1;
+      const peak = byM.slice().sort((a, b) => (b[mk] - a[mk]))[0];
+      const share = (v, t) => t ? (v / t * 100) : 0;
+      const tot = sum(cur, mk);
+      const topOf = list => list.slice().sort((a, b) => b[mk] - a[mk] || b.n - a.n);
+      const tMk = topOf(byMk), tMd = topOf(byMd), tCus = topOf(byCus);
+      const real = l => l.filter(x => x.k !== '(ไม่ระบุ)');
+      const top3 = l => share(l.slice(0, 3).reduce((a, x) => a + x[mk], 0), tot);
+      const avgPrice = vol ? val / vol : 0;
+      let trend = null;
+      if (byM.length >= 6) { const l3 = byM.slice(-3), p3 = byM.slice(-6, -3); trend = { a: sum(l3, mk), b: sum(p3, mk), lab: `${STRIP_MONTHS[l3[0].m - 1]}–${STRIP_MONTHS[l3[2].m - 1]} ${String(l3[2].y + 543).slice(-2)}` }; }
+      const scope = this.year === 'all' ? `ภาพรวม ${years.length} ปี (${years[0] + 543}–${years[years.length - 1] + 543})` : `ปี ${this.year + 543}`;
+
+      const head = `<div class="xs-head">
+        <div class="xs-head-t"><span class="xs-tag">สรุปสำหรับผู้บริหาร</span><span class="xs-scope">${scope}</span></div>
+        <p class="xs-lead">งานลอกผิวชุบ <b>${n(cur.length)} รายการ</b> · ของเสีย <b>${n(vol)} ชิ้น</b>${useVal ? ` · มูลค่ารวม <b>${money0(val)} บาท</b>` : ''}${hasPrev && pvVal ? ` — ${pctOf(fyVal, pvVal) >= 0 ? 'เพิ่มขึ้น' : 'ลดลง'} <b class="${pctOf(fyVal, pvVal) >= 0 ? 'xs-bad' : 'xs-good'}">${Math.abs(pctOf(fyVal, pvVal)).toFixed(1)}%</b> จากช่วงเดียวกันของปีก่อน` : ''}</p>
+        <p class="xs-sub">${real(tMk)[0] ? `Maker ที่มีของเสียสูงสุดคือ <b>${esc(real(tMk)[0].k)}</b> (${share(real(tMk)[0][mk], tot).toFixed(0)}% ของ${useVal ? 'มูลค่า' : 'จำนวน'}) ` : ''}${real(tMd)[0] ? `· Model ที่ควรจับตา <b>${esc(real(tMd)[0].k)}</b>` : ''}</p>
+      </div>`;
+
+      const kpi = (label, big, unit, cmp, tone) => `<div class="xs-kpi ${tone || ''}"><span class="xs-kl">${label}</span><b>${big}<small>${unit}</small></b><div class="xs-kc">${cmp || '<span class="xs-na">—</span>'}</div></div>`;
+      const cmpTxt = (a, b) => hasPrev && b ? `${chip(a, b)}<em>${cmpLbl}</em>` : (hasPrev ? '' : '<em>ไม่มีข้อมูลปีก่อนเทียบ</em>');
+      const kpis = `<div class="xs-kpis">
+        ${useVal ? kpi('มูลค่าลอกผิวรวม', money0(val), ' บาท', cmpTxt(fyVal, pvVal), 'primary') : kpi('จำนวนงานลอกผิว', n(cur.length), ' รายการ', cmpTxt(fyN, pvN), 'primary')}
+        ${kpi('ของเสียที่ต้องลอกผิว', n(vol), ' ชิ้น', cmpTxt(fyVol, pvVol))}
+        ${kpi('จำนวนงาน', n(cur.length), ' รายการ', useVal ? cmpTxt(fyN, pvN) : '')}
+        ${kpi(useVal ? 'เฉลี่ยต่อเดือน' : 'ของเสียเฉลี่ย/เดือน', useVal ? money0(val / nMonths) : n(vol / nMonths), useVal ? ' บาท' : ' ชิ้น', `<em>จาก ${nMonths} เดือนที่มีงาน</em>`)}
+      </div>`;
+
+      const rankCard = (title, list) => {
+        const t = list.slice(0, 5), mx = t[0] ? t[0][mk] || 1 : 1;
+        return `<section class="ex-card xs-rank"><header><h3>${title}</h3><p>Top 5 · เรียงตาม${useVal ? 'มูลค่า' : 'จำนวนชิ้น'} · Top 3 รวม ${top3(list).toFixed(0)}%</p></header><ol>${t.map((x, i) => `<li><span class="xs-rk">${i + 1}</span><div class="xs-nm"><b title="${esc(x.k)}">${esc(x.k)}</b><div class="xs-bar"><i style="width:${Math.max(3, x[mk] / mx * 100).toFixed(1)}%"></i></div></div><div class="xs-vl"><b>${fmtM(x[mk])}</b><small>${share(x[mk], tot).toFixed(1)}%</small></div></li>`).join('')}</ol></section>`;
+      };
+
+      const ins = [];
+      if (peak) ins.push(`<b>เดือนที่สูงสุด:</b> ${STRIP_MONTHS_FULL[peak.m - 1]} ${peak.y + 543} — ${n(peak.vol)} ชิ้น${useVal ? ' · ' + money0(peak.val) + ' บาท' : ''} (${share(peak[mk], tot).toFixed(0)}% ของทั้งหมด)`);
+      if (trend && trend.b) { const p = pctOf(trend.a, trend.b); ins.push(`<b>แนวโน้มล่าสุด:</b> 3 เดือนล่าสุด (${trend.lab}) <span class="${p >= 0 ? 'xs-bad' : 'xs-good'}">${p >= 0 ? 'เพิ่มขึ้น' : 'ลดลง'} ${Math.abs(p).toFixed(0)}%</span> เทียบ 3 เดือนก่อนหน้า`); }
+      if (real(tMk)[0]) ins.push(`<b>ความกระจุกตัว:</b> Maker อันดับ 1 (${esc(real(tMk)[0].k)}) ${share(real(tMk)[0][mk], tot).toFixed(0)}% · Top 3 Maker รวม ${top3(tMk).toFixed(0)}% — แก้ที่ไม่กี่รายก็ลดได้มาก`);
+      if (useVal && avgPrice) ins.push(`<b>ต้นทุนลอกผิวเฉลี่ย:</b> ${avgPrice.toLocaleString('th-TH', { maximumFractionDigits: 2 })} บาท/ชิ้น`);
+      if (!useVal) ins.push(`<b>หมายเหตุ:</b> ยังไม่ได้กรอกราคาลอกผิวชุบ/ชิ้น จึงจัดอันดับตามจำนวนชิ้นแทนมูลค่า`);
+      const insights = `<section class="ex-card xs-ins"><header><h3>ประเด็นสำคัญ</h3><p>สรุปอัตโนมัติจากข้อมูลที่เลือก</p></header><ul>${ins.map(t => `<li>${t}</li>`).join('')}</ul></section>`;
+
+      const yrTbl = D.tbl(['ปี', 'รายการ', 'ของเสีย (ชิ้น)', 'มูลค่า (บาท)', 'มูลค่า เทียบปีก่อน'], byY.slice().reverse().map(r => { const prev = byY[byY.indexOf(r) - 1]; return [`<b>${r.y + 543}</b>`, n(r.n), n(r.vol), `<b>${money(r.val)}</b>`, prev ? chip(r.val, prev.val) : '—']; }));
+
       host.innerHTML = `
-        <div class="ex-kpis">
-          ${D.kpi('งานลอกผิวชุบ', n(cur.length), 'รายการ · ' + (this.year === 'all' ? years.map(y => y + 543).join(', ') : 'ปี ' + (this.year + 543)), 'primary')}
-          ${D.kpi('ของเสียที่ต้องลอกผิว', n(vol), 'ชิ้น')}
-          ${D.kpi('มูลค่าลอกผิวรวม', money(val), 'บาท')}
-          ${D.kpi('Model', n(uq('model')), 'ไม่ซ้ำกัน')}
-          ${D.kpi('ลูกค้า', n(uq('cus')), 'ไม่ซ้ำกัน')}
-          ${D.kpi('Maker', n(uq('maker')), 'ไม่ซ้ำกัน')}
+        ${head}
+        ${kpis}
+        <div class="xs-main">
+          ${D.card(useVal ? 'แนวโน้มรายเดือน — มูลค่า (บาท) และของเสีย (ชิ้น)' : 'แนวโน้มรายเดือน — ของเสีย (ชิ้น)', 'ย้อนหลังสูงสุด 24 เดือนที่มีงาน', '<div class="ex-chart"><canvas id="exSwMonth"></canvas></div>')}
+          ${insights}
         </div>
-        <div class="ex-grid g2">
-          ${D.card('มูลค่าลอกผิวชุบรายเดือน (บาท) + ของเสีย (ชิ้น)', 'แท่ง = มูลค่า · เส้น = จำนวนชิ้น', '<div class="ex-chart"><canvas id="exSwMonth"></canvas></div>')}
-          ${D.card('งานลอกผิวชุบแต่ละปี (รายการ)', null, '<div class="ex-chart"><canvas id="exSwYear"></canvas></div>')}
+        <div class="xs-ranks">
+          ${rankCard('Maker', tMk)}
+          ${rankCard('Model', tMd)}
+          ${rankCard('ลูกค้า', tCus)}
         </div>
-        <div class="ex-grid g2" style="margin-top:1rem">
-          ${D.card('สรุปรายเดือน', 'จำนวนรายการ · ของเสีย · มูลค่า (รวมแต่ละปีท้ายตาราง)', D.tbl(['เดือน', 'รายการ', 'ของเสีย (ชิ้น)', 'มูลค่า (บาท)'], monthRows, 'ex-left'))}
-          ${D.card('ตารางสรุปรายปี', 'เทียบ % กับปีก่อนหน้า', D.tbl(['ปี', 'รายการ', '% เทียบปีก่อน', 'ของเสีย (ชิ้น)', 'มูลค่า (บาท)'], byY.slice().reverse().map(r => { const prev = byY[byY.indexOf(r) - 1]; return [`<b>${r.y + 543}</b>`, `<b>${n(r.n)}</b>`, prev ? D.dl(r.val, prev.val) : '—', n(r.vol), `<b>${money(r.val)}</b>`]; })))}
-        </div>
-        <div style="margin-top:1rem">${D.card('รายการแยกตามเดือน', 'กดที่เดือนเพื่อดูรายการ · สรุปรวมแต่ละเดือนและแต่ละปี', detail)}</div>
-        <div class="ex-grid g2" style="margin-top:1rem">
-          ${D.card('Maker ที่มีงานลอกผิวชุบมากสุด', 'Top 10 (รายการ)', '<div class="ex-chart"><canvas id="exSwMaker"></canvas></div>')}
-          ${D.card('สรุปตาม Maker', null, D.tbl(['Maker', 'รายการ', 'จำนวน (ชิ้น)', 'มูลค่า (บาท)', 'Model', 'ชิ้นงาน'], byMk.map(x => [`<b>${esc(x.k)}</b>`, n(x.n), n(x.vol), money(x.val), n(x.models), n(x.parts)]), 'ex-left'))}
-        </div>
-        <div class="ex-grid g2" style="margin-top:1rem">
-          ${D.card('สรุปตาม Model', null, D.tbl(['Model', 'รายการ', 'จำนวน (ชิ้น)', 'มูลค่า (บาท)', 'ลูกค้า', 'Maker'], byMd.map(x => [`<b>${esc(x.k)}</b>`, n(x.n), n(x.vol), money(x.val), n(x.cus), n(x.makers)]), 'ex-left'))}
-          ${D.card('สรุปตามลูกค้า', null, D.tbl(['ลูกค้า', 'รายการ', 'จำนวน (ชิ้น)', 'มูลค่า (บาท)', 'Model', 'Maker'], byCus.map(x => [`<b>${esc(x.k)}</b>`, n(x.n), n(x.vol), money(x.val), n(x.models), n(x.makers)]), 'ex-left'))}
-        </div>`;
+        <details class="xs-more"><summary><b>ดูรายละเอียดเชิงลึก</b><span>เทียบรายปี · ตารางรายเดือน · รายการแยกตามเดือน · ตาม Maker / Model / ลูกค้า</span></summary>
+          <div class="ex-grid g2" style="margin-top:1rem">
+            ${D.card('เทียบรายปี', null, yrTbl)}
+            ${D.card('สรุปรายเดือน', 'จำนวนรายการ · ของเสีย · มูลค่า (รวมแต่ละปีท้ายตาราง)', D.tbl(['เดือน', 'รายการ', 'ของเสีย (ชิ้น)', 'มูลค่า (บาท)'], monthRows, 'ex-left'))}
+          </div>
+          <div style="margin-top:1rem">${D.card('รายการแยกตามเดือน', 'กดที่เดือนเพื่อดูรายการ', detail)}</div>
+          <div class="ex-grid g2" style="margin-top:1rem">
+            ${D.card('สรุปตาม Maker', null, D.tbl(['Maker', 'รายการ', 'จำนวน (ชิ้น)', 'มูลค่า (บาท)', 'Model', 'ชิ้นงาน'], byMk.map(x => [`<b>${esc(x.k)}</b>`, n(x.n), n(x.vol), money(x.val), n(x.models), n(x.parts)]), 'ex-left'))}
+            ${D.card('สรุปตาม Model', null, D.tbl(['Model', 'รายการ', 'จำนวน (ชิ้น)', 'มูลค่า (บาท)', 'ลูกค้า', 'Maker'], byMd.map(x => [`<b>${esc(x.k)}</b>`, n(x.n), n(x.vol), money(x.val), n(x.cus), n(x.makers)]), 'ex-left'))}
+          </div>
+          <div style="margin-top:1rem">${D.card('สรุปตามลูกค้า', null, D.tbl(['ลูกค้า', 'รายการ', 'จำนวน (ชิ้น)', 'มูลค่า (บาท)', 'Model', 'Maker'], byCus.map(x => [`<b>${esc(x.k)}</b>`, n(x.n), n(x.vol), money(x.val), n(x.models), n(x.makers)]), 'ex-left'))}</div>
+        </details>`;
       const mm = byM.slice(-24);
-      D.chart('exSwMonth', { type: 'bar', data: { labels: mm.map(m => STRIP_MONTHS[m.m - 1] + ' ' + String(m.y + 543).slice(-2)), datasets: [
-        { type: 'bar', label: 'มูลค่า (บาท)', data: mm.map(m => m.val), backgroundColor: '#2E5395', borderRadius: 6, yAxisID: 'y', order: 2 },
-        { type: 'line', label: 'ของเสีย (ชิ้น)', data: mm.map(m => m.vol), borderColor: '#C9A227', backgroundColor: '#C9A227', tension: .25, yAxisID: 'y1', order: 1 }] },
-        options: { plugins: { legend: { display: true } }, scales: { y: { beginAtZero: true }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } } } } });
-      D.chart('exSwYear', { type: 'bar', plugins: [D.valLabels], data: { labels: byY.map(r => r.y + 543), datasets: [{ label: 'รายการ', data: byY.map(r => r.n), backgroundColor: byY.map(r => (this.year !== 'all' && r.y === this.year) ? '#C9A227' : '#2E5395'), borderRadius: 6 }] },
-        options: { plugins: Object.assign({ legend: { display: false } }, D.vl(0)), scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
-      const top = byMk.slice().sort((a, b) => b.n - a.n).slice(0, 10);
-      D.chart('exSwMaker', { type: 'bar', plugins: [D.valLabels], data: { labels: top.map(x => x.k), datasets: [{ label: 'รายการ', data: top.map(x => x.n), backgroundColor: '#2F8F6E', borderRadius: 6 }] },
-        options: { indexAxis: 'y', plugins: Object.assign({ legend: { display: false } }, D.vl(0)), scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } } });
+      const ds = [];
+      if (useVal) ds.push({ type: 'bar', label: 'มูลค่า (บาท)', data: mm.map(m => m.val), backgroundColor: '#2E5395', borderRadius: 6, yAxisID: 'y', order: 2 });
+      ds.push(useVal ? { type: 'line', label: 'ของเสีย (ชิ้น)', data: mm.map(m => m.vol), borderColor: '#C9A227', backgroundColor: '#C9A227', tension: .25, yAxisID: 'y1', order: 1 } : { type: 'bar', label: 'ของเสีย (ชิ้น)', data: mm.map(m => m.vol), backgroundColor: '#2E5395', borderRadius: 6, yAxisID: 'y', order: 2 });
+      D.chart('exSwMonth', { type: 'bar', data: { labels: mm.map(m => STRIP_MONTHS[m.m - 1] + ' ' + String(m.y + 543).slice(-2)), datasets: ds },
+        options: { plugins: { legend: { display: useVal } }, scales: useVal ? { y: { beginAtZero: true }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } } } : { y: { beginAtZero: true } } } });
     }
   };
   window.StripWork = StripWork; window.StripSum = StripSum;
