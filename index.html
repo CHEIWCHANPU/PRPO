@@ -25011,7 +25011,7 @@ function endTour() {
       const head = `<div class="xs-head">
         <div class="xs-head-t"><span class="xs-tag">สรุปสำหรับผู้บริหาร</span><span class="xs-scope">${scope}</span></div>
         <p class="xs-lead">งานลอกผิวชุบ <b>${n(cur.length)} รายการ</b> · ของเสีย <b>${n(vol)} ชิ้น</b>${useVal ? ` · มูลค่ารวม <b>${money0(val)} บาท</b>` : ''}${hasPrev && pvVal ? ` — ${pctOf(fyVal, pvVal) >= 0 ? 'เพิ่มขึ้น' : 'ลดลง'} <b class="${pctOf(fyVal, pvVal) >= 0 ? 'xs-bad' : 'xs-good'}">${Math.abs(pctOf(fyVal, pvVal)).toFixed(1)}%</b> จากช่วงเดียวกันของปีก่อน` : ''}</p>
-        <p class="xs-sub">${real(tMk)[0] ? `Maker ที่มีของเสียสูงสุดคือ <b>${esc(real(tMk)[0].k)}</b> (${share(real(tMk)[0][mk], tot).toFixed(0)}% ของ${useVal ? 'มูลค่า' : 'จำนวน'}) ` : ''}${real(tMd)[0] ? `· Model ที่ควรจับตา <b>${esc(real(tMd)[0].k)}</b>` : ''}</p>
+        <p class="xs-sub">${real(tMk)[0] ? `ผู้ให้บริการลอกผิวชุบ (Maker) หลักคือ <b>${esc(real(tMk)[0].k)}</b> (${share(real(tMk)[0][mk], tot).toFixed(0)}% ของ${useVal ? 'มูลค่า' : 'จำนวน'}) ` : ''}${real(tMd)[0] ? `· Model ที่มีงานลอกผิวมากสุด <b>${esc(real(tMd)[0].k)}</b>` : ''}</p>
       </div>`;
 
       const kpi = (label, big, unit, cmp, tone) => `<div class="xs-kpi ${tone || ''}"><span class="xs-kl">${label}</span><b>${big}<small>${unit}</small></b><div class="xs-kc">${cmp || '<span class="xs-na">—</span>'}</div></div>`;
@@ -25031,7 +25031,7 @@ function endTour() {
       const ins = [];
       if (peak) ins.push(`<b>เดือนที่สูงสุด:</b> ${STRIP_MONTHS_FULL[peak.m - 1]} ${peak.y + 543} — ${n(peak.vol)} ชิ้น${useVal ? ' · ' + money0(peak.val) + ' บาท' : ''} (${share(peak[mk], tot).toFixed(0)}% ของทั้งหมด)`);
       if (trend && trend.b) { const p = pctOf(trend.a, trend.b); ins.push(`<b>แนวโน้มล่าสุด:</b> 3 เดือนล่าสุด (${trend.lab}) <span class="${p >= 0 ? 'xs-bad' : 'xs-good'}">${p >= 0 ? 'เพิ่มขึ้น' : 'ลดลง'} ${Math.abs(p).toFixed(0)}%</span> เทียบ 3 เดือนก่อนหน้า`); }
-      if (real(tMk)[0]) ins.push(`<b>ความกระจุกตัว:</b> Maker อันดับ 1 (${esc(real(tMk)[0].k)}) ${share(real(tMk)[0][mk], tot).toFixed(0)}% · Top 3 Maker รวม ${top3(tMk).toFixed(0)}% — แก้ที่ไม่กี่รายก็ลดได้มาก`);
+      if (real(tMk)[0]) ins.push(`<b>การกระจายผู้ให้บริการ:</b> ${esc(real(tMk)[0].k)} รับงานลอกผิวมากสุด ${share(real(tMk)[0][mk], tot).toFixed(0)}% · ผู้ให้บริการ ${tMk.length} ราย (Top 3 รวม ${top3(tMk).toFixed(0)}%)`);
       if (useVal && avgPrice) ins.push(`<b>ต้นทุนลอกผิวเฉลี่ย:</b> ${avgPrice.toLocaleString('th-TH', { maximumFractionDigits: 2 })} บาท/ชิ้น`);
       if (!useVal) ins.push(`<b>หมายเหตุ:</b> ยังไม่ได้กรอกราคาลอกผิวชุบ/ชิ้น จึงจัดอันดับตามจำนวนชิ้นแทนมูลค่า`);
       const insights = `<section class="ex-card xs-ins"><header><h3>ประเด็นสำคัญ</h3><p>สรุปอัตโนมัติจากข้อมูลที่เลือก</p></header><ul>${ins.map(t => `<li>${t}</li>`).join('')}</ul></section>`;
@@ -25046,7 +25046,7 @@ function endTour() {
           ${insights}
         </div>
         <div class="xs-ranks">
-          ${rankCard('Maker', tMk)}
+          ${rankCard('Maker (ผู้ให้บริการลอกผิวชุบ)', tMk)}
           ${rankCard('Model', tMd)}
           ${rankCard('ลูกค้า', tCus)}
         </div>
