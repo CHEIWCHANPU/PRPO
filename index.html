@@ -28735,6 +28735,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
   const people = new Map();   // id → ข้อมูลจากเซิร์ฟเวอร์ (+ me)
   const actors = new Map();   // id → ตัวละครบนจอ {x,y,path,face,...}
   let serverOffset = 0, mode = 'connecting', lastSyncOk = 0;
+  let joined = false, hadAccount = false, sid = '';   // อยู่ในออฟฟิศ = ล็อกอินอยู่ในแท็บนี้เท่านั้น
 
   /* ── รายชื่อจากระบบ USER ── */
   let roster = readJSON(localStorage, 'pxo_roster') || [];
@@ -28777,7 +28778,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
 
   function shortName(n) { return String(n || '').trim().split(/\s+/)[0] || '?'; }
   function now() { return Date.now() + serverOffset; }
-  function isOnline(p) { return p.id === me.id || now() - (p.t || 0) < ONLINE_MS; }
+  function isOnline(p) { return p.id === me.id ? joined : now() - (p.t || 0) < ONLINE_MS; }
 
   function resolveDesk() {
     // ทุกคนใน USER ได้โต๊ะอัตโนมัติ: เคารพโต๊ะที่จองเอง → ที่เหลือเรียงตามตำแหน่ง (Manager, Leader, Engineer, ...) แล้วตามรหัส
@@ -28929,7 +28930,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     g.fillStyle = '#d8d8de'; g.fillRect(x + 12, y + 7, 12, 3);
     if (i % 3 === 0) { g.fillStyle = '#f2f2f2'; g.fillRect(x + 29, y + 4, 4, 4); g.fillStyle = '#6b4320'; g.fillRect(x + 30, y + 5, 2, 1); }
     if (i % 3 === 1) { g.fillStyle = '#f5e27a'; g.fillRect(x + 3, y + 3, 6, 5); g.fillStyle = '#e8cf5a'; g.fillRect(x + 3, y + 7, 6, 1); }
-    if (owner && !active) { g.fillStyle = '#f5c542'; g.fillRect(x + 27, y + 1, 1, 1); }
+    if (owner && isOnline(owner) && !active) { g.fillStyle = '#f5c542'; g.fillRect(x + 27, y + 1, 1, 1); }
   }
   function drawChairBack(s) { g.fillStyle = '#3a3a48'; g.fillRect(s.x - 6, s.y - 4, 12, 6); g.fillStyle = '#4c4c5e'; g.fillRect(s.x - 6, s.y - 4, 12, 1); g.fillStyle = '#222'; g.fillRect(s.x - 1, s.y + 2, 2, 3); }
   function drawMeetTable() {
@@ -29340,7 +29341,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
       draw.push({ y: d.y + 20, f: () => drawDesk(d, i, o, active) });
       draw.push({ y: d.seat.y + 1, f: () => drawChairBack(d.seat) });
       const st = o && STATUSES[o.status];
-      placeDeskTag(i, o ? (!isOnline(o) ? '💤 ' + shortName(o.name) : st && st.place === 'away' ? st.emoji + ' ' + shortName(o.name) : '') : '');
+      placeDeskTag(i, o && isOnline(o) && st && st.place === 'away' ? st.emoji + ' ' + shortName(o.name) : '');
     });
     draw.push({ y: MEET_TABLE.y + MEET_TABLE.h, f: drawMeetTable });
     draw.push({ y: 101, f: () => SLOTS.meeting.slice(3).forEach(s => drawChairBack(s)) });
@@ -29446,9 +29447,9 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     grid.querySelectorAll('.pxo-st').forEach(b => b.classList.toggle('on', b.dataset.st === me.status));
     const av = document.getElementById('pxoMeAvatar').getContext('2d');
     av.clearRect(0, 0, 10, 14); drawSprite(av, 5, 14, 'down', 'stand', lookOf(me.id, me.look, me.position), { headset: me.status === 'busy' });
-    const list = [...people.values()].sort((a, b) => (isOnline(b) - isOnline(a)) || String(a.name).localeCompare(String(b.name), 'th'));
-    const on = list.filter(isOnline).length;
-    document.getElementById('pxoCount').textContent = '· ออนไลน์ ' + on + '/' + list.length;
+    const list = [...people.values()].filter(isOnline).sort((a, b) => String(a.name).localeCompare(String(b.name), 'th'));   // แสดงเฉพาะคนที่อยู่
+    const on = list.length;
+    document.getElementById('pxoCount').textContent = '· ออนไลน์ ' + on + ' คน';
     const co = document.getElementById('pxoChatOnline'); if (co) co.textContent = '🟢 ออนไลน์ ' + on;
     const nb = document.getElementById('officeNavBadge'); if (nb) { nb.textContent = on; nb.style.display = on > 0 ? '' : 'none'; nb.title = 'ออนไลน์ ' + on + ' คน'; }
     document.getElementById('pxoList').innerHTML = list.map(p => {
@@ -29580,7 +29581,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
 
   /* ── ซิงค์ ── */
   function snapshot() { return { id: me.id, name: me.name, position: me.position, photo: me.photo, status: me.status, msg: me.msg, look: me.look, desk: me.desk, px: me.px, py: me.py }; }
-  function applyServerList(users) {
+  function applyServerList(users, full) {   // full = รายชื่อครบจากเซิร์ฟเวอร์
     const keep = new Set([me.id]);
     (users || []).forEach(u => {
       if (!u || !u.id || u.id === me.id) return;
@@ -29589,9 +29590,10 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
       people.set(String(u.id), { id: String(u.id), name: u.name || r.name || u.id, position: u.position || r.position || '', photo: u.photo || r.photo || '', role: r.role || '', inRoster: !!r.id, status: STATUSES[u.status] ? u.status : 'available', msg: u.msg || '',
         look: u.look | 0, desk: u.desk == null || u.desk === '' ? -1 : +u.desk, px: u.px == null || u.px === '' ? null : +u.px, py: u.py == null || u.py === '' ? null : +u.py, t: +u.t || 0 });
     });
-    if (mode === 'live') people.forEach((p, id) => { if (!keep.has(id) && !p.inRoster) people.delete(id); });
+    if (full) people.forEach((p, id) => { if (keep.has(id)) return; if (p.inRoster) p.t = 0; else people.delete(id); });   // ไม่อยู่ในรายชื่อ = ออกแล้ว
   }
-  function refreshLocal() { me.t = now(); const r = roster.find(u => u.id === me.id) || {};
+  function refreshLocal() { if (!joined) { people.delete(me.id); syncActors(); renderPanel(); return; }
+    me.t = now(); const r = roster.find(u => u.id === me.id) || {};
     people.set(me.id, Object.assign({ role: r.role, inRoster: !!r.id }, snapshot(), { position: me.position || r.position || '', photo: me.photo || r.photo || '', t: me.t }));
     mergeRoster(); resolveDesk(); syncActors(); renderPanel();
     try { bc && bc.postMessage(Object.assign(snapshot(), { t: me.t })); } catch (e) {} }
@@ -29609,22 +29611,24 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     try { const A = window.CCIPAuth; if (!A || !A.isAdmin()) return; const j = await A.api('adminListUsers'); if (j && Array.isArray(j.users)) { setRoster(j.users); refreshLocal(); } } catch (e) {}
   }
   async function sync(extra) {
+    if (!joined) return;
     if (inflight) { syncAgain = true; return; }
     const url = getUrl();
     if (!url) { if (mode !== 'local') setConn('local', 'โหมดในเครื่อง'); return; }
     if (mode === 'local' && Date.now() - lastServerTry < 60000 && !extra) return;
     inflight = true; lastServerTry = Date.now();
-    const sending = Chat.outbox.slice(0, 5);
+    const sending = Chat.outbox.slice(0, 5), mySid = sid;
     try {
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(Object.assign({ action: 'presence', token: token(), me: snapshot(), wantRoster: Date.now() - lastRoster > 300000,
+        body: JSON.stringify(Object.assign({ action: 'presence', sid: mySid, token: token(), me: snapshot(), wantRoster: Date.now() - lastRoster > 300000,
           chatSince: Chat.since, chatSend: sending }, extra || {})) });
       const j = await res.json();
+      if (sid !== mySid || !joined) return;   // ออกไปแล้วระหว่างรอคำตอบ
       if (j && j.success) {
         if (j.now) serverOffset = (+j.now) - Date.now();
         if (mode !== 'live') setConn('live', 'LIVE · อัปเดตทุก 4 วิ');
         if (Array.isArray(j.roster) && j.roster.length) { setRoster(j.roster); lastRoster = Date.now(); }
-        applyServerList(j.users); lastSyncOk = Date.now();
+        applyServerList(j.users, true); lastSyncOk = Date.now();
         if (Array.isArray(j.chat)) { if (sending.length) Chat.sent(sending); Chat.receive(j.chat); }   // แชทฝั่งเซิร์ฟเวอร์พลาด → เก็บไว้ส่งรอบหน้า
       } else if (j && /unknown action|ไม่รู้จัก|invalid action/i.test(j.error || '')) setConn('local', 'โหมดในเครื่อง');
       else throw new Error((j && j.error) || 'sync failed');
@@ -29658,21 +29662,51 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
   // หลังเดินด้วยคีย์บอร์ดหยุด → ส่งตำแหน่ง
   setInterval(() => { if (manualDirty && performance.now() - manualDirty > 500) { manualDirty = 0; commit(); } }, 250);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sync().finally(schedule); } });
-  window.addEventListener('pagehide', () => {
-    const url = getUrl(); if (!url || mode !== 'live' || !navigator.sendBeacon) return;
-    try { navigator.sendBeacon(url, new Blob([JSON.stringify({ action: 'presence', token: token(), me: snapshot(), leave: true })], { type: 'text/plain;charset=utf-8' })); } catch (e) {}
-  });
-  // ชื่อเปลี่ยนหลังล็อกอิน
+  /* ── เข้า / ออกออฟฟิศ ── */
+  function signedIn() { try { return sessionStorage.getItem('prpo_session_active') === 'true'; } catch (e) { return false; } }
+  function account() { const a = readJSON(localStorage, 'ccip_auth') || readJSON(sessionStorage, 'ccip_auth'); return a && a.user; }
+  const newSid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  function sendLeave() {
+    const url = getUrl(); if (!url || !navigator.sendBeacon) return;
+    try { navigator.sendBeacon(url, new Blob([JSON.stringify({ action: 'presence', sid, token: token(), me: snapshot(), leave: true })], { type: 'text/plain;charset=utf-8' })); } catch (e) {}
+  }
   let lastPhotoSrc = me.photoSrc;
-  setInterval(() => { const w = whoAmI();
-    if (w.id !== me.id || w.name !== me.name || w.position !== me.position || w.photoSrc !== lastPhotoSrc) {
-      if (w.id !== me.id) { people.delete(me.id); actors.delete(me.id); me.desk = -1; loadRosterAsAdmin(); }
-      me.id = w.id; me.name = w.name; me.position = w.position; lastPhotoSrc = w.photoSrc; makeThumb(w.photoSrc); commit(); } }, 5000);
+  function syncIdentity() {   // ชื่อ/บัญชีเปลี่ยนหลังล็อกอิน
+    const w = whoAmI();
+    if (w.id === me.id && w.name === me.name && w.position === me.position && w.photoSrc === lastPhotoSrc) return false;
+    if (w.id !== me.id) {
+      if (joined) { sendLeave(); sid = newSid(); }
+      people.delete(me.id); actors.delete(me.id); me.desk = -1; me.photo = ''; setTimeout(loadRosterAsAdmin, 0);
+    }
+    me.id = w.id; me.name = w.name; me.position = w.position; lastPhotoSrc = w.photoSrc; makeThumb(w.photoSrc);
+    return true;
+  }
+  function leaveOffice() {
+    if (!joined) return;
+    sendLeave(); joined = false; Chat.outbox = [];
+    actors.delete(me.id); refreshLocal();
+  }
+  let closing = false;
+  function checkPresence() {
+    if (closing) return;   // กำลังปิดหน้า ห้ามกลับเข้าเอง
+    if (!signedIn()) { hadAccount = false; leaveOffice(); return; }
+    if (hadAccount && !account()) { leaveOffice(); return; }   // ออกจากระบบจากแท็บอื่น
+    if (account()) hadAccount = true;
+    if (joined) { if (syncIdentity()) commit(); return; }
+    syncIdentity(); joined = true; sid = newSid(); commit();
+  }
+  const prevLogout = window.doLogout;
+  if (typeof prevLogout === 'function') window.doLogout = function () { leaveOffice(); return prevLogout.apply(this, arguments); };
+  window.addEventListener('pagehide', () => { closing = true; if (!joined) return; sendLeave(); joined = false; lsSet('pxo_bye', Date.now()); });
+  window.addEventListener('pageshow', e => { if (e.persisted) { closing = false; checkPresence(); } });
+  // ปิดไปแท็บเดียวแต่ยังเปิดอีกแท็บ → แท็บที่เหลือรายงานตัวกลับเข้าไป
+  window.addEventListener('storage', e => { if (e.key === 'pxo_bye') setTimeout(() => sync(), 1500); });
+  setInterval(checkPresence, 1000);
   makeThumb(me.photoSrc); loadRosterAsAdmin();
 
   refreshLocal();
   requestAnimationFrame(loop);
-  sync({ force: true }).finally(schedule);
+  checkPresence(); schedule();
   window.PixelOffice = { me, people, sync, setStatus(s, msg) { if (STATUSES[s]) { me.status = s; me.px = me.py = null; lsSet(LS.status, s); } if (msg != null) { me.msg = String(msg).slice(0, 40); lsSet(LS.msg, me.msg); } commit(); } };
 })();
 </script>
