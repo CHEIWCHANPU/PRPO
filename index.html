@@ -14480,6 +14480,7 @@ function closeResultModal() {
 
 /* ── NOTIFY TOAST — แจ้งเตือนรายการใกล้ถึงวันส่ง ── */
 function showDueAlerts() {
+ return;   // ปิดป๊อปอัปเตือนวันส่ง (ดูรายการได้ที่กระดิ่งแจ้งเตือน) — ถ้าอยากเปิดคืน ให้ลบบรรทัดนี้
  if (toastMuted) return;
  const urgent = [], warn = [];
  allData.forEach(r => {
