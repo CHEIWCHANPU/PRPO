@@ -6611,6 +6611,11 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
  <button class="nav-item active" id="nav-home" onclick="showPage('home',this)">
  <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-5h4v5a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1V10"/></svg></span><span class="nav-text" data-i18n="nav_home">หน้าหลัก</span>
  </button>
+ <button class="nav-item" id="nav-office" onclick="showPage('office',this)">
+ <span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="9" rx="1"/><path d="M7 8V5h4v3"/><path d="M5 17v3M19 17v3"/><rect x="14" y="10" width="4" height="3"/></svg></span><span class="nav-text" data-i18n="nav_office">ออฟฟิศเรียลไทม์</span>
+ <span class="nav-badge" id="officeChatBadge" style="display:none" title="ข้อความใหม่">0</span>
+ <span class="nav-badge" id="officeNavBadge" style="display:none;background:#23a455">0</span>
+ </button>
  <button class="nav-item" id="nav-todo" onclick="showPage('todo',this)">
  <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span class="nav-text" data-i18n="nav_todo">To-Do งานประจำวัน</span>
  <span class="nav-badge" id="todoNavBadge" style="display:none">0</span>
@@ -6920,7 +6925,7 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
 
  <main>
  <!-- HOME -->
- <div class="page active" id="page-home">
+ <div class="page" id="page-office">
  <!-- ══ PIXEL OFFICE (ออฟฟิศเรียลไทม์ 8-bit) ══ -->
  <section class="pxo" id="pxOffice" aria-label="ออฟฟิศเรียลไทม์">
   <div class="pxo-head">
@@ -6953,9 +6958,18 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
     <div class="pxo-list" id="pxoList"></div>
    </aside>
   </div>
+  <div class="pxo-chat">
+   <div class="pxo-chat-head"><span>💬 แชททีม</span><small>ข้อความของคุณขึ้นทันที · ของคนอื่นช้าประมาณ 1–4 วินาที</small></div>
+   <div class="pxo-chat-list" id="pxoChatList"></div>
+   <form class="pxo-chat-form" id="pxoChatForm" autocomplete="off">
+    <input type="text" id="pxoChatInput" maxlength="200" placeholder="พิมพ์ข้อความถึงทีม แล้วกด Enter">
+    <button type="submit">ส่ง</button>
+   </form>
+  </div>
   <div class="pxo-banner" id="pxoBanner" hidden></div>
  </section>
-
+</div>
+ <div class="page active" id="page-home">
  <div class="briefing-panel" id="briefingPanel">
  <div class="briefing-head">
  <div>
@@ -28464,6 +28478,29 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
 .pxo-av-wrap { position: relative; flex: none; display: inline-flex; }
 .pxo-av-wrap i { position: absolute; right: -1px; bottom: -1px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--surface); }
 </style>
+<style id="pxo-css3">
+.pxo-chat { margin-top: 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface2); display: flex; flex-direction: column; overflow: hidden; }
+.pxo-chat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 13px; color: var(--text); flex-wrap: wrap; }
+.pxo-chat-head small { font-weight: 400; font-size: 11px; color: var(--muted); }
+.pxo-chat-list { height: 260px; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; background: var(--bg); }
+.pxo-chat-empty { margin: auto; color: var(--muted); font-size: 12.5px; }
+.pxo-chat-day { align-self: center; font-size: 10.5px; color: var(--muted); background: var(--surface2); border: 1px solid var(--border); padding: 1px 8px; border-radius: 10px; margin: 8px 0 4px; }
+.pxo-cm { display: flex; align-items: flex-end; gap: 7px; margin-top: 8px; max-width: 100%; }
+.pxo-cm.grp { margin-top: 2px; }
+.pxo-cm-av { width: 26px; flex: none; display: inline-flex; }
+.pxo-cm-body { display: flex; flex-direction: column; min-width: 0; max-width: min(72%, 520px); }
+.pxo-cm-name { font-size: 11px; color: var(--muted); margin: 0 0 2px 2px; }
+.pxo-cm-bub { font-size: 13px; line-height: 1.45; padding: 6px 10px; border-radius: 12px 12px 12px 3px; background: var(--surface); border: 1px solid var(--border); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.pxo-cm-time { font-size: 10px; color: var(--muted); font-family: var(--mono); flex: none; padding-bottom: 2px; }
+.pxo-cm.mine { flex-direction: row-reverse; }
+.pxo-cm.mine .pxo-cm-bub { background: var(--accent); border-color: var(--accent); color: #fff; border-radius: 12px 12px 3px 12px; }
+.pxo-cm.pend { opacity: .6; }
+.pxo-chat-form { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
+.pxo-chat-form input { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 9px 11px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+.pxo-chat-form input:focus { outline: none; border-color: var(--accent); }
+.pxo-chat-form button { font: inherit; font-size: 13px; padding: 0 18px; border-radius: var(--r-sm); border: 0; background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
+.pxo-bub.talk { border-color: #23a455; }
+</style>
 
 <script id="pxo-js">
 /* ══════════════════════════════════════════════════════════════
@@ -28476,8 +28513,11 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
    ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
+  // ชื่อเมนู/หัวข้อหน้า (TH/EN)
+  try { Object.assign(I18N.th, { nav_office: 'ออฟฟิศเรียลไทม์' }); Object.assign(I18N.en, { nav_office: 'Live Office' }); } catch (e) {}
+  try { Object.assign(PAGE_TITLES.th, { office: 'ออฟฟิศเรียลไทม์' }); Object.assign(PAGE_TITLES.en, { office: 'Live Office' }); } catch (e) {}
   const W = 384, H = 216;
-  const POLL_ACTIVE = 4000, POLL_IDLE = 25000, ONLINE_MS = 75000;
+  const POLL_ACTIVE = 4000, POLL_HOT = 2000, POLL_IDLE = 25000, ONLINE_MS = 75000;
   const LS = { status: 'pxo_status', msg: 'pxo_msg', look: 'pxo_look', desk: 'pxo_desk', guest: 'pxo_guest' };
 
   const STATUSES = {
@@ -28853,7 +28893,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
   /* ── ลูปแอนิเมชัน ── */
   const keys = {};
   let lastT = performance.now(), manualDirty = 0;
-  function homeVisible() { const p = document.getElementById('page-home'); return !!(p && p.classList.contains('active')) && document.visibilityState === 'visible'; }
+  function homeVisible() { const p = document.getElementById('page-office'); return !!(p && p.classList.contains('active')) && document.visibilityState === 'visible'; }
   function step(dt) {
     // บังคับด้วยคีย์บอร์ด
     const mA = actors.get(me.id);
@@ -28923,7 +28963,9 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     labels.forEach(el => { el._seen = false; });
     actors.forEach((a, id) => {
       const p = people.get(id) || {}, st = STATUSES[p.status] || STATUSES.available;
-      const bub = p.msg ? '<div class="pxo-bub">' + esc(p.msg) + '</div>' : '';
+      const said = Chat.lastSaid.get(id);
+      const talk = said && Date.now() - said.at < 8000 ? said.text : '';
+      const bub = talk ? '<div class="pxo-bub talk">💬 ' + esc(talk) + '</div>' : p.msg ? '<div class="pxo-bub">' + esc(p.msg) + '</div>' : '';
       const html = bub + '<div class="pxo-name">' + (avatarHTML(p, 14) || '<i style="background:' + st.color + '"></i>') + st.emoji + ' ' + esc(shortName(p.name)) + '</div>';
       placeLabel(id, a.x, (a.headY == null ? a.y - 14 : a.headY) - 1, html, id === me.id ? 'me' : '');
     });
@@ -28997,6 +29039,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     const list = [...people.values()].sort((a, b) => (isOnline(b) - isOnline(a)) || String(a.name).localeCompare(String(b.name), 'th'));
     const on = list.filter(isOnline).length;
     document.getElementById('pxoCount').textContent = '· ออนไลน์ ' + on + '/' + list.length;
+    const nb = document.getElementById('officeNavBadge'); if (nb) { nb.textContent = on; nb.style.display = on > 0 ? '' : 'none'; nb.title = 'ออนไลน์ ' + on + ' คน'; }
     document.getElementById('pxoList').innerHTML = list.map(p => {
       const s = STATUSES[p.status] || STATUSES.available, online = isOnline(p);
       const av = avatarHTML(p, 28) || '<span class="pxo-av pxo-av-txt" style="width:28px;height:28px">' + esc(shortName(p.name).slice(0, 1)) + '</span>';
@@ -29016,6 +29059,78 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
         'เพิ่มโค้ดจากไฟล์ <code>pixel-office-apps-script.gs</code> ลงใน Apps Script แล้ว Deploy ใหม่ ทุกคนในทีมจะเห็นกันแบบเรียลไทม์';
     } else ban.hidden = true;
   }
+
+  /* ── แชท ──
+     ส่ง/รับไปกับรอบอัปเดตสถานะ (ไม่เพิ่มคำขอ) · ข้อความของเราขึ้นทันที · ของคนอื่นช้า ~1–4 วิ */
+  const Chat = {
+    msgs: [], ids: new Set(), since: 0, outbox: [], activeAt: 0, lastSaid: new Map(), unread: 0, loaded: false,
+    box: document.getElementById('pxoChatList'), form: document.getElementById('pxoChatForm'), input: document.getElementById('pxoChatInput'),
+    send(text) {
+      text = String(text || '').trim().slice(0, 200); if (!text) return;
+      const m = { id: me.id + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), uid: me.id, name: me.name, text, t: now(), pending: true };
+      this.outbox.push({ id: m.id, text });
+      this.add([m]); this.lastSaid.set(me.id, { text, at: Date.now() });
+      this.activeAt = Date.now();
+      if (mode !== 'live') { try { bc && bc.postMessage({ chat: Object.assign({}, m, { pending: false }) }); } catch (e) {} m.pending = false; this.outbox = []; this.draw(); return; }
+      sync().finally(schedule);
+    },
+    sent(list) { const ids = new Set(list.map(x => x.id)); this.outbox = this.outbox.filter(x => !ids.has(x.id)); },
+    receive(list) {
+      const fresh = this.add(list);
+      if (this.loaded && fresh.length) {
+        const others = fresh.filter(m => m.uid !== me.id);
+        others.forEach(m => this.lastSaid.set(m.uid, { text: m.text, at: Date.now() }));
+        if (others.length) {
+          this.activeAt = Date.now();
+          if (!homeVisible()) { this.unread += others.length; const m = others[others.length - 1]; toast('💬 ' + shortName(m.name) + ': ' + m.text, 'info'); }
+        }
+      }
+      this.loaded = true; this.badge();
+    },
+    add(list) {
+      const fresh = [];
+      (list || []).forEach(m => {
+        if (!m || !m.id) return;
+        if (!m.pending) this.since = Math.max(this.since, +m.t || 0);   // ข้อความที่ยังส่งไม่ถึงเซิร์ฟเวอร์ไม่นับ
+        const old = this.msgs.find(x => x.id === m.id);
+        if (old) { if (old.pending) { old.pending = false; old.t = +m.t || old.t; } return; }
+        const msg = { id: String(m.id), uid: String(m.uid || ''), name: String(m.name || ''), text: String(m.text || ''), t: +m.t || now(), pending: !!m.pending };
+        this.msgs.push(msg); fresh.push(msg);
+      });
+      if (fresh.length || list.length) { this.msgs.sort((a, b) => a.t - b.t); if (this.msgs.length > 120) this.msgs = this.msgs.slice(-120); this.draw(); }
+      return fresh;
+    },
+    badge() { const b = document.getElementById('officeChatBadge'); if (b) { b.textContent = this.unread; b.style.display = this.unread ? '' : 'none'; } },
+    draw() {
+      if (!this.box) return;
+      const atBottom = this.box.scrollHeight - this.box.scrollTop - this.box.clientHeight < 40;
+      if (!this.msgs.length) { this.box.innerHTML = '<div class="pxo-chat-empty">ยังไม่มีข้อความ — ทักทายทีมได้เลย 👋</div>'; return; }
+      let lastDay = '', lastUid = '', lastT = 0;
+      this.box.innerHTML = this.msgs.map(m => {
+        const d = new Date(m.t), day = d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+        const p = people.get(m.uid) || { name: m.name }, mine = m.uid === me.id;
+        const grouped = m.uid === lastUid && m.t - lastT < 120000 && day === lastDay;
+        let out = day !== lastDay ? '<div class="pxo-chat-day">' + day + '</div>' : '';
+        lastDay = day; lastUid = m.uid; lastT = m.t;
+        const av = avatarHTML(p, 26) || '<span class="pxo-av pxo-av-txt" style="width:26px;height:26px;font-size:11px">' + esc(shortName(p.name || m.name).slice(0, 1)) + '</span>';
+        out += '<div class="pxo-cm' + (mine ? ' mine' : '') + (grouped ? ' grp' : '') + (m.pending ? ' pend' : '') + '">' +
+          (mine ? '' : '<span class="pxo-cm-av">' + (grouped ? '' : av) + '</span>') +
+          '<div class="pxo-cm-body">' + (grouped || mine ? '' : '<div class="pxo-cm-name">' + esc(p.name || m.name) + '</div>') +
+          '<div class="pxo-cm-bub">' + esc(m.text) + '</div></div>' +
+          '<span class="pxo-cm-time">' + (m.pending ? 'กำลังส่ง…' : d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })) + '</span></div>';
+        return out;
+      }).join('');
+      if (atBottom || this.msgs[this.msgs.length - 1].uid === me.id) this.box.scrollTop = this.box.scrollHeight;
+    }
+  };
+  if (Chat.form) {
+    Chat.form.addEventListener('submit', e => { e.preventDefault(); Chat.send(Chat.input.value); Chat.input.value = ''; Chat.input.focus(); });
+    Chat.input.addEventListener('focus', () => { Chat.activeAt = Date.now(); });
+    Chat.input.addEventListener('keydown', e => e.stopPropagation());   // ไม่ให้ปุ่มลัดของหน้าเว็บแย่งการพิมพ์
+  }
+  Chat.draw();
+  // เปิดหน้าออฟฟิศ → ล้างตัวนับข้อความใหม่
+  setInterval(() => { if (homeVisible() && Chat.unread) { Chat.unread = 0; Chat.badge(); } }, 700);
 
   /* ── ซิงค์ ── */
   function snapshot() { return { id: me.id, name: me.name, position: me.position, photo: me.photo, status: me.status, msg: me.msg, look: me.look, desk: me.desk, px: me.px, py: me.py }; }
@@ -29039,39 +29154,45 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
 
   // ข้ามแท็บในเบราว์เซอร์เดียวกัน (ทำงานทันที ทั้งโหมด live และ local)
   
-  try { bc = new BroadcastChannel('pxo-office'); bc.onmessage = e => { const u = e.data; if (u && u.id && u.id !== me.id) { applyServerList([u]); if (mode !== 'live') { syncActors(); renderPanel(); } } }; } catch (e) {}
+  try { bc = new BroadcastChannel('pxo-office'); bc.onmessage = e => { const u = e.data; if (u && u.chat) { Chat.receive([u.chat]); return; } if (u && u.id && u.id !== me.id) { applyServerList([u]); if (mode !== 'live') { syncActors(); renderPanel(); } } }; } catch (e) {}
 
+  let syncAgain = false;
   let inflight = false, timer = 0, lastServerTry = 0, lastRoster = 0;
   // admin โหลดรายชื่อเต็มจากระบบจัดการผู้ใช้ได้โดยตรง (สำรอง กรณี Apps Script ยังไม่ส่ง roster)
   async function loadRosterAsAdmin() {
     try { const A = window.CCIPAuth; if (!A || !A.isAdmin()) return; const j = await A.api('adminListUsers'); if (j && Array.isArray(j.users)) { setRoster(j.users); refreshLocal(); } } catch (e) {}
   }
   async function sync(extra) {
-    if (inflight) return;
+    if (inflight) { syncAgain = true; return; }
     const url = getUrl();
     if (!url) { if (mode !== 'local') setConn('local', 'โหมดในเครื่อง'); return; }
     if (mode === 'local' && Date.now() - lastServerTry < 60000 && !extra) return;
     inflight = true; lastServerTry = Date.now();
+    const sending = Chat.outbox.slice(0, 5);
     try {
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(Object.assign({ action: 'presence', token: token(), me: snapshot(), wantRoster: Date.now() - lastRoster > 300000 }, extra || {})) });
+        body: JSON.stringify(Object.assign({ action: 'presence', token: token(), me: snapshot(), wantRoster: Date.now() - lastRoster > 300000,
+          chatSince: Chat.since, chatSend: sending }, extra || {})) });
       const j = await res.json();
       if (j && j.success) {
         if (j.now) serverOffset = (+j.now) - Date.now();
         if (mode !== 'live') setConn('live', 'LIVE · อัปเดตทุก 4 วิ');
         if (Array.isArray(j.roster) && j.roster.length) { setRoster(j.roster); lastRoster = Date.now(); }
         applyServerList(j.users); lastSyncOk = Date.now();
+        if (sending.length) Chat.sent(sending);
+        if (Array.isArray(j.chat)) Chat.receive(j.chat);
       } else if (j && /unknown action|ไม่รู้จัก|invalid action/i.test(j.error || '')) setConn('local', 'โหมดในเครื่อง');
       else throw new Error((j && j.error) || 'sync failed');
     } catch (e) {
       if (mode === 'live' && Date.now() - lastSyncOk > 20000) setConn('err', 'หลุดการเชื่อมต่อ · กำลังลองใหม่');
       else if (mode === 'connecting') setConn('local', 'โหมดในเครื่อง');
-    } finally { inflight = false; refreshLocal(); }
+    } finally { inflight = false; refreshLocal(); if (syncAgain) { syncAgain = false; setTimeout(() => sync(), 0); } }
   }
   function schedule() {
     clearTimeout(timer);
     const active = homeVisible();
-    timer = setTimeout(() => { sync().finally(schedule); }, active ? POLL_ACTIVE : POLL_IDLE);
+    const hot = active && Date.now() - Chat.activeAt < 60000;   // เพิ่งคุยกัน → ถี่ขึ้นเป็น 2 วิ
+    timer = setTimeout(() => { sync().finally(schedule); }, active ? (hot ? POLL_HOT : POLL_ACTIVE) : POLL_IDLE);
   }
   function commit() {
     refreshLocal();
