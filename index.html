@@ -28632,27 +28632,38 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
   function setRoster(list) {
     if (!Array.isArray(list)) return;
     roster = list.filter(u => u && u.id && u.active !== false && u.status !== 'pending' && u.status !== 'disabled')
-      .map(u => ({ id: String(u.id), name: u.name || String(u.id), position: u.position || '', role: u.role || '', photo: (u.photo && String(u.photo).length < 12000) ? u.photo : '' }));
-    try { localStorage.setItem('pxo_roster', JSON.stringify(roster)); } catch (e) {}
+      .map(u => {
+        const old = roster.find(x => x.id === String(u.id)) || {};
+        const ph = String(u.photo || '');
+        const small = /^https?:/i.test(ph) || ph.length <= 6000;
+        const r = { id: String(u.id), name: u.name || String(u.id), position: u.position || '', role: u.role || '', photo: small ? ph : (old.photo || '') };
+        if (!small) thumbOf(ph, t => { if (t) { r.photo = t; const p = people.get(r.id); if (p && !p.photo) p.photo = t; saveRoster(); renderPanel(); } });
+        return r;
+      });
+    saveRoster();
     mergeRoster();
+  }
+  function saveRoster() { try { localStorage.setItem('pxo_roster', JSON.stringify(roster)); } catch (e) {} }
+  // ย่อรูปเป็น 32×32 JPEG (~1–2 KB)
+  function thumbOf(src, cb) {
+    if (!src) return cb('');
+    if (/^https?:/i.test(src) || src.length <= 6000) return cb(src);
+    const img = new Image();
+    img.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d');
+      const m = Math.min(img.width, img.height); x.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 32, 32);
+      cb(c.toDataURL('image/jpeg', 0.72)); } catch (e) { cb(''); } };
+    img.onerror = () => cb('');
+    img.src = src;
   }
   function mergeRoster() {
     roster.forEach(u => {
       const p = people.get(u.id);
-      if (p) { p.name = p.name || u.name; p.position = p.position || u.position; p.photo = p.photo || u.photo; p.role = u.role; p.inRoster = true; }
+      if (p) { p.name = p.name || u.name; p.position = p.position || u.position; if (!p.photo && u.photo) p.photo = u.photo; p.role = u.role; p.inRoster = true; }
       else if (u.id !== me.id) people.set(u.id, { id: u.id, name: u.name, position: u.position, photo: u.photo, role: u.role, status: 'available', msg: '', look: 0, desk: -1, px: null, py: null, t: 0, inRoster: true });
     });
   }
   // ย่อรูปโปรไฟล์เป็น 32×32 เพื่อส่งไปกับสถานะ (เล็ก ~1–2 KB)
-  function makeThumb(src) {
-    if (!src) { me.photo = ''; return; }
-    if (src.length < 3000) { me.photo = src; return; }
-    const img = new Image();
-    img.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d');
-      const m = Math.min(img.width, img.height); x.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 32, 32);
-      me.photo = c.toDataURL('image/jpeg', 0.7); renderPanel(); } catch (e) { me.photo = ''; } };
-    img.src = src;
-  }
+  function makeThumb(src) { thumbOf(src, t => { me.photo = t; refreshLocal(); }); }
   function roleRank(p) { const s = (p.position || '') + ' ' + (p.role || ''); return /manager|ผู้จัดการ/i.test(s) ? 0 : /leader|หัวหน้า/i.test(s) ? 1 : /engineer/i.test(s) ? 2 : 3; }
 
   function shortName(n) { return String(n || '').trim().split(/\s+/)[0] || '?'; }
