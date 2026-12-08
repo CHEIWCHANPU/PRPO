@@ -6921,6 +6921,41 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
  <main>
  <!-- HOME -->
  <div class="page active" id="page-home">
+ <!-- ══ PIXEL OFFICE (ออฟฟิศเรียลไทม์ 8-bit) ══ -->
+ <section class="pxo" id="pxOffice" aria-label="ออฟฟิศเรียลไทม์">
+  <div class="pxo-head">
+   <div>
+    <div class="pxo-title">ออฟฟิศเรียลไทม์ <span class="pxo-tag">8-BIT</span></div>
+    <div class="pxo-sub">คลิกพื้นเพื่อเดิน · คลิกโต๊ะว่างเพื่อจองเป็นโต๊ะของคุณ · คลิกในฉากแล้วใช้ลูกศร / WASD</div>
+   </div>
+   <div class="pxo-conn" id="pxoConn"><span class="pxo-dot"></span><span id="pxoConnText">กำลังเชื่อมต่อ…</span></div>
+  </div>
+  <div class="pxo-body">
+   <div class="pxo-stage" id="pxoStage" tabindex="0">
+    <canvas id="pxoCanvas" width="384" height="216"></canvas>
+    <div class="pxo-layer" id="pxoLayer"></div>
+   </div>
+   <aside class="pxo-side">
+    <div class="pxo-me">
+     <canvas id="pxoMeAvatar" width="10" height="14"></canvas>
+     <div class="pxo-me-info">
+      <div class="pxo-me-name" id="pxoMeName">—</div>
+      <div class="pxo-me-status" id="pxoMeStatus">—</div>
+     </div>
+     <button type="button" class="pxo-btn-ghost" id="pxoLookBtn" title="เปลี่ยนทรงผม / สีผิว">เปลี่ยนลุค</button>
+    </div>
+    <div class="pxo-status-grid" id="pxoStatusGrid"></div>
+    <form class="pxo-msg" id="pxoMsgForm">
+     <input type="text" id="pxoMsgInput" maxlength="40" placeholder="ข้อความสั้น ๆ เช่น คุยกับ Supplier อยู่" autocomplete="off">
+     <button type="submit">ตั้ง</button>
+    </form>
+    <div class="pxo-list-head">ทีมตอนนี้ <span id="pxoCount"></span></div>
+    <div class="pxo-list" id="pxoList"></div>
+   </aside>
+  </div>
+  <div class="pxo-banner" id="pxoBanner" hidden></div>
+ </section>
+
  <div class="briefing-panel" id="briefingPanel">
  <div class="briefing-head">
  <div>
@@ -28368,5 +28403,690 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
   };
 })();
 </script>
+
+<style id="pxo-css">
+.pxo { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
+.pxo-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.pxo-title { font-family: var(--font-display); font-size: 15px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+.pxo-tag { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; padding: 2px 6px; border-radius: var(--r-xs); background: var(--accent); color: #fff; }
+.pxo-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.pxo-conn { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); font-family: var(--mono); white-space: nowrap; }
+.pxo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.pxo-conn.live .pxo-dot { background: #3ccf6e; box-shadow: 0 0 0 0 rgba(60,207,110,.6); animation: pxoPulse 1.8s infinite; }
+.pxo-conn.local .pxo-dot { background: var(--warn); }
+.pxo-conn.err .pxo-dot { background: var(--danger); }
+@keyframes pxoPulse { 0% { box-shadow: 0 0 0 0 rgba(60,207,110,.55); } 70% { box-shadow: 0 0 0 7px rgba(60,207,110,0); } 100% { box-shadow: 0 0 0 0 rgba(60,207,110,0); } }
+.pxo-body { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; }
+@media (max-width: 980px) { .pxo-body { grid-template-columns: minmax(0, 1fr); } }
+.pxo-stage { position: relative; width: 100%; aspect-ratio: 384 / 216; border-radius: var(--r-sm); overflow: hidden; outline: none; background: #2a2230; border: 2px solid #1a1420; cursor: pointer; }
+.pxo-stage:focus-visible { border-color: var(--accent); }
+.pxo-stage canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+.pxo-layer { position: absolute; inset: 0; pointer-events: none; font-family: var(--font); }
+.pxo-lbl { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; gap: 2px; white-space: nowrap; transition: opacity .2s; }
+.pxo-name { font-size: 10.5px; line-height: 1; padding: 2px 5px; border-radius: 2px; background: rgba(15,12,20,.78); color: #fff; font-weight: 600; display: flex; align-items: center; gap: 3px; }
+.pxo-name i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; font-style: normal; }
+.pxo-lbl.me .pxo-name { background: #f5c542; color: #1a1420; }
+.pxo-bub { font-size: 10.5px; line-height: 1.2; padding: 3px 6px; background: #fff; color: #1a1420; border: 2px solid #1a1420; border-radius: 3px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; position: relative; }
+.pxo-bub::after { content: ''; position: absolute; left: 50%; bottom: -5px; margin-left: -3px; width: 6px; height: 6px; background: #fff; border-right: 2px solid #1a1420; border-bottom: 2px solid #1a1420; transform: rotate(45deg); }
+.pxo-desk-tag { position: absolute; transform: translate(-50%, 0); font-size: 9.5px; padding: 1px 4px; border-radius: 2px; background: rgba(15,12,20,.62); color: #e7e2d6; white-space: nowrap; }
+.pxo-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pxo-me { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface2); }
+#pxoMeAvatar { width: 30px; height: 42px; image-rendering: pixelated; flex: none; }
+.pxo-me-info { flex: 1; min-width: 0; }
+.pxo-me-name { font-weight: 700; font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pxo-me-status { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pxo-btn-ghost { font: inherit; font-size: 11px; padding: 5px 8px; border-radius: var(--r-sm); border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; flex: none; }
+.pxo-btn-ghost:hover { border-color: var(--accent); }
+.pxo-status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pxo-st { font: inherit; font-size: 12px; text-align: left; padding: 7px 8px; border-radius: var(--r-sm); border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pxo-st span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pxo-st:hover { background: var(--surface2); }
+.pxo-st.on { border-color: var(--st); background: color-mix(in srgb, var(--st) 16%, transparent); font-weight: 600; }
+.pxo-msg { display: flex; gap: 6px; }
+.pxo-msg input { flex: 1; min-width: 0; font: inherit; font-size: 12px; padding: 7px 8px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+.pxo-msg button { font: inherit; font-size: 12px; padding: 0 12px; border-radius: var(--r-sm); border: 0; background: var(--accent); color: #fff; cursor: pointer; }
+.pxo-list-head { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-family: var(--mono); }
+.pxo-list { display: flex; flex-direction: column; gap: 4px; max-height: 190px; overflow: auto; }
+.pxo-row { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: var(--r-xs); font-size: 12px; }
+.pxo-row:hover { background: var(--surface2); }
+.pxo-row.off { opacity: .5; }
+.pxo-row b { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pxo-row .pxo-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pxo-row small { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pxo-row em { font-style: normal; color: var(--muted); font-size: 10.5px; font-family: var(--mono); flex: none; }
+.pxo-banner { margin-top: 10px; font-size: 12px; color: var(--text); background: color-mix(in srgb, var(--warn) 14%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); border-radius: var(--r-sm); padding: 8px 10px; }
+.pxo-banner code { font-family: var(--mono); font-size: 11px; }
+</style>
+<style id="pxo-css2">
+.pxo-av { border-radius: 50%; object-fit: cover; flex: none; display: inline-block; background: #556; }
+.pxo-name .pxo-av { border: 1px solid rgba(255,255,255,.6); }
+.pxo-av-txt { display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; background: var(--accent); }
+.pxo-av-wrap { position: relative; flex: none; display: inline-flex; }
+.pxo-av-wrap i { position: absolute; right: -1px; bottom: -1px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--surface); }
+</style>
+
+<script id="pxo-js">
+/* ══════════════════════════════════════════════════════════════
+   PIXEL OFFICE — ออฟฟิศเรียลไทม์ 8-bit บนหน้าหลัก
+   - ฉากวาดด้วย <canvas> ความละเอียดต่ำ 384×216 แล้วขยายแบบ pixelated
+   - ตัวละครวาดจาก "แผนที่พิกเซล" (ไม่มีไฟล์รูป) สีผม/เสื้อสุ่มจาก id ผู้ใช้
+   - ซิงค์สถานะผ่าน Apps Script action 'presence' (heartbeat ทุก 4 วิ)
+     ส่งสถานะของเรา + รับสถานะทุกคนกลับมาในคำขอเดียว
+   - ถ้า Apps Script ยังไม่มี action นี้ → โหมดในเครื่อง (ซิงค์ข้ามแท็บด้วย BroadcastChannel)
+   ══════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  const W = 384, H = 216;
+  const POLL_ACTIVE = 4000, POLL_IDLE = 25000, ONLINE_MS = 75000;
+  const LS = { status: 'pxo_status', msg: 'pxo_msg', look: 'pxo_look', desk: 'pxo_desk', guest: 'pxo_guest' };
+
+  const STATUSES = {
+    available: { label: 'ว่าง พร้อมคุย',   emoji: '🟢', color: '#3ccf6e', place: 'desk' },
+    busy:      { label: 'โฟกัส ห้ามรบกวน', emoji: '🔴', color: '#e05252', place: 'desk' },
+    meeting:   { label: 'ประชุม',          emoji: '📅', color: '#9b6ef0', place: 'meeting' },
+    brk:       { label: 'พักเบรก',         emoji: '☕', color: '#e0a030', place: 'lounge' },
+    lunch:     { label: 'พักกินข้าว',      emoji: '🍱', color: '#f07a3a', place: 'lunch' },
+    out:       { label: 'ออกนอกสถานที่',   emoji: '🚗', color: '#4f86e0', place: 'away' },
+    wfh:       { label: 'WFH',             emoji: '🏠', color: '#2fb5b5', place: 'away' }
+  };
+
+  /* ── ผังออฟฟิศ ── */
+  const DESKS = [];
+  [50, 112].forEach(y => [14, 62, 110, 158].forEach(x => DESKS.push({ x, y, seat: { x: x + 18, y: y + 30, face: 'up', sit: true } })));
+  const MEET_TABLE = { x: 248, y: 64, w: 88, h: 22 };
+  const SLOTS = {
+    meeting: [
+      { x: 266, y: 66, face: 'down', sit: true }, { x: 292, y: 66, face: 'down', sit: true }, { x: 318, y: 66, face: 'down', sit: true },
+      { x: 266, y: 100, face: 'up', sit: true }, { x: 292, y: 100, face: 'up', sit: true }, { x: 318, y: 100, face: 'up', sit: true }
+    ],
+    lounge: [
+      { x: 258, y: 194, face: 'down', sit: true }, { x: 276, y: 194, face: 'down', sit: true }, { x: 294, y: 194, face: 'down', sit: true },
+      { x: 334, y: 56, face: 'up' }, { x: 352, y: 58, face: 'up' }, { x: 368, y: 62, face: 'left' }
+    ],
+    lunch: [
+      { x: 330, y: 156, face: 'right', sit: true }, { x: 362, y: 156, face: 'left', sit: true }, { x: 346, y: 170, face: 'up', sit: true },
+      { x: 346, y: 142, face: 'down', sit: true }
+    ],
+    wander: [{ x: 220, y: 130, face: 'down' }, { x: 230, y: 160, face: 'left' }, { x: 214, y: 196, face: 'up' }, { x: 240, y: 118, face: 'right' }]
+  };
+
+  /* ── สไปรต์ 10×14 ── h ผม s ผิว e ตา t เสื้อ p กางเกง k รองเท้า ── */
+  const BODY = ['.tttttttt.', 'tttttttttt', 's.tttttt.s', '..pppppp..'];
+  const SPR = {
+    down: ['...hhhh...', '..hhhhhh..', '.hhhhhhhh.', '.hssssssh.', '.hsessesh.', '..ssssss..', '..tttttt..'].concat(BODY),
+    up:   ['...hhhh...', '..hhhhhh..', '.hhhhhhhh.', '.hhhhhhhh.', '.hhhhhhhh.', '..hhhhhh..', '..tttttt..'].concat(BODY),
+    right: ['...hhhh...', '..hhhhhh..', '.hhhhhhhh.', '.hhhsssss.', '.hhhssses.', '..hhssss..', '...tttt...', '..tttttt..', '..tttttt..', '..ttsttt..', '..pppppp..']
+  };
+  const LEGS = {
+    stand: ['..pp..pp..', '..pp..pp..', '..kk..kk..'],
+    w1:    ['..pp..pp..', '..pp..kk..', '..kk......'],
+    w2:    ['..pp..pp..', '..kk..pp..', '......kk..'],
+    sstand: ['...pppp...', '...pppp...', '...kkkk...'],
+    s1:    ['..pp..pp..', '.pp....pp.', '.kk....kk.'],
+    sit:   ['..pppppp..', '..kk..kk..']
+  };
+  const PAL = {
+    skin: ['#f2c9a0', '#e3ad7f', '#c68642', '#8d5524'],
+    hair: ['#2b1d14', '#5a3825', '#d6a740', '#b0413e', '#3d3d46', '#e8e2d0'],
+    shirt: ['#e05656', '#4f86e0', '#4caf6e', '#e0a030', '#9b59d0', '#2fb5b5', '#e07ab0', '#5c6680'],
+    pants: ['#2e3a59', '#3b3b3b', '#5a4632', '#24443a']
+  };
+  function hash(s) { let h = 2166136261; s = String(s || ''); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  // ชุดยูนิฟอร์มบริษัท: เสื้อเชิ้ตแขนสั้นสีม่วงอ่อน · กางเกงดำ · หมวกแก๊ปขาว-เขียว · โลโก้ที่อก + ป้ายชื่อ
+  // ทุกคนใส่ชุดเดียวกัน — ตำแหน่งดูจากสีป้ายชื่อที่อก (Manager ม่วง · Leader ทอง · อื่น ๆ น้ำเงิน)
+  const UNIFORM = { shirt: '#cfcdf0', shade: '#aeabd9', collar: '#eceafd', pants: '#1d1d24', capWhite: '#f6f6f2', capGreen: '#23a455', capDark: '#17803f', logo: '#d4572a' };
+  function badgeColor(position) { return /manager|ผู้จัดการ/i.test(position || '') ? '#9b59d0' : /leader|หัวหน้า/i.test(position || '') ? '#f0b429' : '#2a5bd0'; }
+  function lookOf(id, look, position) {
+    const h = hash(id) + (look | 0) * 7919;
+    return {
+      skin: PAL.skin[h % PAL.skin.length], hair: PAL.hair[(h >>> 3) % PAL.hair.length],
+      shirt: UNIFORM.shirt, pants: UNIFORM.pants,
+      style: ((h >>> 12) + (look | 0)) % 2,  // 0 ผมสั้น 1 ผมยาว (โผล่ใต้หมวก)
+      badge: badgeColor(position)
+    };
+  }
+  function drawSprite(g, cx, footY, face, legKey, lk, opts) {
+    opts = opts || {};
+    const mirror = face === 'left';
+    let rows = (face === 'left' || face === 'right') ? SPR.right.slice() : SPR[face].slice();
+    const side = face === 'left' || face === 'right';
+    if (opts.sit) {
+      rows = rows.slice(0, 11);
+      if (face !== 'up') rows = rows.slice(0, 10).concat(LEGS.sit);
+    } else {
+      rows = rows.slice(0, side ? 10 : 11).concat(side ? (legKey === 'stand' ? LEGS.sstand : (legKey === 'w1' ? LEGS.s1 : LEGS.sstand)) : LEGS[legKey] || LEGS.stand);
+    }
+    const ox = Math.round(cx - 5), oy = Math.round(footY - rows.length) + (opts.bob || 0);
+    const col = { h: lk.hair, s: lk.skin, e: '#1a1420', t: lk.shirt, p: lk.pants, k: '#221c22' };
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      for (let c = 0; c < 10; c++) {
+        const ch = row[c]; if (ch === '.') continue;
+        g.fillStyle = col[ch] || '#f0f';
+        g.fillRect(ox + (mirror ? 9 - c : c), oy + r, 1, 1);
+      }
+    }
+    const P = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(mirror ? ox + 10 - x - (w || 1) : ox + x, oy + y, w || 1, h || 1); };
+    // ผมยาวโผล่ใต้หมวก
+    if (lk.style === 1 && face === 'down') { P(lk.hair, 1, 3, 1, 4); P(lk.hair, 8, 3, 1, 4); }
+    if (lk.style === 1 && face === 'up') P(lk.hair, 2, 6, 6, 2);
+    if (lk.style === 1 && side) P(lk.hair, 1, 3, 2, 4);
+    // ไหล่/แขนเสื้อสีเข้มขึ้นเล็กน้อย + ปกเสื้อ
+    if (face === 'down') {
+      P(UNIFORM.shade, 0, 8, 1, 1); P(UNIFORM.shade, 9, 8, 1, 1); P(UNIFORM.shade, 1, 7, 1, 1); P(UNIFORM.shade, 8, 7, 1, 1);
+      P(UNIFORM.collar, 3, 6, 1, 1); P(UNIFORM.collar, 6, 6, 1, 1); P(lk.skin, 4, 6, 2, 1);
+      P(UNIFORM.shade, 5, 7, 1, 3);                        // แนวกระดุม
+      P(UNIFORM.logo, 3, 7, 1, 1);                         // โลโก้บริษัท
+      P(lk.badge, 2, 8, 2, 1);                             // ป้ายชื่อ (สีตามตำแหน่ง)
+    } else if (face === 'up') {
+      P(UNIFORM.collar, 2, 6, 6, 1); P(UNIFORM.shade, 0, 8, 1, 1); P(UNIFORM.shade, 9, 8, 1, 1);
+    } else {
+      P(UNIFORM.collar, 3, 6, 2, 1); P(UNIFORM.shade, 4, 8, 1, 2); if (!opts.sit || face !== 'up') P(lk.badge, 6, 8, 1, 1);
+    }
+    // หมวกแก๊ป: หน้าขาว ข้าง/ปีกเขียว
+    if (face === 'down') {
+      P(UNIFORM.capWhite, 3, 0, 4, 1); P(UNIFORM.capGreen, 2, 0, 1, 1); P(UNIFORM.capGreen, 7, 0, 1, 1);
+      P(UNIFORM.capGreen, 1, 1, 1, 1); P(UNIFORM.capWhite, 2, 1, 6, 1); P(UNIFORM.capGreen, 8, 1, 1, 1);
+      P(UNIFORM.capGreen, 1, 2, 8, 1); P(UNIFORM.capDark, 2, 3, 6, 1);
+      P(UNIFORM.capGreen, 4, 1, 2, 1);                     // ตัวอักษรบนหน้าหมวก
+    } else if (face === 'up') {
+      P(UNIFORM.capGreen, 2, 0, 6, 1); P(UNIFORM.capGreen, 1, 1, 8, 2); P(UNIFORM.capDark, 3, 2, 4, 1); P(UNIFORM.capWhite, 4, 2, 2, 1);
+    } else {
+      P(UNIFORM.capGreen, 2, 0, 3, 1); P(UNIFORM.capWhite, 5, 0, 2, 1); P(UNIFORM.capGreen, 1, 1, 3, 2); P(UNIFORM.capWhite, 4, 1, 4, 2);
+      P(UNIFORM.capGreen, 6, 3, 4, 1);                     // ปีกหมวกยื่นไปข้างหน้า
+    }
+    // หูฟัง (สถานะโฟกัส)
+    if (opts.headset) { g.fillStyle = '#e05252'; g.fillRect(ox + 1, oy, 8, 1); g.fillRect(ox, oy + 2, 1, 3); g.fillRect(ox + 9, oy + 2, 1, 3); }
+    return { x: ox, y: oy, h: rows.length };
+  }
+
+  /* ── ตัวตนของเรา ── */
+  function readJSON(store, k) { try { return JSON.parse(store.getItem(k) || 'null'); } catch (e) { return null; } }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, String(v)); } catch (e) {} }
+  function whoAmI() {
+    const a = readJSON(localStorage, 'ccip_auth') || readJSON(sessionStorage, 'ccip_auth');
+    const pf = readJSON(localStorage, 'ccip_profile');
+    let id = (a && a.user && a.user.id) || (pf && pf.id) || '';
+    let name = (a && a.user && a.user.name) || (pf && pf.name) || lsGet('prpo_username') || '';
+    const position = (a && a.user && a.user.position) || (pf && pf.position) || '';
+    const photo = (a && a.user && a.user.photo) || (pf && pf.photo) || '';
+    if (!id) { id = lsGet(LS.guest); if (!id) { id = 'guest-' + Math.random().toString(36).slice(2, 8); lsSet(LS.guest, id); } }
+    if (!name) name = 'ผู้เยี่ยมชม ' + id.slice(-4).toUpperCase();
+    return { id: String(id), name: String(name), position: String(position), photoSrc: String(photo) };
+  }
+  const me = Object.assign(whoAmI(), {
+    status: STATUSES[lsGet(LS.status)] ? lsGet(LS.status) : 'available',
+    msg: lsGet(LS.msg) || '', photo: '', look: parseInt(lsGet(LS.look) || '0', 10) || 0,
+    desk: lsGet(LS.desk) === null ? -1 : parseInt(lsGet(LS.desk), 10), px: null, py: null, t: Date.now()
+  });
+
+  /* ── สถานะทุกคน ── */
+  let bc = null;
+  const people = new Map();   // id → ข้อมูลจากเซิร์ฟเวอร์ (+ me)
+  const actors = new Map();   // id → ตัวละครบนจอ {x,y,path,face,...}
+  let serverOffset = 0, mode = 'connecting', lastSyncOk = 0;
+
+  /* ── รายชื่อจากระบบ USER ── */
+  let roster = readJSON(localStorage, 'pxo_roster') || [];
+  function setRoster(list) {
+    if (!Array.isArray(list)) return;
+    roster = list.filter(u => u && u.id && u.active !== false && u.status !== 'pending' && u.status !== 'disabled')
+      .map(u => ({ id: String(u.id), name: u.name || String(u.id), position: u.position || '', role: u.role || '', photo: (u.photo && String(u.photo).length < 12000) ? u.photo : '' }));
+    try { localStorage.setItem('pxo_roster', JSON.stringify(roster)); } catch (e) {}
+    mergeRoster();
+  }
+  function mergeRoster() {
+    roster.forEach(u => {
+      const p = people.get(u.id);
+      if (p) { p.name = p.name || u.name; p.position = p.position || u.position; p.photo = p.photo || u.photo; p.role = u.role; p.inRoster = true; }
+      else if (u.id !== me.id) people.set(u.id, { id: u.id, name: u.name, position: u.position, photo: u.photo, role: u.role, status: 'available', msg: '', look: 0, desk: -1, px: null, py: null, t: 0, inRoster: true });
+    });
+  }
+  // ย่อรูปโปรไฟล์เป็น 32×32 เพื่อส่งไปกับสถานะ (เล็ก ~1–2 KB)
+  function makeThumb(src) {
+    if (!src) { me.photo = ''; return; }
+    if (src.length < 3000) { me.photo = src; return; }
+    const img = new Image();
+    img.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d');
+      const m = Math.min(img.width, img.height); x.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 32, 32);
+      me.photo = c.toDataURL('image/jpeg', 0.7); renderPanel(); } catch (e) { me.photo = ''; } };
+    img.src = src;
+  }
+  function roleRank(p) { const s = (p.position || '') + ' ' + (p.role || ''); return /manager|ผู้จัดการ/i.test(s) ? 0 : /leader|หัวหน้า/i.test(s) ? 1 : /engineer/i.test(s) ? 2 : 3; }
+
+  function shortName(n) { return String(n || '').trim().split(/\s+/)[0] || '?'; }
+  function now() { return Date.now() + serverOffset; }
+  function isOnline(p) { return p.id === me.id || now() - (p.t || 0) < ONLINE_MS; }
+
+  function resolveDesk() {
+    // ทุกคนใน USER ได้โต๊ะอัตโนมัติ: เคารพโต๊ะที่จองเอง → ที่เหลือเรียงตามตำแหน่ง (Manager, Leader, Engineer, ...) แล้วตามรหัส
+    const all = [...people.values()];
+    const used = new Set();
+    all.filter(p => p.desk >= 0 && p.desk < DESKS.length).sort((a, b) => (a.id < b.id ? -1 : 1)).forEach(p => { if (used.has(p.desk)) p.autoDesk = -1; else { used.add(p.desk); p.autoDesk = p.desk; } });
+    all.filter(p => !(p.desk >= 0 && p.autoDesk === p.desk)).sort((a, b) => roleRank(a) - roleRank(b) || (a.id < b.id ? -1 : 1)).forEach(p => {
+      const free = DESKS.findIndex((d, i) => !used.has(i)); p.autoDesk = free; if (free >= 0) used.add(free);
+    });
+    return;
+    const taken = new Map();
+    people.forEach(p => { if (p.id !== me.id && p.desk >= 0 && now() - (p.t || 0) < 6 * 3600e3) taken.set(p.desk, p.id); });
+    const other = taken.get(me.desk);
+    if (me.desk < 0 || me.desk >= DESKS.length || (other && other < me.id)) {
+      const free = DESKS.findIndex((d, i) => !taken.has(i));
+      if (free !== me.desk) { me.desk = free; lsSet(LS.desk, free); }
+    }
+  }
+  function deskOwners() { const o = {}; people.forEach(p => { if (p.autoDesk >= 0) o[p.autoDesk] = p; }); return o; }
+
+  /* ── หาจุดหมายตามสถานะ ── */
+  function targetFor(p) {
+    const st = STATUSES[p.status] || STATUSES.available;
+    if (!isOnline(p) || st.place === 'away') return null;
+    if (p.px != null && p.py != null) return { x: +p.px, y: +p.py, face: 'down', manual: true };
+    if (st.place === 'desk') {
+      if (p.autoDesk >= 0 && DESKS[p.autoDesk]) return DESKS[p.autoDesk].seat;
+      return SLOTS.wander[hash(p.id) % SLOTS.wander.length];
+    }
+    const group = [...people.values()].filter(q => isOnline(q) && q.status === p.status && q.px == null).map(q => q.id).sort();
+    const i = group.indexOf(p.id), list = SLOTS[st.place] || SLOTS.wander;
+    if (i >= 0 && i < list.length) return list[i];
+    const w = SLOTS.wander[(i + hash(p.id)) % SLOTS.wander.length];
+    return { x: w.x + ((i * 9) % 20) - 10, y: w.y, face: w.face };
+  }
+  // เดินผ่านทางเดิน ไม่ทะลุโต๊ะ
+  function aisleFor(p) { return p.x < 206 ? (p.y < 106 ? 100 : 176) : null; }
+  function planPath(from, to) {
+    const aS = aisleFor(from), aT = aisleFor(to), pts = [];
+    if (aS != null) pts.push({ x: from.x, y: aS });
+    if (aS != null && aT != null && aS === aT) pts.push({ x: to.x, y: aT });
+    else {
+      if (aS != null) pts.push({ x: 212, y: aS });
+      if (aT != null) { pts.push({ x: 212, y: aT }); pts.push({ x: to.x, y: aT }); }
+    }
+    pts.push({ x: to.x, y: to.y });
+    return pts;
+  }
+  function syncActors() {
+    const seen = new Set();
+    people.forEach(p => {
+      const tgt = targetFor(p);
+      if (!tgt) return;
+      seen.add(p.id);
+      let a = actors.get(p.id);
+      if (!a) { // เข้ามาทางประตูขวาบน
+        a = { id: p.id, x: 376, y: 104, face: 'left', path: [], key: '' };
+        actors.set(p.id, a);
+      }
+      const key = tgt.x + ',' + tgt.y;
+      if (a.key !== key) { a.key = key; a.target = tgt; a.path = planPath({ x: a.x, y: a.y }, tgt); }
+    });
+    actors.forEach((a, id) => {
+      if (seen.has(id)) { a.leaving = false; return; }
+      if (!a.leaving) { a.leaving = true; a.target = { x: 376, y: 104, face: 'right' }; a.key = 'exit'; a.path = planPath({ x: a.x, y: a.y }, a.target); }
+    });
+  }
+
+  /* ── วาดฉาก ── */
+  const cv = document.getElementById('pxoCanvas');
+  if (!cv) return;
+  const g = cv.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
+  (function paintStatic() {
+    const b = bg.getContext('2d');
+    const R = (c, x, y, w, h) => { b.fillStyle = c; b.fillRect(x, y, w, h); };
+    // พื้นไม้
+    for (let y = 40; y < H; y += 8) for (let x = 0; x < 228; x += 16) {
+      const off = ((y / 8) % 2) * 8;
+      R(((x + off) / 16 + y / 8) % 2 ? '#b98d5e' : '#c49a69', x - off, y, 16, 8);
+      R('#a37a4f', x - off, y + 7, 16, 1); R('#a37a4f', x - off + 15, y, 1, 8);
+    }
+    // พรมห้องประชุม / มุมพัก
+    for (let y = 40; y < 124; y += 4) for (let x = 228; x < W; x += 4) R(((x + y) / 4) % 2 ? '#4f6196' : '#56699f', x, y, 4, 4);
+    for (let y = 124; y < H; y += 4) for (let x = 228; x < W; x += 4) R(((x + y) / 4) % 2 ? '#6f8f5f' : '#779868', x, y, 4, 4);
+    R('#3a2d24', 228, 40, 2, H - 40); R('#3a2d24', 228, 123, W - 228, 2);
+    // ผนัง
+    R('#e8dcc4', 0, 0, W, 38); R('#d8c9ac', 0, 30, W, 8); R('#6b4f3a', 0, 38, W, 3); R('#b9a58a', 0, 0, W, 3);
+    // ไวท์บอร์ด
+    R('#5a4632', 248, 7, 60, 25); R('#f8f8f4', 250, 9, 56, 21);
+    R('#e05252', 254, 13, 18, 1); R('#4f86e0', 254, 17, 30, 1); R('#4caf6e', 254, 21, 22, 1); R('#4f86e0', 278, 13, 22, 1);
+    R('#333', 286, 22, 14, 6); R('#9b6ef0', 288, 24, 2, 3); R('#e0a030', 292, 23, 2, 4); R('#4caf6e', 296, 25, 2, 2);
+    // เคาน์เตอร์ + เครื่องกาแฟ + ตู้น้ำ
+    R('#7a5a3e', 322, 26, 58, 14); R('#94704e', 322, 26, 58, 3);
+    R('#2b2b33', 330, 14, 12, 14); R('#44444f', 332, 16, 8, 4); R('#e05252', 333, 22, 2, 2); R('#fff', 335, 25, 3, 2);
+    R('#9ad0ec', 360, 8, 10, 10); R('#cfe9f6', 361, 9, 3, 6); R('#dfe3e8', 358, 18, 14, 12);
+    // ประตู
+    R('#5a4632', 372, 88, 12, 30); R('#8b6a4a', 374, 90, 10, 26); R('#f5c542', 375, 103, 2, 2);
+    // ป้าย
+    R('#2b2b33', 176, 8, 40, 12);
+    // โต๊ะประชุม
+    const T = MEET_TABLE;
+    // ต้นไม้
+    [[6, 200], [214, 52], [376, 200], [236, 200]].forEach(([x, y]) => {
+      R('#8b5a2b', x - 4, y - 4, 8, 6); R('#6b4320', x - 4, y - 4, 8, 1);
+      R('#2f7d4a', x - 6, y - 14, 12, 10); R('#3c9a5c', x - 4, y - 16, 8, 6); R('#4fb870', x - 2, y - 15, 3, 3);
+    });
+    // โต๊ะกินข้าว (กลม)
+    R('#6b4320', 336, 154, 20, 2); R('#e8dcc4', 338, 148, 16, 6); R('#d0c2a6', 338, 153, 16, 1);
+    void T;
+  })();
+
+  function drawWindow(x, y, hr) {
+    // สีท้องฟ้าตามเวลาจริง
+    const sky = hr >= 6 && hr < 17 ? ['#8ecae6', '#b8e0f2'] : hr >= 17 && hr < 19 ? ['#f4a261', '#f7c59f'] : ['#1d2b53', '#2a3d6e'];
+    g.fillStyle = '#5a4632'; g.fillRect(x - 2, y - 2, 40, 24);
+    g.fillStyle = sky[0]; g.fillRect(x, y, 36, 20); g.fillStyle = sky[1]; g.fillRect(x, y + 12, 36, 8);
+    if (hr >= 19 || hr < 6) { g.fillStyle = '#fff8c0'; g.fillRect(x + 6 + (x % 7), y + 4, 1, 1); g.fillRect(x + 24, y + 7, 1, 1); g.fillRect(x + 30, y + 3, 2, 2); }
+    else { g.fillStyle = '#fff'; g.fillRect(x + 4 + ((Date.now() / 900 + x) % 30) | 0, y + 5, 8, 2); }
+    g.fillStyle = '#5a4632'; g.fillRect(x + 17, y, 2, 20); g.fillRect(x, y + 9, 36, 2);
+  }
+  function drawClock() {
+    const d = new Date(), t = String(d.getHours()).padStart(2, '0') + (d.getSeconds() % 2 ? ':' : ' ') + String(d.getMinutes()).padStart(2, '0');
+    g.fillStyle = '#2b2b33'; g.fillRect(176, 8, 40, 12);
+    g.fillStyle = '#5ef08a'; g.font = '8px monospace'; g.textBaseline = 'top'; g.fillText(t, 178, 10);
+  }
+  function drawDesk(d, i, owner, active) {
+    const { x, y } = d;
+    g.fillStyle = '#6b4320'; g.fillRect(x, y + 12, 36, 8);                 // หน้าโต๊ะ
+    g.fillStyle = '#8b5a2b'; g.fillRect(x, y, 36, 13);
+    g.fillStyle = '#a86f3a'; g.fillRect(x, y, 36, 2);
+    g.fillStyle = '#4a2e15'; g.fillRect(x + 1, y + 20, 2, 4); g.fillRect(x + 33, y + 20, 2, 4);
+    // จอ
+    g.fillStyle = '#2b2b33'; g.fillRect(x + 11, y - 8, 14, 11); g.fillRect(x + 16, y + 3, 4, 2);
+    if (active) {
+      const busy = owner && owner.status === 'busy';
+      g.fillStyle = busy ? '#163a26' : '#1d3557'; g.fillRect(x + 12, y - 7, 12, 9);
+      g.fillStyle = busy ? '#5ef08a' : '#8ecae6';
+      const f = (Date.now() / 400 | 0) + i;
+      for (let r = 0; r < 4; r++) g.fillRect(x + 13, y - 6 + r * 2, 3 + ((f + r * 3) % 8), 1);
+    } else { g.fillStyle = '#14161c'; g.fillRect(x + 12, y - 7, 12, 9); }
+    g.fillStyle = '#d8d8de'; g.fillRect(x + 12, y + 7, 12, 3);
+    if (i % 3 === 0) { g.fillStyle = '#f2f2f2'; g.fillRect(x + 29, y + 4, 4, 4); g.fillStyle = '#6b4320'; g.fillRect(x + 30, y + 5, 2, 1); }
+    if (i % 3 === 1) { g.fillStyle = '#f5e27a'; g.fillRect(x + 3, y + 3, 6, 5); g.fillStyle = '#e8cf5a'; g.fillRect(x + 3, y + 7, 6, 1); }
+    if (owner && !active) { g.fillStyle = '#f5c542'; g.fillRect(x + 27, y + 1, 1, 1); }
+  }
+  function drawChairBack(s) { g.fillStyle = '#3a3a48'; g.fillRect(s.x - 6, s.y - 4, 12, 6); g.fillStyle = '#4c4c5e'; g.fillRect(s.x - 6, s.y - 4, 12, 1); g.fillStyle = '#222'; g.fillRect(s.x - 1, s.y + 2, 2, 3); }
+  function drawMeetTable() {
+    const T = MEET_TABLE;
+    g.fillStyle = '#5a3d25'; g.fillRect(T.x, T.y + T.h - 4, T.w, 6);
+    g.fillStyle = '#7b5a3c'; g.fillRect(T.x, T.y, T.w, T.h - 2);
+    g.fillStyle = '#946d49'; g.fillRect(T.x, T.y, T.w, 2);
+    g.fillStyle = '#f2f2f2'; g.fillRect(T.x + 10, T.y + 7, 7, 5); g.fillRect(T.x + 60, T.y + 10, 7, 5);
+    g.fillStyle = '#2b2b33'; g.fillRect(T.x + 34, T.y + 6, 16, 9); g.fillStyle = '#8ecae6'; g.fillRect(T.x + 35, T.y + 7, 14, 6);
+  }
+  function drawSofa(front) {
+    if (!front) { g.fillStyle = '#8a3b3b'; g.fillRect(248, 178, 56, 10); g.fillStyle = '#a34848'; g.fillRect(248, 178, 56, 2); }
+    else { g.fillStyle = '#a34848'; g.fillRect(250, 192, 52, 6); g.fillStyle = '#7a3030'; g.fillRect(246, 182, 4, 16); g.fillRect(302, 182, 4, 16); g.fillRect(250, 198, 52, 2); }
+  }
+
+  /* ── ป้ายชื่อ (DOM ทับ canvas เพื่อให้อ่านภาษาไทยชัด) ── */
+  const layer = document.getElementById('pxoLayer');
+  const labels = new Map(), deskTags = new Map();
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function placeLabel(id, x, y, html, cls) {
+    let el = labels.get(id);
+    if (!el) { el = document.createElement('div'); el.className = 'pxo-lbl'; layer.appendChild(el); labels.set(id, el); }
+    if (el._html !== html) { el.innerHTML = html; el._html = html; }
+    el.className = 'pxo-lbl' + (cls ? ' ' + cls : '');
+    el.style.left = (x / W * 100) + '%'; el.style.top = (y / H * 100) + '%';
+    el._seen = true;
+  }
+  function placeDeskTag(i, text) {
+    let el = deskTags.get(i);
+    if (!text) { if (el) el.style.display = 'none'; return; }
+    if (!el) { el = document.createElement('div'); el.className = 'pxo-desk-tag'; layer.appendChild(el); deskTags.set(i, el); }
+    el.style.display = ''; if (el.textContent !== text) el.textContent = text;
+    const d = DESKS[i]; el.style.left = ((d.x + 18) / W * 100) + '%'; el.style.top = ((d.y + 22) / H * 100) + '%';
+  }
+
+  /* ── ลูปแอนิเมชัน ── */
+  const keys = {};
+  let lastT = performance.now(), manualDirty = 0;
+  function homeVisible() { const p = document.getElementById('page-home'); return !!(p && p.classList.contains('active')) && document.visibilityState === 'visible'; }
+  function step(dt) {
+    // บังคับด้วยคีย์บอร์ด
+    const mA = actors.get(me.id);
+    if (mA) {
+      let vx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), vy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+      if (vx || vy) {
+        const sp = 60 * dt;
+        mA.x = Math.max(4, Math.min(W - 6, mA.x + vx * sp)); mA.y = Math.max(46, Math.min(H - 2, mA.y + vy * sp));
+        mA.path = []; mA.face = vx > 0 ? 'right' : vx < 0 ? 'left' : vy < 0 ? 'up' : 'down'; mA.moving = true; mA.sitting = false;
+        me.px = Math.round(mA.x); me.py = Math.round(mA.y); mA.key = me.px + ',' + me.py; mA.target = { x: me.px, y: me.py, face: mA.face, manual: true };
+        manualDirty = performance.now();
+        return stepOthers(dt, me.id);
+      }
+    }
+    stepOthers(dt, null);
+  }
+  function stepOthers(dt, skip) {
+    actors.forEach((a, id) => {
+      if (id === skip) return;
+      if (!a.path.length) { a.moving = false; if (a.target) { a.face = a.target.face || a.face; a.sitting = !!a.target.sit; } if (a.leaving) actors.delete(id); return; }
+      a.sitting = false;
+      const p = a.path[0], dx = p.x - a.x, dy = p.y - a.y, dist = Math.hypot(dx, dy), sp = 48 * dt;
+      if (dist <= sp) { a.x = p.x; a.y = p.y; a.path.shift(); }
+      else { a.x += dx / dist * sp; a.y += dy / dist * sp; a.face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); }
+      a.moving = true;
+    });
+  }
+  function render() {
+    g.drawImage(bg, 0, 0);
+    const hr = new Date().getHours();
+    [20, 72, 124].forEach(x => drawWindow(x, 8, hr));
+    drawClock();
+    const owners = deskOwners();
+    const draw = [];
+    DESKS.forEach((d, i) => {
+      const o = owners[i];
+      const act = o ? actors.get(o.id) : null;
+      const active = !!(act && !act.moving && act.sitting && act.target === d.seat);
+      draw.push({ y: d.y + 20, f: () => drawDesk(d, i, o, active) });
+      draw.push({ y: d.seat.y + 1, f: () => drawChairBack(d.seat) });
+      const st = o && STATUSES[o.status];
+      placeDeskTag(i, o ? (!isOnline(o) ? '💤 ' + shortName(o.name) : st && st.place === 'away' ? st.emoji + ' ' + shortName(o.name) : '') : '');
+    });
+    draw.push({ y: MEET_TABLE.y + MEET_TABLE.h, f: drawMeetTable });
+    draw.push({ y: 101, f: () => SLOTS.meeting.slice(3).forEach(s => drawChairBack(s)) });
+    draw.push({ y: 178, f: () => drawSofa(false) });
+    draw.push({ y: 200, f: () => drawSofa(true) });
+    const t = performance.now();
+    actors.forEach((a, id) => {
+      const p = people.get(id) || {};
+      const lk = lookOf(id, p.look, p.position);
+      draw.push({ y: a.y, f: () => {
+        const legKey = a.moving ? ((t / 140 | 0) % 2 ? 'w1' : 'w2') : 'stand';
+        // เงา
+        g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(Math.round(a.x) - 4, Math.round(a.y) - 1, 8, 2);
+        const box = drawSprite(g, a.x, a.y, a.face, legKey, lk, { sit: a.sitting, headset: p.status === 'busy' });
+        a.headY = box.y;
+      } });
+    });
+    draw.sort((p, q) => p.y - q.y).forEach(d => d.f());
+    // ไอเท็มเล็ก ๆ บนหัว (ไอน้ำกาแฟ / Zzz)
+    actors.forEach((a, id) => {
+      const p = people.get(id) || {};
+      if (!a.moving && p.status === 'brk' && a.sitting) { g.fillStyle = 'rgba(255,255,255,.7)'; const k = (t / 300 | 0) % 3; g.fillRect(Math.round(a.x) + 6, (a.headY || a.y - 14) + 4 - k, 1, 2); }
+    });
+    // ป้ายชื่อ
+    labels.forEach(el => { el._seen = false; });
+    actors.forEach((a, id) => {
+      const p = people.get(id) || {}, st = STATUSES[p.status] || STATUSES.available;
+      const bub = p.msg ? '<div class="pxo-bub">' + esc(p.msg) + '</div>' : '';
+      const html = bub + '<div class="pxo-name">' + (avatarHTML(p, 14) || '<i style="background:' + st.color + '"></i>') + st.emoji + ' ' + esc(shortName(p.name)) + '</div>';
+      placeLabel(id, a.x, (a.headY == null ? a.y - 14 : a.headY) - 1, html, id === me.id ? 'me' : '');
+    });
+    labels.forEach((el, id) => { if (!el._seen) { el.remove(); labels.delete(id); } });
+  }
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastT) / 1000); lastT = ts;
+    if (homeVisible()) { step(dt); render(); }
+    requestAnimationFrame(loop);
+  }
+
+  /* ── อินพุต ── */
+  const stage = document.getElementById('pxoStage');
+  stage.addEventListener('click', e => {
+    const r = cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+    stage.focus({ preventScroll: true });
+    // คลิกโต๊ะ → จองโต๊ะว่าง
+    const di = DESKS.findIndex(d => x >= d.x && x <= d.x + 36 && y >= d.y - 8 && y <= d.y + 24);
+    if (di >= 0) {
+      const o = deskOwners()[di];
+      if (o && o.id !== me.id && o.desk === di) { toast('โต๊ะนี้ ' + shortName(o.name) + ' จองไว้แล้ว', 'info'); return; }
+      if (me.desk !== di) { me.desk = di; lsSet(LS.desk, di); toast('จองโต๊ะนี้เป็นโต๊ะของคุณแล้ว', 'success'); }
+      me.px = me.py = null;
+      if (STATUSES[me.status].place !== 'desk') me.status = 'available', lsSet(LS.status, me.status);
+      commit(); return;
+    }
+    if (y < 44) return;
+    if (STATUSES[me.status].place === 'away') { toast('ตอนนี้สถานะ "' + STATUSES[me.status].label + '" — เปลี่ยนสถานะก่อนเพื่อเข้าออฟฟิศ', 'info'); return; }
+    me.px = Math.round(Math.max(4, Math.min(W - 6, x))); me.py = Math.round(Math.max(46, Math.min(H - 2, y)));
+    commit();
+  });
+  const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
+  stage.addEventListener('keydown', e => { const k = KEYMAP[e.key]; if (!k) return; e.preventDefault(); keys[k] = true; });
+  stage.addEventListener('keyup', e => { const k = KEYMAP[e.key]; if (k) keys[k] = false; });
+  stage.addEventListener('blur', () => { Object.keys(keys).forEach(k => keys[k] = false); });
+  function toast(m, t) { try { if (typeof showToast === 'function') return showToast(m, t); } catch (e) {} }
+
+  /* ── แผงสถานะ ── */
+  const grid = document.getElementById('pxoStatusGrid');
+  grid.innerHTML = Object.keys(STATUSES).map(k => { const s = STATUSES[k];
+    return '<button type="button" class="pxo-st" data-st="' + k + '" style="--st:' + s.color + '"><span>' + s.emoji + '</span><span>' + s.label + '</span></button>'; }).join('');
+  grid.addEventListener('click', e => {
+    const b = e.target.closest('.pxo-st'); if (!b) return;
+    me.status = b.dataset.st; me.px = me.py = null; lsSet(LS.status, me.status); commit();
+  });
+  const msgInput = document.getElementById('pxoMsgInput');
+  msgInput.value = me.msg;
+  document.getElementById('pxoMsgForm').addEventListener('submit', e => {
+    e.preventDefault(); me.msg = msgInput.value.trim().slice(0, 40); lsSet(LS.msg, me.msg); commit();
+    toast(me.msg ? 'ตั้งข้อความแล้ว' : 'ลบข้อความแล้ว', 'success');
+  });
+  document.getElementById('pxoLookBtn').addEventListener('click', () => { me.look = (me.look + 1) % 24; toast('เปลี่ยนทรงผม / สีผิวแล้ว (ชุดยูนิฟอร์มคงเดิม)', 'info'); lsSet(LS.look, me.look); commit(); });
+
+  function timeAgo(ms) {
+    const s = Math.max(0, Math.round(ms / 1000));
+    if (s < 60) return 'เมื่อกี้'; if (s < 3600) return Math.round(s / 60) + ' นาที';
+    if (s < 86400) return Math.round(s / 3600) + ' ชม.'; return Math.round(s / 86400) + ' วัน';
+  }
+  function myDesk() { const p = people.get(me.id); return p && p.autoDesk >= 0 ? p.autoDesk : me.desk; }
+  function avatarHTML(p, size) {
+    return p.photo ? '<img class="pxo-av" style="width:' + size + 'px;height:' + size + 'px" src="' + esc(p.photo) + '" alt="">' : '';
+  }
+  function renderPanel() {
+    const st = STATUSES[me.status];
+    document.getElementById('pxoMeName').textContent = me.name;
+    document.getElementById('pxoMeStatus').textContent = st.emoji + ' ' + st.label + (me.msg ? ' · ' + me.msg : '') + (myDesk() >= 0 ? ' · โต๊ะ ' + (myDesk() + 1) : '');
+    grid.querySelectorAll('.pxo-st').forEach(b => b.classList.toggle('on', b.dataset.st === me.status));
+    const av = document.getElementById('pxoMeAvatar').getContext('2d');
+    av.clearRect(0, 0, 10, 14); drawSprite(av, 5, 14, 'down', 'stand', lookOf(me.id, me.look, me.position), { headset: me.status === 'busy' });
+    const list = [...people.values()].sort((a, b) => (isOnline(b) - isOnline(a)) || String(a.name).localeCompare(String(b.name), 'th'));
+    const on = list.filter(isOnline).length;
+    document.getElementById('pxoCount').textContent = '· ออนไลน์ ' + on + '/' + list.length;
+    document.getElementById('pxoList').innerHTML = list.map(p => {
+      const s = STATUSES[p.status] || STATUSES.available, online = isOnline(p);
+      const av = avatarHTML(p, 28) || '<span class="pxo-av pxo-av-txt" style="width:28px;height:28px">' + esc(shortName(p.name).slice(0, 1)) + '</span>';
+      return '<div class="pxo-row' + (online ? '' : ' off') + '"><span class="pxo-av-wrap">' + av + '<i style="background:' + (online ? s.color : '#888') + '"></i></span><div class="pxo-row-main"><b>' + esc(p.name) + (p.id === me.id ? ' (คุณ)' : '') + '</b><small>' +
+        esc((p.position ? p.position + ' · ' : '') + (online ? s.emoji + ' ' + s.label + (p.msg ? ' · ' + p.msg : '') : (p.t ? 'ออฟไลน์ · ล่าสุด: ' + s.label : 'ยังไม่เข้าระบบวันนี้'))) + '</small></div><em>' + (p.id === me.id ? 'ตอนนี้' : p.t ? timeAgo(now() - p.t) : '—') + '</em></div>';
+    }).join('');
+  }
+  function setConn(m, text) {
+    mode = m;
+    const el = document.getElementById('pxoConn');
+    el.className = 'pxo-conn ' + m;
+    document.getElementById('pxoConnText').textContent = text;
+    const ban = document.getElementById('pxoBanner');
+    if (m === 'local') {
+      ban.hidden = false;
+      ban.innerHTML = '<b>โหมดในเครื่อง</b> — ตอนนี้เห็นเฉพาะคุณ (และแท็บอื่นในเบราว์เซอร์นี้) เพราะ Apps Script ยังไม่มีคำสั่ง <code>presence</code> ' +
+        'เพิ่มโค้ดจากไฟล์ <code>pixel-office-apps-script.gs</code> ลงใน Apps Script แล้ว Deploy ใหม่ ทุกคนในทีมจะเห็นกันแบบเรียลไทม์';
+    } else ban.hidden = true;
+  }
+
+  /* ── ซิงค์ ── */
+  function snapshot() { return { id: me.id, name: me.name, position: me.position, photo: me.photo, status: me.status, msg: me.msg, look: me.look, desk: me.desk, px: me.px, py: me.py }; }
+  function applyServerList(users) {
+    const keep = new Set([me.id]);
+    (users || []).forEach(u => {
+      if (!u || !u.id || u.id === me.id) return;
+      keep.add(String(u.id));
+      const r = roster.find(x => x.id === String(u.id)) || {};
+      people.set(String(u.id), { id: String(u.id), name: u.name || r.name || u.id, position: u.position || r.position || '', photo: u.photo || r.photo || '', role: r.role || '', inRoster: !!r.id, status: STATUSES[u.status] ? u.status : 'available', msg: u.msg || '',
+        look: u.look | 0, desk: u.desk == null || u.desk === '' ? -1 : +u.desk, px: u.px == null || u.px === '' ? null : +u.px, py: u.py == null || u.py === '' ? null : +u.py, t: +u.t || 0 });
+    });
+    if (mode === 'live') people.forEach((p, id) => { if (!keep.has(id) && !p.inRoster) people.delete(id); });
+  }
+  function refreshLocal() { me.t = now(); const r = roster.find(u => u.id === me.id) || {};
+    people.set(me.id, Object.assign({ role: r.role, inRoster: !!r.id }, snapshot(), { position: me.position || r.position || '', photo: me.photo || r.photo || '', t: me.t }));
+    mergeRoster(); resolveDesk(); syncActors(); renderPanel();
+    try { bc && bc.postMessage(Object.assign(snapshot(), { t: me.t })); } catch (e) {} }
+  function getUrl() { try { return (typeof WEB_APP_URL !== 'undefined' && WEB_APP_URL) || ''; } catch (e) { return ''; } }
+  function token() { const a = readJSON(localStorage, 'ccip_auth') || readJSON(sessionStorage, 'ccip_auth'); return (a && a.token) || ''; }
+
+  // ข้ามแท็บในเบราว์เซอร์เดียวกัน (ทำงานทันที ทั้งโหมด live และ local)
+  
+  try { bc = new BroadcastChannel('pxo-office'); bc.onmessage = e => { const u = e.data; if (u && u.id && u.id !== me.id) { applyServerList([u]); if (mode !== 'live') { syncActors(); renderPanel(); } } }; } catch (e) {}
+
+  let inflight = false, timer = 0, lastServerTry = 0, lastRoster = 0;
+  // admin โหลดรายชื่อเต็มจากระบบจัดการผู้ใช้ได้โดยตรง (สำรอง กรณี Apps Script ยังไม่ส่ง roster)
+  async function loadRosterAsAdmin() {
+    try { const A = window.CCIPAuth; if (!A || !A.isAdmin()) return; const j = await A.api('adminListUsers'); if (j && Array.isArray(j.users)) { setRoster(j.users); refreshLocal(); } } catch (e) {}
+  }
+  async function sync(extra) {
+    if (inflight) return;
+    const url = getUrl();
+    if (!url) { if (mode !== 'local') setConn('local', 'โหมดในเครื่อง'); return; }
+    if (mode === 'local' && Date.now() - lastServerTry < 60000 && !extra) return;
+    inflight = true; lastServerTry = Date.now();
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ action: 'presence', token: token(), me: snapshot(), wantRoster: Date.now() - lastRoster > 300000 }, extra || {})) });
+      const j = await res.json();
+      if (j && j.success) {
+        if (j.now) serverOffset = (+j.now) - Date.now();
+        if (mode !== 'live') setConn('live', 'LIVE · อัปเดตทุก 4 วิ');
+        if (Array.isArray(j.roster) && j.roster.length) { setRoster(j.roster); lastRoster = Date.now(); }
+        applyServerList(j.users); lastSyncOk = Date.now();
+      } else if (j && /unknown action|ไม่รู้จัก|invalid action/i.test(j.error || '')) setConn('local', 'โหมดในเครื่อง');
+      else throw new Error((j && j.error) || 'sync failed');
+    } catch (e) {
+      if (mode === 'live' && Date.now() - lastSyncOk > 20000) setConn('err', 'หลุดการเชื่อมต่อ · กำลังลองใหม่');
+      else if (mode === 'connecting') setConn('local', 'โหมดในเครื่อง');
+    } finally { inflight = false; refreshLocal(); }
+  }
+  function schedule() {
+    clearTimeout(timer);
+    const active = homeVisible();
+    timer = setTimeout(() => { sync().finally(schedule); }, active ? POLL_ACTIVE : POLL_IDLE);
+  }
+  function commit() {
+    refreshLocal();
+    sync({ force: true }).finally(schedule);
+  }
+  // หลังเดินด้วยคีย์บอร์ดหยุด → ส่งตำแหน่ง
+  setInterval(() => { if (manualDirty && performance.now() - manualDirty > 500) { manualDirty = 0; commit(); } }, 250);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sync().finally(schedule); } });
+  window.addEventListener('pagehide', () => {
+    const url = getUrl(); if (!url || mode !== 'live' || !navigator.sendBeacon) return;
+    try { navigator.sendBeacon(url, new Blob([JSON.stringify({ action: 'presence', token: token(), me: snapshot(), leave: true })], { type: 'text/plain;charset=utf-8' })); } catch (e) {}
+  });
+  // ชื่อเปลี่ยนหลังล็อกอิน
+  let lastPhotoSrc = me.photoSrc;
+  setInterval(() => { const w = whoAmI();
+    if (w.id !== me.id || w.name !== me.name || w.position !== me.position || w.photoSrc !== lastPhotoSrc) {
+      if (w.id !== me.id) { people.delete(me.id); actors.delete(me.id); me.desk = -1; loadRosterAsAdmin(); }
+      me.id = w.id; me.name = w.name; me.position = w.position; lastPhotoSrc = w.photoSrc; makeThumb(w.photoSrc); commit(); } }, 5000);
+  makeThumb(me.photoSrc); loadRosterAsAdmin();
+
+  refreshLocal();
+  requestAnimationFrame(loop);
+  sync({ force: true }).finally(schedule);
+  window.PixelOffice = { me, people, sync, setStatus(s, msg) { if (STATUSES[s]) { me.status = s; me.px = me.py = null; lsSet(LS.status, s); } if (msg != null) { me.msg = String(msg).slice(0, 40); lsSet(LS.msg, me.msg); } commit(); } };
+})();
+</script>
+
 </body>
 </html>
