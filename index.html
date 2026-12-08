@@ -6959,11 +6959,18 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
    </aside>
   </div>
   <div class="pxo-chat">
-   <div class="pxo-chat-head"><span>💬 แชททีม</span><small>ข้อความของคุณขึ้นทันที · ของคนอื่นช้าประมาณ 1–4 วินาที</small></div>
+   <div class="pxo-chat-head">
+    <span class="pxo-chat-icon">💬</span>
+    <span class="pxo-chat-title">แชททีม<small>ข้อความของคุณขึ้นทันที · ของคนอื่นช้าประมาณ 1–4 วินาที</small></span>
+    <span class="pxo-chat-online" id="pxoChatOnline">🟢 —</span>
+   </div>
    <div class="pxo-chat-list" id="pxoChatList"></div>
+   <div class="pxo-chat-quick" id="pxoChatQuick" aria-label="อิโมจิด่วน (กดเพื่อส่งทันที)"></div>
+   <div class="pxo-emo" id="pxoEmo" hidden><div class="pxo-emo-tabs" id="pxoEmoTabs"></div><div class="pxo-emo-grid" id="pxoEmoGrid"></div></div>
    <form class="pxo-chat-form" id="pxoChatForm" autocomplete="off">
+    <button type="button" class="pxo-emo-btn" id="pxoEmoBtn" title="เลือกอิโมจิ" aria-label="เลือกอิโมจิ" aria-expanded="false">😊</button>
     <input type="text" id="pxoChatInput" maxlength="200" placeholder="พิมพ์ข้อความถึงทีม แล้วกด Enter">
-    <button type="submit">ส่ง</button>
+    <button type="submit" class="pxo-send" title="ส่ง" aria-label="ส่ง"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5 22 12 3 3.5V10l12 2-12 2z"/></svg></button>
    </form>
   </div>
   <div class="pxo-banner" id="pxoBanner" hidden></div>
@@ -28479,26 +28486,51 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
 .pxo-av-wrap i { position: absolute; right: -1px; bottom: -1px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--surface); }
 </style>
 <style id="pxo-css3">
-.pxo-chat { margin-top: 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface2); display: flex; flex-direction: column; overflow: hidden; }
-.pxo-chat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 13px; color: var(--text); flex-wrap: wrap; }
-.pxo-chat-head small { font-weight: 400; font-size: 11px; color: var(--muted); }
-.pxo-chat-list { height: 260px; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; background: var(--bg); }
-.pxo-chat-empty { margin: auto; color: var(--muted); font-size: 12.5px; }
-.pxo-chat-day { align-self: center; font-size: 10.5px; color: var(--muted); background: var(--surface2); border: 1px solid var(--border); padding: 1px 8px; border-radius: 10px; margin: 8px 0 4px; }
-.pxo-cm { display: flex; align-items: flex-end; gap: 7px; margin-top: 8px; max-width: 100%; }
+.pxo-chat { margin-top: 14px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-sm); position: relative; }
+.pxo-chat-head { display: flex; align-items: center; gap: 11px; padding: 11px 16px; background: linear-gradient(120deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #9b59d0)); color: #fff; }
+.pxo-chat-icon { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; background: rgba(255,255,255,.2); flex: none; }
+.pxo-chat-title { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 700; font-size: 14px; }
+.pxo-chat-title small { font-weight: 400; font-size: 11px; opacity: .85; }
+.pxo-chat-online { font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 20px; background: rgba(255,255,255,.2); white-space: nowrap; }
+.pxo-chat-list { height: 320px; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; background-color: var(--bg); background-image: radial-gradient(color-mix(in srgb, var(--accent) 12%, transparent) 1px, transparent 1.5px); background-size: 18px 18px; }
+.pxo-chat-empty { margin: auto; color: var(--muted); font-size: 13px; text-align: center; }
+.pxo-chat-empty b { display: block; font-size: 40px; margin-bottom: 6px; }
+.pxo-chat-day { align-self: center; font-size: 10.5px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); padding: 2px 12px; border-radius: 20px; margin: 8px 0 4px; }
+.pxo-cm { display: flex; align-items: flex-end; gap: 8px; margin-top: 10px; max-width: 100%; }
 .pxo-cm.grp { margin-top: 2px; }
-.pxo-cm-av { width: 26px; flex: none; display: inline-flex; }
-.pxo-cm-body { display: flex; flex-direction: column; min-width: 0; max-width: min(72%, 520px); }
-.pxo-cm-name { font-size: 11px; color: var(--muted); margin: 0 0 2px 2px; }
-.pxo-cm-bub { font-size: 13px; line-height: 1.45; padding: 6px 10px; border-radius: 12px 12px 12px 3px; background: var(--surface); border: 1px solid var(--border); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
-.pxo-cm-time { font-size: 10px; color: var(--muted); font-family: var(--mono); flex: none; padding-bottom: 2px; }
+.pxo-cm.in { animation: pxoMsgIn .28s ease-out; }
+@keyframes pxoMsgIn { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+.pxo-cm-av { width: 30px; flex: none; display: inline-flex; }
+.pxo-cm-body { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: min(72%, 520px); }
+.pxo-cm.mine .pxo-cm-body { align-items: flex-end; }
+.pxo-cm-name { font-size: 11px; font-weight: 600; color: var(--muted); margin: 0 0 3px 4px; }
+.pxo-cm-bub { font-size: 13.5px; line-height: 1.5; padding: 8px 13px; border-radius: 18px 18px 18px 5px; background: var(--surface); border: 1px solid var(--border); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px 3px rgba(20,30,60,.08); }
 .pxo-cm.mine { flex-direction: row-reverse; }
-.pxo-cm.mine .pxo-cm-bub { background: var(--accent); border-color: var(--accent); color: #fff; border-radius: 12px 12px 3px 12px; }
+.pxo-cm.mine .pxo-cm-bub { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 65%, #9b59d0)); border-color: transparent; color: #fff; border-radius: 18px 18px 5px 18px; }
+.pxo-cm .pxo-cm-bub.big { background: none; border-color: transparent; box-shadow: none; padding: 0 2px; font-size: 36px; line-height: 1.25; }
+.pxo-cm-time { font-size: 10px; color: var(--muted); font-family: var(--mono); flex: none; padding-bottom: 3px; }
 .pxo-cm.pend { opacity: .6; }
-.pxo-chat-form { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
-.pxo-chat-form input { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 9px 11px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--bg); color: var(--text); }
-.pxo-chat-form input:focus { outline: none; border-color: var(--accent); }
-.pxo-chat-form button { font: inherit; font-size: 13px; padding: 0 18px; border-radius: var(--r-sm); border: 0; background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
+.pxo-chat-quick { display: flex; gap: 6px; padding: 8px 14px 0; overflow-x: auto; }
+.pxo-chat-quick button { flex: none; font: inherit; font-size: 17px; line-height: 1; padding: 6px 10px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface2); cursor: pointer; transition: transform .12s; }
+.pxo-chat-quick button:hover { transform: translateY(-2px) scale(1.12); border-color: var(--accent); }
+.pxo-chat-form { display: flex; align-items: center; gap: 8px; padding: 10px 14px 12px; }
+.pxo-chat-form input { flex: 1; min-width: 0; font: inherit; font-size: 13.5px; padding: 11px 18px; border-radius: 24px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+.pxo-chat-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.pxo-chat-form button { font: inherit; width: 42px; height: 42px; flex: none; border-radius: 50%; border: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.pxo-chat-form .pxo-emo-btn { background: var(--surface2); border: 1px solid var(--border); font-size: 21px; }
+.pxo-chat-form .pxo-send { background: var(--accent); color: #fff; }
+.pxo-chat-form button:hover { filter: brightness(1.08); }
+.pxo-chat-form button:focus-visible, .pxo-chat-quick button:focus-visible, .pxo-emo button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pxo-emo { position: absolute; left: 14px; bottom: 66px; width: min(340px, calc(100% - 28px)); background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 10px 30px rgba(10,20,50,.22); padding: 8px; z-index: 5; }
+.pxo-emo[hidden] { display: none; }
+.pxo-emo-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 6px; }
+.pxo-emo button { font: inherit; border: 0; background: transparent; cursor: pointer; border-radius: 8px; line-height: 1; }
+.pxo-emo-tabs button { flex: 1; font-size: 18px; padding: 6px 0; }
+.pxo-emo-tabs button.on { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.pxo-emo-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; max-height: 176px; overflow-y: auto; }
+.pxo-emo-grid button { font-size: 21px; padding: 6px 0; }
+.pxo-emo-grid button:hover { background: var(--surface2); }
+@media (prefers-reduced-motion: reduce) { .pxo-cm.in { animation: none; } .pxo-chat-quick button { transition: none; } }
 .pxo-bub.talk { border-color: #23a455; }
 .pxo-bub.say { border-color: #9b59d0; }
 .pxo-lbl.npc { z-index: 2; }
@@ -29417,6 +29449,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     const list = [...people.values()].sort((a, b) => (isOnline(b) - isOnline(a)) || String(a.name).localeCompare(String(b.name), 'th'));
     const on = list.filter(isOnline).length;
     document.getElementById('pxoCount').textContent = '· ออนไลน์ ' + on + '/' + list.length;
+    const co = document.getElementById('pxoChatOnline'); if (co) co.textContent = '🟢 ออนไลน์ ' + on;
     const nb = document.getElementById('officeNavBadge'); if (nb) { nb.textContent = on; nb.style.display = on > 0 ? '' : 'none'; nb.title = 'ออนไลน์ ' + on + ' คน'; }
     document.getElementById('pxoList').innerHTML = list.map(p => {
       const s = STATUSES[p.status] || STATUSES.available, online = isOnline(p);
@@ -29434,7 +29467,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     if (m === 'local') {
       ban.hidden = false;
       ban.innerHTML = '<b>โหมดในเครื่อง</b> — ตอนนี้เห็นเฉพาะคุณ (และแท็บอื่นในเบราว์เซอร์นี้) เพราะ Apps Script ยังไม่มีคำสั่ง <code>presence</code> ' +
-        'เพิ่มโค้ดจากไฟล์ <code>pixel-office-apps-script.gs</code> ลงใน Apps Script แล้ว Deploy ใหม่ ทุกคนในทีมจะเห็นกันแบบเรียลไทม์';
+        'เพิ่มไฟล์ <code>30_PixelOffice.gs</code> และบรรทัด <code>PXO_route_</code> ใน Router แล้ว Deploy ใหม่ ทุกคนในทีมจะเห็นกันแบบเรียลไทม์';
     } else ban.hidden = true;
   }
 
@@ -29482,22 +29515,26 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     draw() {
       if (!this.box) return;
       const atBottom = this.box.scrollHeight - this.box.scrollTop - this.box.clientHeight < 40;
-      if (!this.msgs.length) { this.box.innerHTML = '<div class="pxo-chat-empty">ยังไม่มีข้อความ — ทักทายทีมได้เลย 👋</div>'; return; }
+      if (!this.msgs.length) { this.box.innerHTML = '<div class="pxo-chat-empty"><b>👋</b>ยังไม่มีข้อความ — ทักทายทีมได้เลย</div>'; this._html = ''; return; }
       let lastDay = '', lastUid = '', lastT = 0;
-      this.box.innerHTML = this.msgs.map(m => {
+      const html = this.msgs.map(m => {
         const d = new Date(m.t), day = d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
         const p = people.get(m.uid) || { name: m.name }, mine = m.uid === me.id;
         const grouped = m.uid === lastUid && m.t - lastT < 120000 && day === lastDay;
         let out = day !== lastDay ? '<div class="pxo-chat-day">' + day + '</div>' : '';
         lastDay = day; lastUid = m.uid; lastT = m.t;
-        const av = avatarHTML(p, 26) || '<span class="pxo-av pxo-av-txt" style="width:26px;height:26px;font-size:11px">' + esc(shortName(p.name || m.name).slice(0, 1)) + '</span>';
-        out += '<div class="pxo-cm' + (mine ? ' mine' : '') + (grouped ? ' grp' : '') + (m.pending ? ' pend' : '') + '">' +
+        const av = avatarHTML(p, 30) || '<span class="pxo-av pxo-av-txt" style="width:30px;height:30px;font-size:12px">' + esc(shortName(p.name || m.name).slice(0, 1)) + '</span>';
+        out += '<div class="pxo-cm' + (mine ? ' mine' : '') + (grouped ? ' grp' : '') + (m.pending ? ' pend' : '') + '" data-id="' + esc(m.id) + '">' +
           (mine ? '' : '<span class="pxo-cm-av">' + (grouped ? '' : av) + '</span>') +
           '<div class="pxo-cm-body">' + (grouped || mine ? '' : '<div class="pxo-cm-name">' + esc(p.name || m.name) + '</div>') +
-          '<div class="pxo-cm-bub">' + esc(m.text) + '</div></div>' +
+          '<div class="pxo-cm-bub' + (emojiOnly(m.text) ? ' big' : '') + '">' + esc(m.text) + '</div></div>' +
           '<span class="pxo-cm-time">' + (m.pending ? 'กำลังส่ง…' : d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })) + '</span></div>';
         return out;
       }).join('');
+      if (html === this._html) return;   // ไม่มีอะไรเปลี่ยน → ไม่วาดใหม่ (ไม่กระพริบ / ไม่ดึงจอขณะเลื่อนอ่าน)
+      this._html = html; this.box.innerHTML = html;
+      if (this.shown) this.box.querySelectorAll('.pxo-cm').forEach(el => { if (!this.shown.has(el.dataset.id)) el.classList.add('in'); });
+      this.shown = new Set(this.msgs.map(m => m.id));
       if (atBottom || this.msgs[this.msgs.length - 1].uid === me.id) this.box.scrollTop = this.box.scrollHeight;
     }
   };
@@ -29507,6 +29544,37 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     Chat.input.addEventListener('keydown', e => e.stopPropagation());   // ไม่ให้ปุ่มลัดของหน้าเว็บแย่งการพิมพ์
   }
   Chat.draw();
+
+  /* ── อิโมจิ: แถบด่วน (กดแล้วส่งเลย) + ตัวเลือก (แทรกลงช่องพิมพ์) ── */
+  function emojiOnly(t) { try { return [...t].length <= 8 && !/[0-9#*]/.test(t) && /\p{Extended_Pictographic}/u.test(t) && /^(\p{Extended_Pictographic}|\p{Emoji_Component}|\u200d|\ufe0f|\s)+$/u.test(t); } catch (e) { return false; } }
+  (function () {
+    const quick = document.getElementById('pxoChatQuick'), panel = document.getElementById('pxoEmo'), tabs = document.getElementById('pxoEmoTabs'), box = document.getElementById('pxoEmoGrid'), btn = document.getElementById('pxoEmoBtn');
+    if (!quick || !panel || !Chat.input) return;
+    const SETS = [
+      ['😀', '😀 😄 😁 😆 😅 🤣 😂 🙂 😉 😊 😇 🥰 😍 😘 😋 😜 🤪 🤗 🤭 🤔 🤨 😐 😏 🙄 😴 🥱 😷 🤒 🥵 🥶 😵 🤯 😎 🥳 😢 😭 😱 😤 😡 🥺'],
+      ['👍', '👍 👎 👌 ✌️ 🤞 🤝 👏 🙌 🙏 💪 👋 🤙 ☝️ 👉 👈 👀 🫡 🙇 🙆 🙅 🤷 🏃'],
+      ['💼', '✅ ❌ ⚠️ ❓ ❗ 📌 📎 📝 📄 📊 📈 📉 📅 ⏰ ⏳ 💻 📱 ☎️ 📧 📦 🚚 🏭 🔧 🔩 💰 🧾 🔍 💡 🚀 🎯'],
+      ['🎉', '🎉 🎊 ✨ 🔥 💯 ⭐ ❤️ 🧡 💛 💚 💙 💜 🎂 🎁 🏆 🥇 ☕ 🧋 🍱 🍜 🍚 🍕 🍰 🍉 🚗 🏠 🌧️ ☀️']
+    ];
+    const mk = (e, label) => '<button type="button" data-e="' + e + '"' + (label ? ' aria-label="' + label + '"' : '') + '>' + e + '</button>';
+    quick.innerHTML = ['👍', '❤️', '😂', '🙏', '✅', '👀', '🎉', '☕', '🍱'].map(e => mk(e)).join('');
+    tabs.innerHTML = SETS.map((s, i) => '<button type="button" data-i="' + i + '">' + s[0] + '</button>').join('');
+    const show = i => { box.innerHTML = SETS[i][1].split(' ').map(e => mk(e)).join(''); [...tabs.children].forEach((b, k) => b.classList.toggle('on', k === i)); box.scrollTop = 0; };
+    const open = on => { panel.hidden = !on; btn.setAttribute('aria-expanded', String(on)); };
+    show(0);
+    quick.addEventListener('click', e => { const b = e.target.closest('button'); if (b) Chat.send(b.dataset.e); });
+    tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(+b.dataset.i); });
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const el = Chat.input, v = el.value, a = el.selectionStart, z = el.selectionEnd, ins = b.dataset.e;
+      if (v.length - (z - a) + ins.length > el.maxLength) return;
+      el.setRangeText(ins, a, z, 'end');
+    });
+    btn.addEventListener('click', () => open(panel.hidden));
+    document.addEventListener('click', e => { if (!panel.hidden && !panel.contains(e.target) && e.target !== btn) open(false); });
+    Chat.form.addEventListener('submit', () => open(false));
+    Chat.form.parentNode.addEventListener('keydown', e => { if (e.key === 'Escape') open(false); }, true);
+  })();
   // เปิดหน้าออฟฟิศ → ล้างตัวนับข้อความใหม่
   setInterval(() => { if (homeVisible() && Chat.unread) { Chat.unread = 0; Chat.badge(); } }, 700);
 
@@ -29557,8 +29625,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
         if (mode !== 'live') setConn('live', 'LIVE · อัปเดตทุก 4 วิ');
         if (Array.isArray(j.roster) && j.roster.length) { setRoster(j.roster); lastRoster = Date.now(); }
         applyServerList(j.users); lastSyncOk = Date.now();
-        if (sending.length) Chat.sent(sending);
-        if (Array.isArray(j.chat)) Chat.receive(j.chat);
+        if (Array.isArray(j.chat)) { if (sending.length) Chat.sent(sending); Chat.receive(j.chat); }   // แชทฝั่งเซิร์ฟเวอร์พลาด → เก็บไว้ส่งรอบหน้า
       } else if (j && /unknown action|ไม่รู้จัก|invalid action/i.test(j.error || '')) setConn('local', 'โหมดในเครื่อง');
       else throw new Error((j && j.error) || 'sync failed');
     } catch (e) {
@@ -29573,9 +29640,21 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     timer = setTimeout(() => { sync().finally(schedule); }, active ? (hot ? POLL_HOT : POLL_ACTIVE) : POLL_IDLE);
   }
   function commit() {
+    lsSet('pxo_pos', me.px == null ? null : me.px + ',' + me.py);
     refreshLocal();
     sync({ force: true }).finally(schedule);
   }
+  // เปิดหลายแท็บ: เปลี่ยนสถานะ/ข้อความ/ลุค/โต๊ะ/ตำแหน่งในแท็บหนึ่ง แท็บอื่นต้องตาม (ไม่งั้นส่งค่าเก่าทับกัน)
+  window.addEventListener('storage', e => {
+    const v = e.newValue;
+    if (e.key === LS.status && STATUSES[v]) { me.status = v; clearTimeout(reportTimer); }
+    else if (e.key === LS.msg) { me.msg = v || ''; msgInput.value = me.msg; }
+    else if (e.key === LS.look) me.look = parseInt(v, 10) || 0;
+    else if (e.key === LS.desk) me.desk = v == null ? -1 : parseInt(v, 10);
+    else if (e.key === 'pxo_pos') { const q = v ? v.split(',') : null; me.px = q ? +q[0] : null; me.py = q ? +q[1] : null; }
+    else return;
+    refreshLocal();
+  });
   // หลังเดินด้วยคีย์บอร์ดหยุด → ส่งตำแหน่ง
   setInterval(() => { if (manualDirty && performance.now() - manualDirty > 500) { manualDirty = 0; commit(); } }, 250);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sync().finally(schedule); } });
