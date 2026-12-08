@@ -28537,6 +28537,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
 .pxo-lbl.npc .pxo-name { font-weight: 700; }
 .pxo-lbl.npc.leader .pxo-name { background: #f0b429; color: #1a1420; }
 .pxo-lbl.npc.mgr .pxo-name { background: #9b59d0; color: #fff; }
+.pxo-lbl.npc.staff .pxo-name { background: #d9488b; color: #fff; }
 .pxo-st { position: relative; overflow: hidden; }
 .pxo-st > span:first-child { display: inline-block; }
 .pxo-st.pop { animation: pxoPop .5s ease-out; }
@@ -28978,19 +28979,25 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     { x: 236, y: 120, face: 'right' }, { x: 300, y: 112, face: 'up' }, { x: 346, y: 100, face: 'left' },
     { x: 352, y: 64, face: 'up' }, { x: 228, y: 188, face: 'down' }
   ];
-  const LEADER_LINES = ['เป็นไงบ้างทุกคน 👋', 'งานคืบหน้าไหม?', 'ติดปัญหาตรงไหนบอกได้เลย', 'อย่าลืมรายงานคุณชนิดา 📝', 'พักสายตาบ้างนะ 👀', 'ตรวจงานรอบนึง 🔍', 'ขอบคุณทุกคนที่ช่วยกัน 💪'];
+  const LEADER_LINES = ['เป็นไงบ้างคะทุกคน 👋', 'งานคืบหน้าไหมคะ?', 'ติดปัญหาตรงไหนบอกได้เลยนะคะ', 'อย่าลืมรายงานคุณชนิดานะคะ 📝', 'พักสายตาบ้างนะคะ 👀', 'ขอตรวจงานรอบนึงค่ะ 🔍', 'ขอบคุณทุกคนที่ช่วยกันนะคะ 💪'];
+  const NISA_LINES = ['สู้ ๆ นะคะทุกคน ✌️', 'ดื่มน้ำกันด้วยนะคะ 💧', 'มีเอกสารฝากส่งไหมคะ 📄', 'วันนี้อากาศดีจังเลยค่ะ ☀️', 'ใกล้เสร็จแล้วใช่ไหมคะ 😊'];
   const MGR_LINES = ['กำลังดูตัวเลขอยู่ค่ะ 📊', 'ใครมีงานด่วนมาบอกได้เลยนะคะ', 'กาแฟแก้วที่สามแล้ว ☕', 'ขอเช็กอีเมลก่อนนะคะ ✉️', 'เดี๋ยวขอดูรายงานก่อนค่ะ 📑'];
-  const GREET = ['สวัสดี! วันนี้งานเป็นไงบ้าง? 😊', 'มีอะไรให้ช่วยบอกได้เลย 👍', 'ไปรายงานคุณชนิดาแล้วหรือยัง? 📝'];
+  const GREET = ['สวัสดีค่ะ! วันนี้งานเป็นไงบ้างคะ? 😊', 'มีอะไรให้ช่วยบอกได้เลยนะคะ 👍', 'ไปรายงานคุณชนิดาแล้วหรือยังคะ? 📝'];
   const pick = arr => arr[(Math.random() * arr.length) | 0];
   const NPCS = [
     { id: 'npc-leader', kind: 'leader', name: 'สายฝน', x: 150, y: 100, face: 'down', path: [], speed: 38, moving: false, arrived: true, waitUntil: 0, stop: null,
       say: '', sayUntil: 0, chatUntil: 0, waveUntil: 0,
-      look: { skin: '#e3ad7f', hair: '#3d3d46', shirt: UNIFORM.shirt, pants: UNIFORM.pants, style: 0, badge: '#f0b429' } },
+      female: true, bow: '#f2b01e', lines: LEADER_LINES,
+      look: { skin: '#f2c9a0', hair: '#4a2a1c', shirt: UNIFORM.shirt, pants: UNIFORM.pants, style: 1, badge: '#f0b429' } },
     { id: 'npc-mgr', kind: 'mgr', name: 'ชนิดา', x: MGRD.seat.x, y: MGRD.seat.y, face: 'up', path: [], sitting: true, moving: false, mode: 'type', nextAct: 0,
       say: '', sayUntil: 0, sip: false, nod: false,
-      look: { skin: '#f2c9a0', hair: '#2b1d14', shirt: UNIFORM.shirt, pants: '#3a2d4f', style: 1, badge: '#9b59d0' } }
+      female: true, bow: '#e05a9a',
+      look: { skin: '#f2c9a0', hair: '#2b1d14', shirt: UNIFORM.shirt, pants: '#3a2d4f', style: 1, badge: '#9b59d0' } },
+    { id: 'npc-nisa', kind: 'staff', name: 'นิศารัตน์', x: 300, y: 112, face: 'down', path: [], speed: 32, moving: false, arrived: true, waitUntil: 0, stop: null,
+      say: '', sayUntil: 0, chatUntil: 0, waveUntil: 0, female: true, bow: '#3fb6d8', lines: NISA_LINES,
+      look: { skin: '#e3ad7f', hair: '#2b1d14', shirt: UNIFORM.shirt, pants: UNIFORM.pants, style: 1, badge: '#2a5bd0' } }
   ];
-  const LEADER = NPCS[0], MGR = NPCS[1];
+  const LEADER = NPCS[0], MGR = NPCS[1], NISA = NPCS[2];
   function npcSay(n, text, t) { n.say = text; n.sayUntil = (t || performance.now()) + 4200; }
 
   /* เดินของ NPC (ใช้ทางเดินเดียวกับคน และเลี่ยงโต๊ะประชุมฝั่งกาแฟ) */
@@ -29013,10 +29020,10 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     if (!n.arrived) {
       n.arrived = true; n.waitUntil = t + 2500 + Math.random() * 3500;
       if (n.stop) n.face = n.stop.face || n.face;
-      if (Math.random() < 0.5) npcSay(n, pick(LEADER_LINES), t);
+      if (Math.random() < 0.5) npcSay(n, pick(n.lines), t);
     }
     if (t >= n.waitUntil) {
-      let s; do { s = pick(LEADER_STOPS); } while (s === n.stop);
+      let s; do { s = pick(LEADER_STOPS); } while (NPCS.some(m => m.stop === s));   // ไม่เดินไปยืนซ้อนกัน
       n.stop = s; n.arrived = false; n.path = routeNPC(n, s);
     }
   }
@@ -29057,7 +29064,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
   function stepNPC(dt) {
     const t = performance.now();
     curRep = reporters();
-    stepLeader(LEADER, dt, t); stepMgr(MGR, dt, t);
+    stepLeader(LEADER, dt, t); stepLeader(NISA, dt, t); stepMgr(MGR, dt, t);
   }
   function npcHit(x, y) {
     if (x >= MGRD.x - 2 && x <= MGRD.x + MGRD.w + 2 && y >= MGRD.y - 10 && y <= MGRD.y + 28) return MGR;
@@ -29182,10 +29189,10 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     const box = drawSprite(g, n.x, n.y, n.face, legKey, lk, o);
     n.headY = box.y;
     const Q = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(mir ? box.x + 10 - x - w : box.x + x, box.y + y, w, h); };
-    if (n.kind === 'mgr') {   // ผมยาว + โบว์ชมพู
-      if (n.face === 'up') { Q(lk.hair, 2, 6, 6, 3); Q('#e05a9a', 4, 1, 2, 2); }
-      else if (n.face === 'down') { Q(lk.hair, 0, 3, 1, 6); Q(lk.hair, 9, 3, 1, 6); Q('#e05a9a', 7, 0, 2, 2); }
-      else { Q(lk.hair, 1, 3, 2, 6); Q('#e05a9a', 2, 0, 2, 2); }
+    if (n.female) {   // ผมยาว + โบว์ (สีประจำตัว)
+      if (n.face === 'up') { Q(lk.hair, 2, 6, 6, 3); Q(n.bow, 4, 1, 2, 2); }
+      else if (n.face === 'down') { Q(lk.hair, 0, 3, 1, 6); Q(lk.hair, 9, 3, 1, 6); Q(n.bow, 7, 0, 2, 2); }
+      else { Q(lk.hair, 1, 3, 2, 6); Q(n.bow, 2, 0, 2, 2); }
     }
   }
   function drawMgrDesk(t, rep) {
@@ -29279,7 +29286,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     const t = performance.now();
     NPCS.forEach(n => {
       const say = n.say && t < n.sayUntil ? '<div class="pxo-bub say">' + esc(n.say) + '</div>' : '';
-      const nm = n.kind === 'leader' ? '⭐ LEADER · คุณ' + esc(n.name) : '👩‍💼 ผู้จัดการ · คุณ' + esc(n.name);
+      const nm = (n.kind === 'leader' ? '⭐ LEADER · ' : n.kind === 'mgr' ? '👩‍💼 ผู้จัดการ · ' : '🌸 ') + 'คุณ' + esc(n.name);
       placeLabel(n.id, n.x, (n.headY == null ? n.y - 14 : n.headY) - 1, say + '<div class="pxo-name">' + nm + '</div>', 'npc ' + n.kind);
     });
     let wi = 0;
