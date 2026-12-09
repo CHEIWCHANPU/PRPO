@@ -6972,7 +6972,7 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
   <div class="pxo-chat">
    <div class="pxo-chat-head">
     <span class="pxo-chat-icon">💬</span>
-    <span class="pxo-chat-title">แชททีม<small>ข้อความของคุณขึ้นทันที · ของคนอื่นช้าประมาณ 1–4 วินาที</small></span>
+    <span class="pxo-chat-title">แชททีม<small>ข้อความของคุณขึ้นทันที · ของคนอื่นประมาณ 1–2 วินาที</small></span>
     <span class="pxo-chat-online" id="pxoChatOnline">🟢 —</span>
    </div>
    <div class="pxo-chat-list" id="pxoChatList"></div>
@@ -28625,6 +28625,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
 .pxo-row { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: var(--r-xs); font-size: 12px; }
 .pxo-row:hover { background: var(--surface2); }
 .pxo-row.off { opacity: .5; }
+.pxo-lbl.off { opacity: .6; }
 .pxo-row b { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pxo-row .pxo-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .pxo-row small { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -28748,7 +28749,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
 
   /* ── ผังออฟฟิศ ── */
   const DESKS = [];
-  [50, 112].forEach(y => [14, 62, 110, 158].forEach(x => DESKS.push({ x, y, seat: { x: x + 18, y: y + 30, face: 'up', sit: true } })));
+  [30, 96, 162].forEach(x => DESKS.push({ x, y: 50, seat: { x: x + 18, y: 80, face: 'up', sit: true } }));   // 3 โต๊ะ (แถวเดียว)
   const MEET_TABLE = { x: 248, y: 64, w: 88, h: 22 };
   const SLOTS = {
     meeting: [
@@ -28901,7 +28902,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
         const old = roster.find(x => x.id === String(u.id)) || {};
         const ph = String(u.photo || '');
         const small = /^https?:/i.test(ph) || ph.length <= 6000;
-        const r = { id: String(u.id), name: u.name || String(u.id), position: u.position || '', role: u.role || '', photo: small ? ph : (old.photo || '') };
+        const r = { id: String(u.id), name: u.name || String(u.id), position: u.position || '', role: u.role || '', photo: small ? ph : (old.photo || ''), seen: +u.seen || old.seen || 0 };
         if (!small) thumbOf(ph, t => { if (t) { r.photo = t; const p = people.get(r.id); if (p && !p.photo) p.photo = t; saveRoster(); renderPanel(); } });
         return r;
       });
@@ -28923,8 +28924,8 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
   function mergeRoster() {
     roster.forEach(u => {
       const p = people.get(u.id);
-      if (p) { p.name = p.name || u.name; p.position = p.position || u.position; if (!p.photo && u.photo) p.photo = u.photo; p.role = u.role; p.inRoster = true; }
-      else if (u.id !== me.id) people.set(u.id, { id: u.id, name: u.name, position: u.position, photo: u.photo, role: u.role, status: 'available', msg: '', look: 0, desk: -1, px: null, py: null, t: 0, inRoster: true });
+      if (p) { p.name = p.name || u.name; p.position = p.position || u.position; if (!p.photo && u.photo) p.photo = u.photo; p.role = u.role; p.inRoster = true; p.seen = Math.max(p.seen || 0, u.seen || 0); }
+      else if (u.id !== me.id) people.set(u.id, { id: u.id, name: u.name, position: u.position, photo: u.photo, role: u.role, status: 'available', msg: '', look: 0, desk: -1, px: null, py: null, t: 0, seen: u.seen || 0, inRoster: true });
     });
   }
   // ย่อรูปโปรไฟล์เป็น 32×32 เพื่อส่งไปกับสถานะ (เล็ก ~1–2 KB)
@@ -28939,8 +28940,9 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     // ทุกคนใน USER ได้โต๊ะอัตโนมัติ: เคารพโต๊ะที่จองเอง → ที่เหลือเรียงตามตำแหน่ง (Manager, Leader, Engineer, ...) แล้วตามรหัส
     const all = [...people.values()];
     const used = new Set();
-    all.filter(p => p.desk >= 0 && p.desk < DESKS.length).sort((a, b) => (a.id < b.id ? -1 : 1)).forEach(p => { if (used.has(p.desk)) p.autoDesk = -1; else { used.add(p.desk); p.autoDesk = p.desk; } });
-    all.filter(p => !(p.desk >= 0 && p.autoDesk === p.desk)).sort((a, b) => roleRank(a) - roleRank(b) || (a.id < b.id ? -1 : 1)).forEach(p => {
+    all.forEach(p => { p.npcTwin = !isOnline(p) && NPCS.some(n => String(p.name || '').indexOf(n.name) >= 0); if (p.npcTwin) p.autoDesk = -1; });
+    all.filter(p => p.desk >= 0 && p.desk < DESKS.length && !p.npcTwin).sort((a, b) => (a.id < b.id ? -1 : 1)).forEach(p => { if (used.has(p.desk)) p.autoDesk = -1; else { used.add(p.desk); p.autoDesk = p.desk; } });
+    all.filter(p => !p.npcTwin && !(p.desk >= 0 && p.autoDesk === p.desk)).sort((a, b) => roleRank(a) - roleRank(b) || (a.id < b.id ? -1 : 1)).forEach(p => {
       const free = DESKS.findIndex((d, i) => !used.has(i)); p.autoDesk = free; if (free >= 0) used.add(free);
     });
     return;
@@ -28957,8 +28959,9 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
   /* ── หาจุดหมายตามสถานะ ── */
   function targetFor(p) {
     const st = STATUSES[p.status] || STATUSES.available;
-    if (!isOnline(p) || st.place === 'away') return null;
-    if (p.px != null && p.py != null) return { x: +p.px, y: +p.py, face: 'down', manual: true };
+    if (!isOnline(p)) return (p.autoDesk >= 0 && DESKS[p.autoDesk]) ? DESKS[p.autoDesk].seat : null;   // ออฟไลน์: นั่งหลับที่โต๊ะตัวเอง (ถ้ามีโต๊ะ)
+    if (st.place === 'away') return null;
+    if (p.px != null && p.py != null && !(inMgrRoom(+p.px, +p.py) && p.status !== 'report')) return { x: +p.px, y: +p.py, face: 'down', manual: true };
     if (st.place === 'desk') {
       if (p.autoDesk >= 0 && DESKS[p.autoDesk]) return DESKS[p.autoDesk].seat;
       return SLOTS.wander[hash(p.id) % SLOTS.wander.length];
@@ -28970,8 +28973,23 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     return { x: w.x + ((i * 9) % 20) - 10, y: w.y, face: w.face };
   }
   // เดินผ่านทางเดิน ไม่ทะลุโต๊ะ
-  function aisleFor(p) { return p.x < 206 ? (p.y < 106 ? 100 : 152) : null; }
-  function planPath(from, to) {
+  function aisleFor(p) { return p.x < 206 ? (p.y < 106 ? 100 : 138) : null; }
+  // ห้องผู้จัดการ = ห้องส่วนตัว (มุมซ้ายล่าง) เข้าได้ทางประตูด้านบนเท่านั้น
+const MGR_DOOR = { x: 105, y: 140 }, MGR_INNER = { x: 105, y: 158 };
+function inMgrRoom(x, y) { return x >= 2 && x < 134 && y >= 150; }
+function wallHit(x, y, cx, cy) {
+  if (x < 138 && y >= 146 && y < 154 && (x < 87 || x > 123)) return true;                       // ผนังด้านบน (เว้นช่องประตู)
+  if (x > 130 && x < 138 && y >= 146) return true;                                              // ผนังด้านขวา
+  return inMgrRoom(x, y) && !inMgrRoom(cx, cy) && me.status !== 'report';                       // ห้องส่วนตัว: เข้าได้ตอน "รายงาน" เท่านั้น
+}
+function planPath(from, to) {
+  const fi = inMgrRoom(from.x, from.y), ti = inMgrRoom(to.x, to.y);
+  if (fi && ti) return [{ x: to.x, y: to.y }];
+  if (fi) return [{ x: MGR_INNER.x, y: MGR_INNER.y }, { x: MGR_DOOR.x, y: MGR_DOOR.y }].concat(planPathOpen(MGR_DOOR, to));
+  if (ti) return planPathOpen(from, MGR_DOOR).concat([{ x: MGR_INNER.x, y: MGR_INNER.y }, { x: to.x, y: to.y }]);
+  return planPathOpen(from, to);
+}
+function planPathOpen(from, to) {
     const aS = aisleFor(from), aT = aisleFor(to), pts = [];
     if (aS != null) pts.push({ x: from.x, y: aS });
     if (aS != null && aT != null && aS === aT) pts.push({ x: to.x, y: aT });
@@ -28991,7 +29009,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
       seen.add(p.id);
       let a = actors.get(p.id);
       if (!a) { // เข้ามาทางประตูขวาบน
-        a = { id: p.id, x: 376, y: 104, face: 'left', path: [], key: '' };
+        a = isOnline(p) ? { id: p.id, x: 376, y: 104, face: 'left', path: [], key: '' } : { id: p.id, x: tgt.x, y: tgt.y, face: tgt.face || 'up', path: [], key: tgt.x + ',' + tgt.y, target: tgt, sitting: !!tgt.sit };
         actors.set(p.id, a);
       }
       const key = tgt.x + ',' + tgt.y;
@@ -29039,7 +29057,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     // โต๊ะประชุม
     const T = MEET_TABLE;
     // ต้นไม้
-    [[6, 200], [214, 52], [376, 200], [236, 200]].forEach(([x, y]) => {
+    [[214, 52], [376, 200], [236, 200]].forEach(([x, y]) => {
       R('#8b5a2b', x - 4, y - 4, 8, 6); R('#6b4320', x - 4, y - 4, 8, 1);
       R('#2f7d4a', x - 6, y - 14, 12, 10); R('#3c9a5c', x - 4, y - 16, 8, 6); R('#4fb870', x - 2, y - 15, 3, 3);
     });
@@ -29049,7 +29067,13 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     R('#a9a9b2', 0, 203, W, 1); R('#3b3e48', 0, 204, W, 12); R('#2e3038', 0, 215, W, 1);
     for (let x = 6; x < W; x += 28) R('#e8d56a', x, 209, 12, 1);
     // พรมมุมผู้จัดการ
-    R('#5e4a7a', 14, 156, 112, 46); R('#7a64a0', 16, 158, 108, 42); R('#8f7bb8', 20, 162, 100, 34);
+    // ห้องผู้จัดการ (ห้องส่วนตัว): พื้นพรม + ผนังกั้น เว้นช่องประตูด้านบน (x 88–122)
+    for (let y = 152; y < 203; y += 4) for (let x = 2; x < 132; x += 4) R(((x + y) / 4) % 2 ? '#6a5a8c' : '#725f96', x, y, 4, 4);
+    R('#5e4a7a', 14, 160, 112, 40); R('#7a64a0', 16, 162, 108, 36); R('#8f7bb8', 20, 166, 100, 28);
+    R('#3a2d24', 0, 148, 88, 4); R('#3a2d24', 122, 148, 14, 4); R('#6b4f3a', 0, 148, 88, 1); R('#6b4f3a', 122, 148, 14, 1);
+    R('#3a2d24', 132, 148, 4, 55); R('#6b4f3a', 132, 148, 1, 55); R('#3a2d24', 0, 148, 2, 55);
+    R('#8b6a4a', 86, 146, 2, 7); R('#8b6a4a', 122, 146, 2, 7);
+    R('#8b5a2b', 8, 196, 8, 6); R('#6b4320', 8, 196, 8, 1); R('#2f7d4a', 6, 186, 12, 10); R('#3c9a5c', 8, 184, 8, 6); R('#4fb870', 10, 185, 3, 3);   // ต้นไม้ในห้อง
     void T;
   })();
 
@@ -29129,7 +29153,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
   ];
   const LEADER_STOPS = [
     { x: 60, y: 100, face: 'down' }, { x: 120, y: 100, face: 'up' }, { x: 176, y: 100, face: 'down' },
-    { x: 70, y: 152, face: 'down' }, { x: 150, y: 152, face: 'right' }, { x: 128, y: 166, face: 'left' },
+    { x: 70, y: 138, face: 'down' }, { x: 150, y: 140, face: 'right' }, { x: 176, y: 124, face: 'left' },
     { x: 236, y: 120, face: 'right' }, { x: 300, y: 112, face: 'up' }, { x: 346, y: 100, face: 'left' },
     { x: 352, y: 64, face: 'up' }, { x: 228, y: 188, face: 'down' }
   ];
@@ -29261,10 +29285,11 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     if (FX.length > 80) FX.splice(0, FX.length - 80);
   }
   const AMB = { available: ['💬', '✨'], busy: ['🔥', '⌨️'], meeting: ['💡', '💬'], brk: ['☕', '♨️'], lunch: ['😋', '🍙'], report: ['📝'] };
+  const ZZZ = ['💤'];
   function ambient(t) {
     actors.forEach((a, id) => {
       if (a.moving || a.leaving) return;
-      const p = people.get(id); const list = p && AMB[p.status]; if (!list) return;
+      const p = people.get(id); const list = p && (isOnline(p) ? AMB[p.status] : ZZZ); if (!list) return;
       if (!a.nextFx) a.nextFx = t + 1500 + Math.random() * 4000;
       if (t > a.nextFx) {
         spawnFx(a.x + Math.random() * 8 - 4, (a.headY == null ? a.y - 14 : a.headY) - 6, pick(list), { life: 1700, vy: -9, sz: 8 });
@@ -29349,7 +29374,13 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
       else { Q(lk.hair, 1, 3, 2, 6); Q(n.bow, 2, 0, 2, 2); }
     }
   }
-  function drawMgrDesk(t, rep) {
+  function drawMgrDoor() {   // ประตูห้องผู้จัดการ: ปิดอยู่ ถ้ามีคนผ่าน/มีคนรายงานจะเปิด
+  let open = curRep.length > 0;
+  actors.forEach(a => { if (a.x > 84 && a.x < 126 && a.y > 134 && a.y < 178) open = true; });
+  if (open) { g.fillStyle = '#6b4320'; g.fillRect(88, 148, 2, 6); g.fillRect(120, 148, 2, 6); g.fillStyle = '#f5c542'; g.fillRect(89, 151, 1, 1); }
+  else { g.fillStyle = '#8b6a4a'; g.fillRect(88, 148, 34, 4); g.fillStyle = '#a58259'; g.fillRect(88, 148, 34, 1); g.fillStyle = '#f5c542'; g.fillRect(118, 149, 2, 2); }
+}
+function drawMgrDesk(t, rep) {
     const x = MGRD.x, y = MGRD.y, w = MGRD.w;
     g.fillStyle = '#4a2e15'; g.fillRect(x + 2, y + 20, 3, 4); g.fillRect(x + w - 5, y + 20, 3, 4);
     g.fillStyle = '#5a3d25'; g.fillRect(x, y + 12, w, 8);
@@ -29421,6 +29452,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
   function addWorldDraws(draw) {
     const t = performance.now();
     draw.push({ y: MGRD.y + 20, f: () => drawMgrDesk(t, curRep.length > 0) });
+    draw.push({ y: 152, f: drawMgrDoor });
     draw.push({ y: MGRD.seat.y + 1, f: () => drawChairBack(MGRD.seat) });
     NPCS.forEach(n => draw.push({ y: n.y, f: () => drawNPC(n, t) }));
     let nBrk = 0, nLunch = 0, nMeet = 0, nWfh = 0;
@@ -29437,6 +29469,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     draw.push({ y: 203, f: () => drawHouse(t, nWfh) });
   }
   function placeWorldLabels() {
+    placeLabel('room-mgr', 105, 146, '<div class="pxo-name">🔒 ห้องผู้จัดการ</div>', 'room');
     const t = performance.now();
     NPCS.forEach(n => {
       const say = n.say && t < n.sayUntil ? '<div class="pxo-bub say">' + esc(n.say) + '</div>' : '';
@@ -29468,7 +29501,8 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
       let vx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), vy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
       if (vx || vy) {
         const sp = 60 * dt;
-        mA.x = Math.max(4, Math.min(W - 6, mA.x + vx * sp)); mA.y = Math.max(46, Math.min(H - 2, mA.y + vy * sp));
+        let nx = Math.max(4, Math.min(W - 6, mA.x + vx * sp)), ny = Math.max(46, Math.min(H - 2, mA.y + vy * sp));
+        if (wallHit(nx, mA.y, mA.x, mA.y)) nx = mA.x; if (wallHit(nx, ny, mA.x, mA.y)) ny = mA.y; mA.x = nx; mA.y = ny;
         mA.path = []; mA.face = vx > 0 ? 'right' : vx < 0 ? 'left' : vy < 0 ? 'up' : 'down'; mA.moving = true; mA.sitting = false;
         me.px = Math.round(mA.x); me.py = Math.round(mA.y); mA.key = me.px + ',' + me.py; mA.target = { x: me.px, y: me.py, face: mA.face, manual: true };
         manualDirty = performance.now();
@@ -29498,7 +29532,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     DESKS.forEach((d, i) => {
       const o = owners[i];
       const act = o ? actors.get(o.id) : null;
-      const active = !!(act && !act.moving && act.sitting && act.target === d.seat);
+      const active = !!(o && isOnline(o) && act && !act.moving && act.sitting && act.target === d.seat);
       draw.push({ y: d.y + 20, f: () => drawDesk(d, i, o, active) });
       draw.push({ y: d.seat.y + 1, f: () => drawChairBack(d.seat) });
       const st = o && STATUSES[o.status];
@@ -29517,7 +29551,9 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
         const legKey = a.moving ? ((t / 140 | 0) % 2 ? 'w1' : 'w2') : 'stand';
         // เงา
         g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(Math.round(a.x) - 4, Math.round(a.y) - 1, 8, 2);
-        const box = drawSprite(g, a.x, a.y, a.face, legKey, lk, animOpts(a, p, t, id));
+        const off = !!p.id && !isOnline(p); if (off) g.globalAlpha = 0.5;
+        const box = drawSprite(g, a.x, a.y, a.face, legKey, lk, off ? { sit: a.sitting } : animOpts(a, p, t, id));
+        g.globalAlpha = 1;
         a.headY = box.y;
       } });
     });
@@ -29537,7 +29573,8 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
       const sp = talk ? '' : specialBubble(p, a);
       const bub = talk ? '<div class="pxo-bub talk">💬 ' + esc(talk) + '</div>' : sp ? '<div class="pxo-bub say">' + esc(sp) + '</div>' : p.msg ? '<div class="pxo-bub">' + esc(p.msg) + '</div>' : '';
       const html = bub + '<div class="pxo-name">' + (avatarHTML(p, 14) || '<i style="background:' + st.color + '"></i>') + st.emoji + ' ' + esc(shortName(p.name)) + '</div>';
-      placeLabel(id, a.x, (a.headY == null ? a.y - 14 : a.headY) - 1, html, id === me.id ? 'me' : '');
+      const offl = !!p.id && !isOnline(p);
+      placeLabel(id, a.x, (a.headY == null ? a.y - 14 : a.headY) - 1, offl ? '<div class="pxo-name">' + (avatarHTML(p, 14) || '') + '💤 ' + esc(shortName(p.name)) + ' · ออฟไลน์</div>' : html, offl ? 'off' : (id === me.id ? 'me' : ''));
     });
     placeWorldLabels();
     labels.forEach((el, id) => { if (!el._seen) { el.remove(); labels.delete(id); } });
@@ -29565,6 +29602,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
       if (STATUSES[me.status].place !== 'desk') me.status = 'available', lsSet(LS.status, me.status);
       commit(); return;
     }
+    if (inMgrRoom(x, y) && me.status !== 'report') { toast('🔒 ห้องผู้จัดการเป็นห้องส่วนตัว — คลิกคุณชนิดาเพื่อเข้าไปรายงาน', 'info'); return; }
     if (y < 44) return;
     if (STATUSES[me.status].place === 'away') { toast('ตอนนี้สถานะ "' + STATUSES[me.status].label + '" — เปลี่ยนสถานะก่อนเพื่อเข้าออฟฟิศ', 'info'); return; }
     me.px = Math.round(Math.max(4, Math.min(W - 6, x))); me.py = Math.round(Math.max(46, Math.min(H - 2, y)));
@@ -29597,6 +29635,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     if (s < 60) return 'เมื่อกี้'; if (s < 3600) return Math.round(s / 60) + ' นาที';
     if (s < 86400) return Math.round(s / 3600) + ' ชม.'; return Math.round(s / 86400) + ' วัน';
   }
+  function lastSeenText(p) { const ts = p.t || p.seen; if (!ts) return 'ยังไม่เข้าระบบ'; const a = timeAgo(now() - ts); return 'ออกเมื่อ ' + (a === 'เมื่อกี้' ? a : a + 'ที่แล้ว'); }
   function myDesk() { const p = people.get(me.id); return p && p.autoDesk >= 0 ? p.autoDesk : me.desk; }
   function avatarHTML(p, size) {
     return p.photo ? '<img class="pxo-av" style="width:' + size + 'px;height:' + size + 'px" src="' + esc(p.photo) + '" alt="">' : '';
@@ -29608,16 +29647,16 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     grid.querySelectorAll('.pxo-st').forEach(b => b.classList.toggle('on', b.dataset.st === me.status));
     const av = document.getElementById('pxoMeAvatar').getContext('2d');
     av.clearRect(0, 0, 10, 14); drawSprite(av, 5, 14, 'down', 'stand', lookOf(me.id, me.look, me.position), { headset: me.status === 'busy' });
-    const list = [...people.values()].filter(isOnline).sort((a, b) => String(a.name).localeCompare(String(b.name), 'th'));   // แสดงเฉพาะคนที่อยู่
-    const on = list.length;
-    document.getElementById('pxoCount').textContent = '· ออนไลน์ ' + on + ' คน';
+    const list = [...people.values()].sort((a, b) => (isOnline(b) - isOnline(a)) || String(a.name).localeCompare(String(b.name), 'th'));   // ออนไลน์ก่อน ตามด้วยออฟไลน์ (เห็นทุกบัญชีจากชีต USERS อัตโนมัติ)
+    const on = list.filter(isOnline).length;
+    document.getElementById('pxoCount').textContent = '· ออนไลน์ ' + on + '/' + list.length + ' คน';
     const co = document.getElementById('pxoChatOnline'); if (co) co.textContent = '🟢 ออนไลน์ ' + on;
     const nb = document.getElementById('officeNavBadge'); if (nb) { nb.textContent = on; nb.style.display = on > 0 ? '' : 'none'; nb.title = 'ออนไลน์ ' + on + ' คน'; }
     document.getElementById('pxoList').innerHTML = list.map(p => {
       const s = STATUSES[p.status] || STATUSES.available, online = isOnline(p);
       const av = avatarHTML(p, 28) || '<span class="pxo-av pxo-av-txt" style="width:28px;height:28px">' + esc(shortName(p.name).slice(0, 1)) + '</span>';
       return '<div class="pxo-row' + (online ? '' : ' off') + '"><span class="pxo-av-wrap">' + av + '<i style="background:' + (online ? s.color : '#888') + '"></i></span><div class="pxo-row-main"><b>' + esc(p.name) + (p.id === me.id ? ' (คุณ)' : '') + '</b><small>' +
-        esc((p.position ? p.position + ' · ' : '') + (online ? s.emoji + ' ' + s.label + (p.msg ? ' · ' + p.msg : '') : (p.t ? 'ออฟไลน์ · ล่าสุด: ' + s.label : 'ยังไม่เข้าระบบวันนี้'))) + '</small></div><em>' + (p.id === me.id ? 'ตอนนี้' : p.t ? timeAgo(now() - p.t) : '—') + '</em></div>';
+        esc((p.position ? p.position + ' · ' : '') + (online ? s.emoji + ' ' + s.label + (p.msg ? ' · ' + p.msg : '') : ('ออฟไลน์ · ' + lastSeenText(p)))) + '</small></div><em>' + (p.id === me.id ? 'ตอนนี้' : (p.t || p.seen) ? timeAgo(now() - (p.t || p.seen)) : '—') + '</em></div>';
     }).join('');
   }
   function setConn(m, text) {
@@ -29645,7 +29684,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
       this.add([m]); this.lastSaid.set(me.id, { text, at: Date.now() });
       this.activeAt = Date.now();
       if (mode !== 'live') { try { bc && bc.postMessage({ chat: Object.assign({}, m, { pending: false }) }); } catch (e) {} m.pending = false; this.outbox = []; this.draw(); return; }
-      sync().finally(schedule);
+      chatSync();
     },
     sent(list) { const ids = new Set(list.map(x => x.id)); this.outbox = this.outbox.filter(x => !ids.has(x.id)); },
     receive(list) {
@@ -29751,7 +29790,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
       people.set(String(u.id), { id: String(u.id), name: u.name || r.name || u.id, position: u.position || r.position || '', photo: u.photo || r.photo || '', role: r.role || '', inRoster: !!r.id, status: STATUSES[u.status] ? u.status : 'available', msg: u.msg || '',
         look: u.look | 0, desk: u.desk == null || u.desk === '' ? -1 : +u.desk, px: u.px == null || u.px === '' ? null : +u.px, py: u.py == null || u.py === '' ? null : +u.py, t: +u.t || 0 });
     });
-    if (full) people.forEach((p, id) => { if (keep.has(id)) return; if (p.inRoster) p.t = 0; else people.delete(id); });   // ไม่อยู่ในรายชื่อ = ออกแล้ว
+    if (full) people.forEach((p, id) => { if (keep.has(id)) return; if (p.inRoster) { if (p.t) p.seen = Math.max(p.seen || 0, p.t); p.t = 0; } else people.delete(id); });   // ไม่อยู่ในรายชื่อ = ออกแล้ว
   }
   function refreshLocal() { if (!joined) { people.delete(me.id); syncActors(); renderPanel(); return; }
     me.t = now(); const r = roster.find(u => u.id === me.id) || {};
@@ -29803,6 +29842,30 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     const active = homeVisible();
     const hot = active && Date.now() - Chat.activeAt < 60000;   // เพิ่งคุยกัน → ถี่ขึ้นเป็น 2 วิ
     timer = setTimeout(() => { sync().finally(schedule); }, active ? (hot ? POLL_HOT : POLL_ACTIVE) : POLL_IDLE);
+  }
+  /* ── แชทแบบเร็ว: คำขอเบา ๆ แยกจากรอบสถานะ (ไม่ต้องรอ sync ที่ค้างอยู่ และเซิร์ฟเวอร์ไม่ต้องเขียนชีตก่อนตอบ) ── */
+  let chatBusy = false, chatAgain = false, chatTimer = 0;
+  async function chatSync() {
+    if (!joined || mode !== 'live') return;
+    if (chatBusy) { chatAgain = true; return; }
+    const url = getUrl(); if (!url) return;
+    chatBusy = true;
+    const sending = Chat.outbox.slice(0, 5), mySid = sid;
+    let ok = false;
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'presence', chatOnly: true, sid: mySid, token: token(), me: { id: me.id, name: me.name }, chatSince: Chat.since, chatSend: sending }) });
+      const j = await res.json();
+      if (sid === mySid && joined && j && j.success && Array.isArray(j.chat)) { ok = true; if (sending.length) Chat.sent(sending); Chat.receive(j.chat); }
+    } catch (e) {}
+    chatBusy = false;
+    if (chatAgain) { chatAgain = false; setTimeout(chatSync, 0); }
+    else if (Chat.outbox.length) setTimeout(chatSync, ok ? 0 : 2500);   // ส่งไม่ผ่าน → ลองใหม่ใน 2.5 วิ (ไม่รัวคำขอ)
+  }
+  function chatSchedule() {
+    clearTimeout(chatTimer);
+    const hot = homeVisible() && Date.now() - Chat.activeAt < 45000;   // กำลังคุยกันอยู่ → เช็กข้อความใหม่ทุก 1.5 วิ
+    chatTimer = setTimeout(() => { (hot ? chatSync() : Promise.resolve()).finally(chatSchedule); }, hot ? 1500 : 3000);
   }
   function commit() {
     lsSet('pxo_pos', me.px == null ? null : me.px + ',' + me.py);
@@ -29867,7 +29930,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
 
   refreshLocal();
   requestAnimationFrame(loop);
-  checkPresence(); schedule();
+  checkPresence(); schedule(); chatSchedule();
   window.PixelOffice = { me, people, sync, setStatus(s, msg) { if (STATUSES[s]) { me.status = s; me.px = me.py = null; lsSet(LS.status, s); } if (msg != null) { me.msg = String(msg).slice(0, 40); lsSet(LS.msg, me.msg); } commit(); } };
 })();
 </script>
