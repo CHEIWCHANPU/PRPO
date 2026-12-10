@@ -23690,6 +23690,7 @@ function endTour() {
             <div class="pf-set-row"><span>ภาษาเมนู</span><div class="pf-seg">
               <button type="button" class="${(typeof getCurrentLang === 'function' ? getCurrentLang() : 'th') === 'th' ? 'on' : ''}" onclick="CCIPTopbar.setLang('th')">ไทย</button>
               <button type="button" class="${(typeof getCurrentLang === 'function' ? getCurrentLang() : 'th') === 'en' ? 'on' : ''}" onclick="CCIPTopbar.setLang('en')">English</button></div></div>
+            <div class="pf-set-row"><span>ขนาดหน้าจอ</span><div class="pf-seg" data-uiz="1">${[80, 90, 100, 110].map(v => `<button type="button" data-v="${v}" class="${(window.CCIPZoom ? CCIPZoom.get() : 90) === v ? 'on' : ''}" onclick="CCIPZoom.set(${v})">${v}%</button>`).join('')}</div></div>
             <div class="pf-set-row"><span>สีหลัก</span><div class="pf-swatches">${(typeof ACCENT_PRESETS !== 'undefined' ? ACCENT_PRESETS : []).slice(0, 8).map((a, i) => `<button type="button" title="${esc(a.name)}" aria-label="${esc(a.name)}" class="${String(i) === (localStorage.getItem('prpo_accent') || '0') ? 'on' : ''}" style="--sw:${a.light}" onclick="CCIPTopbar.setAccent(${i})"></button>`).join('')}</div></div>
             <div class="pf-set-row"><span>ป๊อปอัปแจ้งเตือน</span><button type="button" class="pf-switch ${window.CCIPTopbar && CCIPTopbar.popupOn() ? 'on' : ''}" role="switch" aria-checked="${window.CCIPTopbar && CCIPTopbar.popupOn()}" onclick="CCIPTopbar.togglePopup()"><i></i></button></div>
           </div>
@@ -27823,7 +27824,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
       window.scrollTo(0, 0);
       const main = page.closest('main'), padB = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
       const h = Math.max(380, Math.floor(window.innerHeight - wrap.getBoundingClientRect().top - padB - 2));
-      wrap.style.height = h + 'px'; wrap.style.minHeight = '0';
+      wrap.style.height = Math.floor(h / (window.__uiz || 1)) + 'px'; wrap.style.minHeight = '0';
       if (this.map) this.map.invalidateSize();
     },
     shell(){
@@ -33861,6 +33862,30 @@ body.dark-theme #page-mkmap .mkm-plant.on,body.dark-theme #page-mkmap .mkm-band.
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(install, 0)); else setTimeout(install, 0);
   window.PDTools = { S, parseRange };
+})();
+</script>
+<!-- ═══ ขนาดการแสดงผล (ย่อทั้งเว็บ เช่น 90%) ═══ -->
+<style id="uiz-css">
+html[data-uiz] #sidebar,html[data-uiz] #mainWrap{zoom:var(--uiz)}
+html[data-uiz] #mainWrap{min-height:calc(100vh / var(--uiz))}
+html[data-uiz] #mainWrap main{height:calc(100vh / var(--uiz) - 60px)}
+html[data-uiz] #sidebar{min-height:calc(100vh / var(--uiz))}
+</style>
+<script id="uiz-js">
+(function(){
+  'use strict';
+  var KEY = 'prpo_ui_zoom', DEF = 90;
+  function get(){ var v = parseInt(localStorage.getItem(KEY), 10); return [80, 90, 100, 110].indexOf(v) >= 0 ? v : DEF; }
+  function apply(){
+    var v = get(), d = document.documentElement, small = window.innerWidth < 1000;
+    if (v === 100 || small) { d.removeAttribute('data-uiz'); d.style.removeProperty('--uiz'); window.__uiz = 1; }
+    else { d.setAttribute('data-uiz', v); d.style.setProperty('--uiz', v / 100); window.__uiz = v / 100; }
+    try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+  }
+  window.CCIPZoom = { get: get, set: function(v){ try { localStorage.setItem(KEY, String(v)); } catch (e) {} apply();
+    document.querySelectorAll('.pf-seg[data-uiz] button').forEach(function(b){ b.classList.toggle('on', +b.dataset.v === v); }); } };
+  apply();
+  var t; window.addEventListener('resize', function(e){ if (!e.isTrusted) return; clearTimeout(t); t = setTimeout(apply, 150); });
 })();
 </script>
 
