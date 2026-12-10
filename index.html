@@ -28814,7 +28814,7 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
   try { Object.assign(I18N.th, { nav_office: 'ออฟฟิศเรียลไทม์' }); Object.assign(I18N.en, { nav_office: 'Live Office' }); } catch (e) {}
   try { Object.assign(PAGE_TITLES.th, { office: 'ออฟฟิศเรียลไทม์' }); Object.assign(PAGE_TITLES.en, { office: 'Live Office' }); } catch (e) {}
   const W = 384, H = 216;
-  const POLL_ACTIVE = 4000, POLL_HOT = 2000, POLL_IDLE = 25000, ONLINE_MS = 75000;
+  const POLL_ACTIVE = 4000, POLL_HOT = 2000, POLL_IDLE = 20000, ONLINE_MS = 50000;
   const LS = { status: 'pxo_status', msg: 'pxo_msg', look: 'pxo_look', desk: 'pxo_desk', guest: 'pxo_guest' };
 
   const STATUSES = {
@@ -29906,7 +29906,7 @@ function drawMgrDesk(t, rep) {
     try {
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(Object.assign({ action: 'presence', sid: mySid, token: token(), me: snapshot(), wantRoster: Date.now() - lastRoster > 300000,
-          chatSince: Chat.since, chatSend: sending }, extra || {})) });
+          chatSince: Chat.since, chatSend: sending }, (window.__pxoOfficePending && window.__pxoOfficePending()) || {}, extra || {})) });
       const j = await res.json();
       if (sid !== mySid || !joined) return;   // ออกไปแล้วระหว่างรอคำตอบ
       if (j && j.success) {
@@ -29914,7 +29914,7 @@ function drawMgrDesk(t, rep) {
         if (mode !== 'live') setConn('live', 'LIVE · อัปเดตทุก 4 วิ');
         if (Array.isArray(j.roster) && j.roster.length) { setRoster(j.roster); lastRoster = Date.now(); }
         applyServerList(j.users, true); lastSyncOk = Date.now();
-        if (j.office && window.__pxoOffice) window.__pxoOffice(j.office);
+        if (j.office && window.__pxoOffice) window.__pxoOffice(j.office, j.officeError);
         if (j.officeError) toast(j.officeError, 'error');
         if (Array.isArray(j.chat)) { if (sending.length) Chat.sent(sending); Chat.receive(j.chat); }   // แชทฝั่งเซิร์ฟเวอร์พลาด → เก็บไว้ส่งรอบหน้า
       } else if (j && /unknown action|ไม่รู้จัก|invalid action/i.test(j.error || '')) setConn('local', 'โหมดในเครื่อง');
@@ -29979,7 +29979,10 @@ function drawMgrDesk(t, rep) {
   const newSid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   function sendLeave() {
     const url = getUrl(); if (!url || !navigator.sendBeacon) return;
-    try { navigator.sendBeacon(url, new Blob([JSON.stringify({ action: 'presence', sid, token: token(), me: snapshot(), leave: true })], { type: 'text/plain;charset=utf-8' })); } catch (e) {}
+    const body = JSON.stringify({ action: 'presence', sid, token: token(), me: snapshot(), leave: true });
+    let ok = false;
+    try { ok = navigator.sendBeacon(url, new Blob([body], { type: 'text/plain;charset=utf-8' })); } catch (e) {}
+    if (!ok) { try { fetch(url, { method: 'POST', body, keepalive: true, mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' } }); } catch (e) {} }
   }
   let lastPhotoSrc = me.photoSrc;
   function syncIdentity() {   // ชื่อ/บัญชีเปลี่ยนหลังล็อกอิน
@@ -30013,6 +30016,8 @@ function drawMgrDesk(t, rep) {
   // ปิดไปแท็บเดียวแต่ยังเปิดอีกแท็บ → แท็บที่เหลือรายงานตัวกลับเข้าไป
   window.addEventListener('storage', e => { if (e.key === 'pxo_bye') setTimeout(() => sync(), 1500); });
   setInterval(checkPresence, 1000);
+  // แท็บที่ถูกซ่อนแต่ยังเปิดอยู่: เบราว์เซอร์จะหน่วงตัวจับเวลาของหน้า → ใช้ Worker ส่งสัญญาณ 'ยังอยู่' ทุก 15 วิ
+  try { const hb = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1)},15000)'], { type: 'text/javascript' }))); hb.onmessage = () => { if (joined && !closing && document.visibilityState !== 'visible') sync(); }; } catch (e) {}
   makeThumb(me.photoSrc); loadRosterAsAdmin();
 
   refreshLocal();
@@ -31618,10 +31623,21 @@ html body .pmx .pm-wrap{max-height:none;flex:1;min-height:0;border:0;background:
   };
   window.__pxoMgrAway = () => eff() !== 'in';
   window.__pxoMgrText = () => { const m = eff(); return m === 'in' ? '' : ' · คุณชนิดา' + ST[m].e + ' ' + (office.note || ST[m].t.replace(/ \/.*$/, '')); };
-  window.__pxoOffice = o => {
+  let pending = null;   // คำสั่งตั้งค่าที่ยังไม่ได้รับการยืนยันจากเซิร์ฟเวอร์ → แนบไปกับทุกรอบซิงค์จนกว่าจะยืนยัน
+  window.__pxoOfficePending = () => {
+    if (pending && Date.now() - pending.at > 45000) pending = null;   // เซิร์ฟเวอร์ไม่รองรับ → เลิกส่ง (เก็บในเครื่องไว้)
+    return pending ? { officeSet: pending.set } : null;
+  };
+  window.__pxoOffice = (o, err) => {
     fromServer = true;
     if (!o || typeof o !== 'object') return;
-    if ((o.t || 0) === (office.t || 0) && o.mgr === office.mgr) return;
+    if (pending) {
+      const ok = (o.n && o.n === pending.set.n) || (!o.n && o.mgr === pending.set.mgr && (o.t || 0) >= pending.at - 120000);
+      if (err) { pending = null; }               // ถูกปฏิเสธ → กลับไปใช้ค่าจากเซิร์ฟเวอร์
+      else if (ok) pending = null;
+      else return;                               // คำตอบรอบเก่า (ก่อนตั้งค่า) → ไม่ทับค่าที่เพิ่งตั้ง
+    }
+    if ((o.t || 0) === (office.t || 0) && o.mgr === office.mgr && (o.note || '') === (office.note || '')) return;
     office = o; try { localStorage.setItem(LSK, JSON.stringify(o)); } catch (e) {}
     paint();
   };
@@ -31633,7 +31649,7 @@ html body .pmx .pm-wrap{max-height:none;flex:1;min-height:0;border:0;background:
     if (chip) {
       chip.classList.toggle('away', m !== 'in');
       chip.innerHTML = '<i></i>👩‍💼 คุณชนิดา: ' + ST[m].t.replace(/ \/.*$/, '') + (m !== 'in' && office.note ? ' <small>· ' + esc(office.note) + '</small>' : '');
-      chip.title = isAdmin() ? 'ตั้งค่าว่าคุณชนิดาเข้าออฟฟิศหรือไม่' : 'สถานะผู้จัดการวันนี้ (ผู้ดูแลระบบเป็นคนตั้ง)';
+      chip.title = 'ตั้งค่าว่าคุณชนิดาเข้าออฟฟิศหรือไม่' + (office.by ? ' · ตั้งล่าสุดโดย ' + office.by : '');
     }
     const rb = document.querySelector('.pxo-st[data-st="report"]');
     if (rb) { rb.classList.toggle('pxo-off', m !== 'in'); rb.title = m !== 'in' ? 'คุณชนิดาไม่อยู่ออฟฟิศวันนี้' : ''; }
@@ -31642,16 +31658,17 @@ html body .pmx .pm-wrap{max-height:none;flex:1;min-height:0;border:0;background:
     office = Object.assign({}, o, { day: today(), t: Date.now(), by: ((window.CCIPAuth && CCIPAuth.user && CCIPAuth.user()) || {}).id || '' });
     try { localStorage.setItem(LSK, JSON.stringify(office)); } catch (e) {}
     paint();
-    const P = window.__pxo;
+    const set = { mgr: o.mgr, note: o.note, until: o.until, n: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
+    pending = { set, at: Date.now() };
     fromServer = false;
-    if (P && P.sync) P.sync({ officeSet: { mgr: o.mgr, note: o.note, until: o.until } });
-    setTimeout(() => { if (!fromServer) toast('บันทึกไว้ในเครื่องนี้แล้ว — ถ้าอยากให้ทุกคนเห็น ต้องอัปเดต 30_PixelOffice.gs แล้ว Deploy ใหม่', 'info'); }, 6000);
+    const P = window.__pxo;
+    if (P && P.sync) P.sync();
+    setTimeout(() => { if (!fromServer || pending) toast('บันทึกไว้ในเครื่องนี้แล้ว — ถ้าอยากให้ทุกคนเห็น ต้องอัปเดต 30_PixelOffice.gs แล้ว Deploy ใหม่', 'info'); }, 9000);
     toast(o.mgr === 'in' ? 'คุณชนิดาอยู่ออฟฟิศ 🟢' : 'ตั้งแล้ว: คุณชนิดา ' + ST[o.mgr].t, 'success');
   }
   function menu() {
     const old = document.querySelector('.pxo-mgr-menu'); if (old) { old.remove(); return; }
-    if (!isAdmin()) { toast('สถานะคุณชนิดาตั้งได้เฉพาะผู้ดูแลระบบ', 'info'); return; }
-    const m = eff(), r = chip.getBoundingClientRect();
+        const m = eff(), r = chip.getBoundingClientRect();
     const el = document.createElement('div'); el.className = 'pxo-mgr-menu';
     el.innerHTML = '<h4>คุณชนิดา (ผู้จัดการ) วันนี้</h4><p>ทุกคนในทีมจะเห็นเหมือนกัน · ถ้าไม่อยู่ ตัวละครจะหายจากห้องผู้จัดการ และปุ่ม "รายงาน" จะปิดไว้</p>' +
       Object.keys(ST).map(k => '<button type="button" class="o' + (k === m ? ' on' : '') + '" data-k="' + k + '"><span>' + ST[k].e + '</span>' + ST[k].t + '</button>').join('') +
@@ -31689,9 +31706,13 @@ html body .pmx .pm-wrap{max-height:none;flex:1;min-height:0;border:0;background:
 </script>
 <style id="cc-chatdock-css">
 /* ── แชททีมแบบลอย (Messenger) ── */
-.ccd-fab{position:fixed;right:22px;bottom:22px;z-index:9990;width:62px;height:62px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;color:#fff;
+.ccd-fab{position:fixed;left:var(--fx,calc(100vw - 84px));top:var(--fy,calc(100vh - 84px));touch-action:none;user-select:none;-webkit-user-select:none;z-index:9990;width:62px;height:62px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;color:#fff;
  background:radial-gradient(120% 120% at 20% 10%,#7dd3fc 0,#3b82f6 38%,#7c3aed 100%);box-shadow:0 14px 34px -10px rgba(59,130,246,.75),0 0 0 4px rgba(255,255,255,.65);transition:transform .2s cubic-bezier(.2,.9,.3,1.4),box-shadow .2s}
 .ccd-fab:hover{transform:translateY(-2px) scale(1.06)}
+.ccd-fab.drag{transition:none;transform:scale(1.1);cursor:grabbing;box-shadow:0 22px 44px -12px rgba(59,130,246,.8),0 0 0 4px rgba(255,255,255,.75)}
+.ccd-fab.snap{transition:left .32s cubic-bezier(.2,.9,.3,1.25),top .32s cubic-bezier(.2,.9,.3,1.25),transform .2s}
+.ccd.dragging .ccd-heads,.ccd.dragging~.ccd-peek{opacity:0}
+.ccd-hint{position:fixed;z-index:9992;padding:6px 10px;border-radius:9px;background:rgba(15,23,42,.88);color:#fff;font:600 .72rem system-ui,sans-serif;pointer-events:none;white-space:nowrap}
 .ccd-fab:active{transform:scale(.95)}
 .ccd-fab svg{width:30px;height:30px;transition:transform .25s,opacity .2s}
 .ccd-fab .x{position:absolute;opacity:0;transform:rotate(-90deg) scale(.6)}
@@ -31703,17 +31724,17 @@ html body .pmx .pm-wrap{max-height:none;flex:1;min-height:0;border:0;background:
 .ccd-badge{position:absolute;top:-3px;right:-3px;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#ef4444;color:#fff;font:800 .72rem/22px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 3px #fff;animation:ccdPop .3s cubic-bezier(.2,.9,.3,1.6)}
 @keyframes ccdPop{from{transform:scale(0)}}
 .ccd-online{position:absolute;bottom:1px;right:1px;width:15px;height:15px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px #fff}
-.ccd-heads{position:fixed;right:96px;bottom:31px;z-index:9989;display:flex;flex-direction:row-reverse;pointer-events:none;transition:opacity .2s}
+.ccd-heads{position:fixed;z-index:9989;display:flex;flex-direction:row-reverse;pointer-events:none;transition:opacity .2s}
 .ccd-open .ccd-heads{opacity:0}
 .ccd-heads span{width:34px;height:34px;border-radius:50%;margin-left:-10px;box-shadow:0 0 0 3px var(--surface,#fff),0 4px 12px -4px rgba(0,0,0,.3);background:#64748b center/cover;color:#fff;font:700 .75rem/34px system-ui,sans-serif;text-align:center;position:relative}
 .ccd-heads span::after{content:"";position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 2px var(--surface,#fff)}
 .ccd-heads em{font-style:normal;align-self:center;margin-right:8px;font:700 .7rem system-ui,sans-serif;color:var(--muted,#64748b);background:var(--surface,#fff);padding:3px 8px;border-radius:99px;box-shadow:0 2px 8px -3px rgba(0,0,0,.25)}
-.ccd-peek{position:fixed;right:96px;bottom:84px;z-index:9991;max-width:300px;display:flex;gap:10px;align-items:flex-start;padding:10px 14px 10px 10px;border-radius:18px 18px 4px 18px;background:var(--surface,#fff);color:var(--text,#0f172a);box-shadow:0 16px 40px -14px rgba(15,23,42,.45);border:1px solid var(--border,#e2e8f0);cursor:pointer;animation:ccdPeek .35s cubic-bezier(.2,.9,.3,1.3)}
+.ccd-peek{position:fixed;z-index:9991;max-width:300px;display:flex;gap:10px;align-items:flex-start;padding:10px 14px 10px 10px;border-radius:18px 18px 4px 18px;background:var(--surface,#fff);color:var(--text,#0f172a);box-shadow:0 16px 40px -14px rgba(15,23,42,.45);border:1px solid var(--border,#e2e8f0);cursor:pointer;animation:ccdPeek .35s cubic-bezier(.2,.9,.3,1.3)}
 @keyframes ccdPeek{from{opacity:0;transform:translateY(10px) scale(.9)}}
 .ccd-peek .a{width:34px;height:34px;border-radius:50%;flex:none;background:#64748b center/cover;color:#fff;font:700 .78rem/34px system-ui,sans-serif;text-align:center}
 .ccd-peek b{display:block;font-size:.74rem}
 .ccd-peek p{margin:2px 0 0;font-size:.82rem;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
-.ccd-panel{position:fixed;right:22px;bottom:98px;z-index:9990;width:380px;height:min(600px,calc(100vh - 130px));display:flex;flex-direction:column;border-radius:22px;overflow:hidden;
+.ccd-panel{position:fixed;z-index:9990;width:380px;height:min(600px,calc(100vh - 130px));display:flex;flex-direction:column;border-radius:22px;overflow:hidden;
  background:var(--surface,#fff);box-shadow:0 30px 70px -20px rgba(15,23,42,.55),0 0 0 1px color-mix(in srgb,var(--border,#e2e8f0) 80%,transparent);transform-origin:calc(100% - 30px) calc(100% + 40px);transition:transform .28s cubic-bezier(.2,.9,.3,1.15),opacity .2s;opacity:0;transform:scale(.6) translateY(20px);pointer-events:none}
 .ccd-open .ccd-panel{opacity:1;transform:none;pointer-events:auto}
 /* ย้ายแชทเดิมเข้ามา แล้วแต่งใหม่ */
@@ -31749,11 +31770,11 @@ html body .ccd-panel .pxo-chat-form .pxo-send{width:38px;height:38px;background:
 html body .ccd-panel .pxo-emo{bottom:58px}
 .ccd-hide{display:none!important}
 @media (max-width:640px){
- .ccd-fab{right:14px;bottom:14px;width:56px;height:56px}
+ .ccd-fab{width:56px;height:56px}
  .ccd-heads{display:none}
- .ccd-peek{right:78px;bottom:70px;max-width:calc(100vw - 100px)}
- .ccd-panel{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}
- .ccd-open .ccd-fab{bottom:auto;top:12px;right:12px;width:40px;height:40px;box-shadow:none;background:rgba(255,255,255,.18)}
+ .ccd-peek{max-width:calc(100vw - 100px)}
+ html body .ccd-panel{left:0!important;top:0!important;right:auto!important;bottom:auto!important;width:100vw!important;height:100dvh!important;border-radius:0}
+ html body .ccd-open .ccd-fab{left:calc(100vw - 52px)!important;top:12px!important;width:40px;height:40px;box-shadow:none;background:rgba(255,255,255,.18)}
  .ccd-open .ccd-fab svg{width:20px;height:20px}
  .ccd-open .ccd-min{display:none}
  html body .ccd-panel .pxo-chat-head{padding-right:62px}
@@ -31790,11 +31811,87 @@ html body .ux-top{bottom:98px;right:32px}
     root.classList.toggle('ccd-open', v); fab.setAttribute('aria-expanded', String(v)); fab.setAttribute('aria-label', v ? 'ปิดแชท' : 'เปิดแชททีม');
     const pk = document.querySelector('.ccd-peek'); if (pk) pk.remove();
     if (v) {
+      try { place(); } catch (e) {}
       setTimeout(() => { if (list) list.scrollTop = list.scrollHeight; if (input && innerWidth > 640) input.focus(); }, 60);
       try { const P = window.__pxo; if (P && P.sync) P.sync(); } catch (e) {}
     }
     try { localStorage.setItem('ccd_open', v ? '1' : '0'); } catch (e) {}
   }
+
+  /* ── ลากปุ่มแชทไปวางตรงไหนก็ได้ (กดค้าง/ลาก) → ดูดเข้าขอบซ้ายหรือขวา และจำตำแหน่งไว้ ── */
+  const POS = 'ccd_pos', M = 12;
+  const size = () => fab.offsetWidth || 62;
+  let pos = (() => { try { return JSON.parse(localStorage.getItem(POS) || 'null'); } catch (e) { return null; } })();   // { side:'l'|'r', y: 0..1 }
+  function place() {
+    const s = size(), W = innerWidth, H = innerHeight;
+    const p = pos || { side: 'r', y: 1 };
+    const x = p.side === 'l' ? M + 10 : W - s - M - 10;
+    const y = Math.max(M, Math.min(H - s - M - 10, p.y * (H - s - M - 10)));
+    root.style.setProperty('--fx', x + 'px'); root.style.setProperty('--fy', y + 'px');
+    layout(x, y);
+  }
+  function layout(x, y) {   // จัดตำแหน่งหน้าต่างแชท / หัวคนออนไลน์ / ลูกโป่งข้อความ ให้อยู่ข้างปุ่ม
+    const s = size(), W = innerWidth, H = innerHeight, left = x + s / 2 < W / 2;
+    root.classList.toggle('ccd-left', left);
+    heads.style.left = left ? (x + s + 12) + 'px' : 'auto'; heads.style.right = left ? 'auto' : (W - x + 12) + 'px';
+    heads.style.flexDirection = left ? 'row' : 'row-reverse';
+    heads.style.top = (y + s / 2 - 17) + 'px';
+    const pw = Math.min(380, W - 24), ph = Math.min(600, H - 40);
+    const above = y - 14 - ph >= 12, below = y + s + 14 + ph <= H - 12;
+    let px, py, ox, oy;
+    if (above || below) {
+      px = left ? x : x + s - pw; py = above ? y - 14 - ph : y + s + 14;
+      ox = left ? '30px' : 'calc(100% - 30px)'; oy = above ? 'calc(100% + 40px)' : '-40px';
+    } else {   // ที่ด้านบน/ล่างไม่พอ → เปิดด้านข้างปุ่ม
+      px = left ? x + s + 14 : x - 14 - pw; py = y + s / 2 - ph / 2;
+      ox = left ? '-30px' : 'calc(100% + 30px)'; oy = '50%';
+    }
+    panel.style.left = Math.max(12, Math.min(W - pw - 12, px)) + 'px';
+    panel.style.top = Math.max(12, Math.min(H - ph - 12, py)) + 'px';
+    panel.style.width = pw + 'px'; panel.style.height = ph + 'px'; panel.style.right = 'auto'; panel.style.bottom = 'auto';
+    panel.style.transformOrigin = ox + ' ' + oy;
+    root._peek = { left, x, y, s };
+  }
+  let drag = null, moved = false;
+  fab.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || (open && innerWidth <= 640)) return;
+    const r = fab.getBoundingClientRect();
+    drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, sx: e.clientX, sy: e.clientY, t: Date.now() };
+    moved = false;
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+    if (!moved) { moved = true; fab.setPointerCapture && fab.setPointerCapture(e.pointerId); fab.classList.add('drag'); fab.classList.remove('snap'); root.classList.add('dragging'); const pk = document.querySelector('.ccd-peek'); if (pk) pk.remove(); }
+    const s = size();
+    const x = Math.max(4, Math.min(innerWidth - s - 4, e.clientX - drag.dx)), y = Math.max(4, Math.min(innerHeight - s - 4, e.clientY - drag.dy));
+    root.style.setProperty('--fx', x + 'px'); root.style.setProperty('--fy', y + 'px');
+    if (open) layout(x, y);
+    e.preventDefault();
+  }, { passive: false });
+  const end = e => {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    const wasMoved = moved; drag = null;
+    if (!wasMoved) return;
+    const r = fab.getBoundingClientRect(), s = size();
+    pos = { side: r.left + s / 2 < innerWidth / 2 ? 'l' : 'r', y: Math.max(0, Math.min(1, (r.top - M) / Math.max(1, innerHeight - s - M * 2 - 10))) };
+    try { localStorage.setItem(POS, JSON.stringify(pos)); } catch (er) {}
+    fab.classList.remove('drag'); fab.classList.add('snap'); root.classList.remove('dragging');
+    place();
+    setTimeout(() => fab.classList.remove('snap'), 380);
+  };
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  fab.addEventListener('click', e => { if (moved) { e.stopImmediatePropagation(); e.preventDefault(); moved = false; } }, true);
+  addEventListener('resize', () => { clearTimeout(root._rz); root._rz = setTimeout(place, 80); });
+  place();
+  if (!localStorage.getItem('ccd_hint')) setTimeout(() => {
+    if (root.classList.contains('ccd-hide')) return;
+    const h = document.createElement('div'); h.className = 'ccd-hint'; h.textContent = 'กดค้างแล้วลาก เพื่อย้ายปุ่มแชทได้';
+    const r = fab.getBoundingClientRect(); document.body.appendChild(h);
+    h.style.left = Math.max(8, Math.min(innerWidth - h.offsetWidth - 8, r.left + r.width / 2 - h.offsetWidth / 2)) + 'px'; h.style.top = (r.top - 36) + 'px';
+    setTimeout(() => h.remove(), 4500); try { localStorage.setItem('ccd_hint', '1'); } catch (e) {}
+  }, 3000);
+
   fab.addEventListener('click', () => setOpen(!open));
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && open && !document.querySelector('#gxOverlay,.pxo-ov')) setOpen(false); });
 
@@ -31821,6 +31918,10 @@ html body .ux-top{bottom:98px;right:32px}
     el.innerHTML = '<span class="a"' + avStyle(p) + '>' + (p.photo ? '' : initial(p.name || m.name)) + '</span><div><b>' + esc(p.name || m.name) + '</b><p>' + esc(m.text) + '</p></div>';
     el.onclick = () => setOpen(true);
     document.body.appendChild(el);
+    const q = root._peek; if (q) {
+      if (q.left) { el.style.left = (q.x + q.s + 12) + 'px'; el.style.borderRadius = '18px 18px 18px 4px'; } else el.style.right = (innerWidth - q.x + 12) + 'px';
+      el.style.top = Math.max(8, q.y - el.offsetHeight + 10) + 'px';
+    }
     setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 320); }, 5500);
     return true;
   };
