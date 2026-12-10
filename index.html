@@ -32604,6 +32604,7 @@ html body:has(.modal-overlay.open, .detail-overlay.open, .pu-ov, .result-modal-o
     costcalc: 'คำนวณต้นทุนและเปรียบเทียบราคา',
     platingcalc: 'คำนวณค่าชุบผิวตามพื้นที่และชนิดการชุบ',
     setup: 'เชื่อมต่อ Google Sheet และตั้งค่าระบบ',
+    pdftools: 'รวมไฟล์ PDF แยกหน้า และแปลงรูปภาพเป็น PDF · ทำงานในเครื่อง ไม่อัปโหลดไฟล์',
     mkmap: 'ที่ตั้งโรงงานและ Maker ทุกเจ้า · ระยะทาง เส้นทางขับรถ และกรองตามระยะ'
   };
   const DESC_EN = {
@@ -32621,6 +32622,7 @@ html body:has(.modal-overlay.open, .detail-overlay.open, .pu-ov, .result-modal-o
     costcalc: 'Cost calculation and price comparison',
     platingcalc: 'Plating cost by area and plating type',
     setup: 'Google Sheet connection and system settings',
+    pdftools: 'Merge PDFs, split pages and convert images to PDF · runs locally, nothing is uploaded',
     mkmap: 'Our plants and every maker on one map · distance, driving route and range filters'
   };
   function catOf(page) {
@@ -33300,6 +33302,551 @@ body.dark-theme #page-mkmap .mkm-plant.on,body.dark-theme #page-mkmap .mkm-band.
   }
   function init(){ hook(); setInterval(function(){ hook(); var p = document.getElementById('page-mkmap'); if (p && p.dataset.ready && !p.dataset.mkmp) { p.dataset.mkmp = '1'; statics(); } }, 1500); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+
+<!-- ═══ PDF Tools: รวม / แยก / รูปเป็น PDF (ทำงานในเบราว์เซอร์ทั้งหมด) ═══ -->
+<style id="pdt-css">
+#page-pdftools{--p-ink:var(--text,#0F172A);--p-sub:var(--muted,#64748B);--p-card:var(--surface,#fff);--p-soft:var(--surface2,#F3F5F9);--p-line:var(--border,#E3E7EE);--p-acc:var(--accent,#2563EB);--p-red:#DC2626;--p-grn:#059669}
+#page-pdftools *{box-sizing:border-box}
+.pdt-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin-bottom:1rem}
+.pdt-tab{display:flex;gap:.8rem;align-items:center;text-align:left;border:1px solid var(--p-line);background:var(--p-card);color:var(--p-ink);border-radius:16px;padding:.9rem 1rem;cursor:pointer;font:inherit;transition:border-color .15s,box-shadow .15s,transform .15s;position:relative;overflow:hidden}
+.pdt-tab:hover{border-color:color-mix(in srgb,var(--c) 50%,var(--p-line));transform:translateY(-1px)}
+.pdt-tab.on{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 14%,transparent),0 8px 22px rgba(15,23,42,.06)}
+.pdt-tab.on::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--c)}
+.pdt-tab i{flex:0 0 44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--c)}
+.pdt-tab i svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pdt-tab b{display:block;font-size:.92rem}
+.pdt-tab small{display:block;font-size:.72rem;color:var(--p-sub);margin-top:.1rem;line-height:1.35}
+.pdt-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:1rem;align-items:start}
+.pdt-main{display:flex;flex-direction:column;gap:.8rem;min-width:0}
+.pdt-drop{border:2px dashed color-mix(in srgb,var(--p-acc) 35%,var(--p-line));border-radius:16px;background:color-mix(in srgb,var(--p-acc) 3%,var(--p-card));padding:1.6rem 1rem;text-align:center;cursor:pointer;transition:all .15s;color:var(--p-ink)}
+.pdt-drop:hover,.pdt-drop.over{border-color:var(--p-acc);background:color-mix(in srgb,var(--p-acc) 8%,var(--p-card))}
+.pdt-drop svg{width:38px;height:38px;fill:none;stroke:var(--p-acc);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pdt-drop b{display:block;font-size:.95rem;margin-top:.4rem}
+.pdt-drop span{display:block;font-size:.74rem;color:var(--p-sub);margin-top:.2rem}
+.pdt-drop.mini{padding:.7rem 1rem;display:flex;align-items:center;justify-content:center;gap:.6rem}
+.pdt-drop.mini svg{width:20px;height:20px}
+.pdt-drop.mini b{margin:0;font-size:.8rem}
+.pdt-drop.mini span{display:none}
+.pdt-bar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;font-size:.76rem;color:var(--p-sub)}
+.pdt-bar b{color:var(--p-ink)}
+.pdt-bar .r{display:flex;gap:.35rem;flex-wrap:wrap}
+.pdt-mini{border:1px solid var(--p-line);background:var(--p-card);color:var(--p-ink);border-radius:8px;font:inherit;font-size:.72rem;font-weight:700;padding:.32rem .6rem;cursor:pointer;display:inline-flex;align-items:center;gap:.3rem}
+.pdt-mini:hover{border-color:var(--p-acc);color:var(--p-acc)}
+.pdt-mini.dng:hover{border-color:var(--p-red);color:var(--p-red)}
+.pdt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.7rem}
+.pdt-it{position:relative;background:var(--p-card);border:1px solid var(--p-line);border-radius:14px;padding:.55rem;display:flex;flex-direction:column;gap:.45rem;transition:border-color .15s,box-shadow .15s,opacity .15s;user-select:none}
+.pdt-it[draggable="true"]{cursor:grab}
+.pdt-it.drag{opacity:.4}
+.pdt-it.tgt{border-color:var(--p-acc);box-shadow:-4px 0 0 var(--p-acc)}
+.pdt-th{position:relative;aspect-ratio:3/4;border-radius:9px;background:var(--p-soft);display:grid;place-items:center;overflow:hidden}
+.pdt-th img{max-width:100%;max-height:100%;object-fit:contain;box-shadow:0 1px 4px rgba(15,23,42,.18);background:#fff;transition:transform .2s}
+.pdt-th .ph{font-size:.7rem;color:var(--p-sub)}
+.pdt-no{position:absolute;top:.4rem;left:.4rem;min-width:22px;height:22px;border-radius:7px;background:rgba(15,23,42,.78);color:#fff;font-size:.68rem;font-weight:800;display:grid;place-items:center;padding:0 .3rem;z-index:1}
+.pdt-kind{position:absolute;bottom:.4rem;left:.4rem;font-size:.58rem;font-weight:800;letter-spacing:.06em;padding:.12rem .35rem;border-radius:5px;color:#fff;background:#DC2626}
+.pdt-kind.img{background:#0891B2}
+.pdt-x{position:absolute;top:.4rem;right:.4rem;z-index:2;width:24px;height:24px;border-radius:7px;border:0;background:rgba(255,255,255,.95);color:#0F172A;cursor:pointer;display:grid;place-items:center;box-shadow:0 1px 4px rgba(15,23,42,.2);font-size:.95rem;line-height:1}
+.pdt-x:hover{background:var(--p-red);color:#fff}
+.pdt-nm{font-size:.74rem;font-weight:700;color:var(--p-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdt-meta{font-size:.65rem;color:var(--p-sub);display:flex;justify-content:space-between;gap:.3rem}
+.pdt-ctl{display:flex;gap:.25rem}
+.pdt-ctl button{flex:1;border:1px solid var(--p-line);background:var(--p-soft);color:var(--p-ink);border-radius:7px;font:inherit;font-size:.7rem;padding:.22rem 0;cursor:pointer}
+.pdt-ctl button:hover:not(:disabled){border-color:var(--p-acc);color:var(--p-acc)}
+.pdt-ctl button:disabled{opacity:.35;cursor:default}
+.pdt-rng{width:100%;border:1px solid var(--p-line);border-radius:7px;background:var(--p-card);color:var(--p-ink);font:inherit;font-size:.7rem;padding:.28rem .45rem}
+.pdt-rng.bad{border-color:var(--p-red);background:color-mix(in srgb,var(--p-red) 6%,var(--p-card))}
+/* หน้า PDF (แยกไฟล์) */
+.pdt-pages{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.pdt-pg{cursor:pointer;padding:.45rem}
+.pdt-pg .pdt-th{outline:2px solid transparent;outline-offset:2px;transition:outline-color .12s}
+.pdt-pg.sel{border-color:var(--p-acc);background:color-mix(in srgb,var(--p-acc) 6%,var(--p-card))}
+.pdt-pg.sel .pdt-th{outline-color:var(--p-acc)}
+.pdt-pg.del .pdt-th::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(220,38,38,.18) 0 8px,transparent 8px 16px)}
+.pdt-ck{position:absolute;top:.4rem;right:.4rem;z-index:2;width:22px;height:22px;border-radius:7px;border:2px solid #fff;background:rgba(15,23,42,.25);display:grid;place-items:center;color:#fff;font-size:.75rem;font-weight:900;box-shadow:0 1px 3px rgba(15,23,42,.25)}
+.pdt-pg.sel .pdt-ck{background:var(--p-acc)}
+.pdt-pg.sel .pdt-ck::before{content:"✓"}
+.pdt-rot{position:absolute;bottom:.4rem;right:.4rem;z-index:2;width:26px;height:26px;border-radius:8px;border:0;background:rgba(255,255,255,.95);color:#0F172A;cursor:pointer;display:grid;place-items:center;box-shadow:0 1px 4px rgba(15,23,42,.2);opacity:0;transition:opacity .15s}
+.pdt-rot svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pdt-it:hover .pdt-rot,.pdt-rot.on{opacity:1}
+.pdt-rot.on{background:var(--p-acc);color:#fff}
+@media (hover:none){.pdt-rot{opacity:1}}
+.pdt-file{display:flex;align-items:center;gap:.7rem;background:var(--p-card);border:1px solid var(--p-line);border-radius:14px;padding:.65rem .8rem}
+.pdt-file i{flex:0 0 38px;height:38px;border-radius:10px;background:color-mix(in srgb,#DC2626 12%,transparent);color:#DC2626;display:grid;place-items:center;font-style:normal;font-size:.62rem;font-weight:900}
+.pdt-file div{flex:1;min-width:0}
+.pdt-file b{display:block;font-size:.82rem;color:var(--p-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdt-file small{font-size:.7rem;color:var(--p-sub)}
+.pdt-empty{text-align:center;font-size:.78rem;color:var(--p-sub);padding:1rem}
+/* แผงตัวเลือก */
+.pdt-side{position:sticky;top:84px;background:var(--p-card);border:1px solid var(--p-line);border-radius:16px;overflow:hidden}
+.pdt-side h4{margin:0;padding:.8rem 1rem;font-size:.85rem;color:var(--p-ink);border-bottom:1px solid var(--p-line);display:flex;align-items:center;gap:.45rem}
+.pdt-side h4 svg{width:16px;height:16px;fill:none;stroke:var(--p-acc);stroke-width:2}
+.pdt-opts{padding:.85rem 1rem;display:flex;flex-direction:column;gap:.8rem}
+.pdt-f > label,.pdt-f > .lb{display:block;font-size:.63rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--p-sub);margin-bottom:.32rem}
+.pdt-f input[type=text],.pdt-f input[type=number],.pdt-f select{width:100%;border:1px solid var(--p-line);border-radius:9px;background:var(--p-card);color:var(--p-ink);font:inherit;font-size:.8rem;padding:.45rem .6rem}
+.pdt-f input:focus,.pdt-f select:focus{outline:0;border-color:var(--p-acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--p-acc) 15%,transparent)}
+.pdt-f .hint{font-size:.66rem;color:var(--p-sub);margin-top:.25rem;line-height:1.4}
+.pdt-seg{display:flex;background:var(--p-soft);border-radius:10px;padding:3px;gap:2px}
+.pdt-seg button{flex:1;border:0;background:transparent;color:var(--p-sub);border-radius:8px;font:inherit;font-size:.72rem;font-weight:700;padding:.38rem .3rem;cursor:pointer;white-space:nowrap}
+.pdt-seg button.on{background:var(--p-card);color:var(--p-ink);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.pdt-modes{display:flex;flex-direction:column;gap:.35rem}
+.pdt-mode{display:flex;gap:.55rem;align-items:flex-start;border:1px solid var(--p-line);border-radius:10px;padding:.5rem .6rem;cursor:pointer;font-size:.76rem;color:var(--p-ink);transition:border-color .12s,background .12s}
+.pdt-mode input[type=radio]{flex:0 0 auto;width:16px !important;height:16px;margin:.1rem 0 0 !important;accent-color:var(--p-acc)}
+.pdt-mode > span{flex:1;min-width:0}
+.pdt-mode small{display:block;font-size:.66rem;color:var(--p-sub);margin-top:.1rem}
+.pdt-mode.on{border-color:var(--p-acc);background:color-mix(in srgb,var(--p-acc) 6%,var(--p-card))}
+.pdt-mode input.n{width:72px !important;display:inline-block;margin-top:.3rem;border:1px solid var(--p-line);border-radius:7px;padding:.2rem .4rem;font:inherit;font-size:.74rem;background:var(--p-card);color:var(--p-ink)}
+.pdt-sum{background:var(--p-soft);border-radius:10px;padding:.6rem .7rem;font-size:.74rem;color:var(--p-sub);display:grid;grid-template-columns:1fr auto;gap:.2rem .6rem}
+.pdt-sum b{color:var(--p-ink);text-align:right;font-variant-numeric:tabular-nums}
+.pdt-go{width:100%;border:0;border-radius:11px;background:var(--p-acc);color:#fff;font:inherit;font-size:.86rem;font-weight:800;padding:.75rem 1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.5rem;position:relative;overflow:hidden;box-shadow:0 6px 16px color-mix(in srgb,var(--p-acc) 30%,transparent)}
+.pdt-go svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pdt-go:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.pdt-go .pg{position:absolute;inset:auto 0 0 0;height:3px;background:rgba(255,255,255,.75);transform-origin:left;transform:scaleX(var(--p,0));transition:transform .2s}
+.pdt-res{margin:0 1rem .9rem;border-radius:11px;padding:.65rem .75rem;background:color-mix(in srgb,var(--p-grn) 10%,var(--p-card));border:1px solid color-mix(in srgb,var(--p-grn) 35%,var(--p-line));font-size:.74rem;color:var(--p-ink);display:flex;gap:.55rem;align-items:center;animation:pdtIn .25s ease}
+.pdt-res.err{background:color-mix(in srgb,var(--p-red) 8%,var(--p-card));border-color:color-mix(in srgb,var(--p-red) 35%,var(--p-line))}
+.pdt-res > i{flex:0 0 26px;height:26px;border-radius:50%;background:var(--p-grn);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:900}
+.pdt-res.err > i{background:var(--p-red)}
+.pdt-res div{flex:1;min-width:0}
+.pdt-res b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdt-res small{color:var(--p-sub)}
+.pdt-res a{font-weight:800;color:var(--p-acc);text-decoration:none;white-space:nowrap;cursor:pointer}
+@keyframes pdtIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.pdt-note{display:flex;gap:.5rem;align-items:center;font-size:.7rem;color:var(--p-sub);padding:.6rem 1rem;border-top:1px solid var(--p-line);background:var(--p-soft)}
+.pdt-note svg{flex:0 0 14px;width:14px;height:14px;fill:none;stroke:var(--p-grn);stroke-width:2}
+.pdt-help{background:var(--p-card);border:1px solid var(--p-line);border-radius:14px;padding:.75rem 1rem;font-size:.74rem;color:var(--p-sub);line-height:1.6}
+.pdt-help b{color:var(--p-ink)}
+.pdt-help ol{margin:.3rem 0 0;padding-left:1.1rem}
+.pdt-busy{position:fixed;inset:0;z-index:99990;background:rgba(15,23,42,.35);backdrop-filter:blur(3px);display:grid;place-items:center}
+.pdt-busy div{background:var(--p-card,#fff);color:var(--p-ink,#0F172A);border-radius:16px;padding:1.1rem 1.4rem;box-shadow:0 20px 50px rgba(15,23,42,.3);font-size:.85rem;font-weight:700;display:flex;gap:.7rem;align-items:center;min-width:240px}
+.pdt-busy span{width:22px;height:22px;border-radius:50%;border:3px solid color-mix(in srgb,var(--p-acc,#2563EB) 25%,transparent);border-top-color:var(--p-acc,#2563EB);animation:pdtSpin .8s linear infinite !important}
+@keyframes pdtSpin{to{transform:rotate(360deg)}}
+@media (max-width:1000px){.pdt-body{grid-template-columns:1fr}.pdt-side{position:static}}
+@media (max-width:640px){
+  .pdt-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+  .pdt-tab{flex-direction:column;text-align:center;padding:.65rem .4rem;gap:.35rem}
+  .pdt-tab i{flex:0 0 36px;width:36px;height:36px}
+  .pdt-tab small{display:none}
+  .pdt-tab b{font-size:.76rem}
+  .pdt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pdt-pages{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+</style>
+<script id="pdt-js">
+(function(){
+  'use strict';
+  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const en = () => { try { return (typeof getCurrentLang === 'function' ? getCurrentLang() : localStorage.getItem('prpo_lang')) === 'en'; } catch (e) { return false; } };
+  const T = (th, e) => en() ? e : th;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const fmtSize = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+  const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
+  const base = n => String(n || 'file').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80) || 'file';
+  const safeName = (n, ext) => { n = String(n || '').trim().replace(/[\\/:*?"<>|]+/g, '_'); if (!n) n = 'output'; return n.toLowerCase().endsWith('.' + ext) ? n : n + '.' + ext; };
+  let uid = 0; const nid = () => 'p' + (++uid);
+  const rs = r => `rotate(${r || 0}deg)${(r || 0) % 180 ? ' scale(.74)' : ''}`;
+  const isPdf = f => /pdf/i.test(f.type) || /\.pdf$/i.test(f.name);
+  const isImg = f => /^image\//i.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name);
+  const IC = {
+    merge: '<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M12 8v8M8 12h8"/></svg>',
+    split: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M4 14h16" stroke-dasharray="2 2"/></svg>',
+    img: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>',
+    up: '<svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>',
+    dl: '<svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>',
+    rot: '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
+    set: '<svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>',
+    lock: '<svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
+  };
+
+  /* ── ไลบรารี (โหลดเมื่อเปิดหน้านี้ครั้งแรก) ── */
+  const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
+  const LIBS = { pdflib: CDN + 'pdf-lib/1.17.1/pdf-lib.min.js', pdfjs: CDN + 'pdf.js/3.11.174/pdf.min.js', worker: CDN + 'pdf.js/3.11.174/pdf.worker.min.js', zip: CDN + 'jszip/3.10.1/jszip.min.js' };
+  const loaded = {};
+  const script = src => loaded[src] || (loaded[src] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete loaded[src]; rej(new Error(T('โหลดไลบรารีไม่สำเร็จ ตรวจสอบอินเทอร์เน็ต', 'Could not load library, check your connection'))); }; document.head.appendChild(s); }));
+  const needLib = () => window.PDFLib ? Promise.resolve() : script(LIBS.pdflib);
+  const needZip = () => window.JSZip ? Promise.resolve() : script(LIBS.zip);
+  let jsReady = null;
+  const needJs = () => jsReady || (jsReady = script(LIBS.pdfjs).then(async () => {
+    const lib = window.pdfjsLib; if (!lib) throw new Error('pdf.js');
+    try { const r = await fetch(LIBS.worker); if (!r.ok) throw 0; const u = URL.createObjectURL(new Blob([await r.text()], { type: 'text/javascript' })); lib.GlobalWorkerOptions.workerSrc = u; }
+    catch (e) { lib.GlobalWorkerOptions.workerSrc = LIBS.worker; }
+  }).catch(e => { jsReady = null; throw e; }));
+
+  const readBuf = f => f.arrayBuffer ? f.arrayBuffer() : new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsArrayBuffer(f); });
+  const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('image')); i.src = src; });
+
+  /* ภาพย่อของหน้า PDF ด้วย pdf.js */
+  async function openJs(buf) { await needJs(); return window.pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)), isEvalSupported: false }).promise; }
+  async function thumbOf(doc, n, w) {
+    const pg = await doc.getPage(n), vp0 = pg.getViewport({ scale: 1 }), sc = (w || 160) / vp0.width, vp = pg.getViewport({ scale: sc });
+    const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+    const u = c.toDataURL('image/jpeg', .8); pg.cleanup && pg.cleanup(); return u;
+  }
+  /* แปลงรูปเป็น JPEG/PNG ที่ pdf-lib ฝังได้ (พร้อมหมุน + บีบอัด) */
+  async function imgBytes(it, quality) {
+    const url = URL.createObjectURL(it.file);
+    try {
+      const im = await loadImg(url), rot = ((it.rot || 0) % 360 + 360) % 360;
+      const isJpg = /jpe?g/i.test(it.file.type) || /\.jpe?g$/i.test(it.file.name), isPng = /png/i.test(it.file.type) || /\.png$/i.test(it.file.name);
+      const maxSide = quality === 'small' ? 1600 : quality === 'med' ? 2400 : 0;
+      const big = maxSide && Math.max(im.naturalWidth, im.naturalHeight) > maxSide;
+      if (!rot && !big && quality === 'orig' && (isJpg || isPng)) return { bytes: await readBuf(it.file), type: isJpg ? 'jpg' : 'png', w: im.naturalWidth, h: im.naturalHeight };
+      const k = big ? maxSide / Math.max(im.naturalWidth, im.naturalHeight) : 1;
+      const w0 = Math.round(im.naturalWidth * k), h0 = Math.round(im.naturalHeight * k), sw = rot % 180 ? h0 : w0, sh = rot % 180 ? w0 : h0;
+      const c = document.createElement('canvas'); c.width = sw; c.height = sh; const ctx = c.getContext('2d');
+      const keepPng = isPng && quality === 'orig';
+      if (!keepPng) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, sw, sh); }
+      ctx.translate(sw / 2, sh / 2); ctx.rotate(rot * Math.PI / 180); ctx.drawImage(im, -w0 / 2, -h0 / 2, w0, h0);
+      const q = quality === 'small' ? .72 : quality === 'med' ? .85 : .93;
+      const blob = await new Promise(r => c.toBlob(r, keepPng ? 'image/png' : 'image/jpeg', q));
+      return { bytes: await blob.arrayBuffer(), type: keepPng ? 'png' : 'jpg', w: sw, h: sh };
+    } finally { URL.revokeObjectURL(url); }
+  }
+  const PAPER = { a4: [595.28, 841.89], letter: [612, 792], a3: [841.89, 1190.55] };
+  async function addImagePage(pdf, it, o) {
+    const im = await imgBytes(it, o.quality);
+    const emb = im.type === 'png' ? await pdf.embedPng(im.bytes) : await pdf.embedJpg(im.bytes);
+    const land = im.w > im.h;
+    let pw, ph;
+    if (o.size === 'fit') { pw = im.w * .75; ph = im.h * .75; const m = o.margin * 2; pw += m; ph += m; }
+    else { [pw, ph] = PAPER[o.size] || PAPER.a4; const wantLand = o.orient === 'land' || (o.orient === 'auto' && land); if (wantLand) [pw, ph] = [ph, pw]; }
+    const page = pdf.addPage([pw, ph]), m = o.margin, aw = pw - m * 2, ah = ph - m * 2, s = Math.min(aw / im.w, ah / im.h);
+    const dw = im.w * s, dh = im.h * s;
+    page.drawImage(emb, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });
+  }
+  /* ช่วงหน้า: "1-3, 5, 8-" → [0,1,2,4,7..] */
+  function parseRange(str, total) {
+    str = String(str || '').trim(); if (!str) return { ok: true, idx: [...Array(total).keys()] };
+    const out = [];
+    for (const part of str.split(/[,\s]+/).filter(Boolean)) {
+      const m = /^(\d*)\s*[-–]\s*(\d*)$/.exec(part), one = /^\d+$/.test(part);
+      if (!m && !one) return { ok: false, idx: [] };
+      let a = one ? +part : (m[1] ? +m[1] : 1), b = one ? +part : (m[2] ? +m[2] : total);
+      if (a < 1 || b < 1 || a > total || b > total) return { ok: false, idx: [] };
+      if (a <= b) for (let i = a; i <= b; i++) out.push(i - 1); else for (let i = a; i >= b; i--) out.push(i - 1);
+    }
+    return { ok: true, idx: out };
+  }
+  const toRange = idx => { const s = [...new Set(idx)].sort((a, b) => a - b), r = []; for (let i = 0; i < s.length; i++) { let j = i; while (j + 1 < s.length && s[j + 1] === s[j] + 1) j++; r.push(i === j ? `${s[i] + 1}` : `${s[i] + 1}-${s[j] + 1}`); i = j; } return r.join(', '); };
+  function download(bytes, name, type) {
+    const blob = bytes instanceof Blob ? bytes : new Blob([bytes], { type: type || 'application/pdf' });
+    const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return blob;
+  }
+  async function loadPdf(buf) {
+    await needLib();
+    try { return await PDFLib.PDFDocument.load(buf, { ignoreEncryption: true, updateMetadata: false }); }
+    catch (e) { throw new Error(T('เปิดไฟล์ PDF ไม่ได้ (ไฟล์อาจเสียหรือมีรหัสผ่าน)', 'Cannot open PDF (corrupted or password-protected)')); }
+  }
+  function busy(on, msg) {
+    let b = $('#pdtBusy');
+    if (!on) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'pdtBusy'; b.className = 'pdt-busy'; b.innerHTML = '<div><span></span><b></b></div>'; document.body.appendChild(b); }
+    $('b', b).textContent = msg;
+  }
+  const toast = (m, k) => { try { if (typeof showToast === 'function') return showToast(m, k || 'info'); } catch (e) {} };
+
+  /* ══ สถานะ ══ */
+  const S = {
+    tab: localStorage.getItem('pdt_tab') || 'merge',
+    merge: { items: [], name: '', res: null },
+    split: { file: null, buf: null, pages: 0, sel: new Set(), rot: {}, thumbs: {}, mode: 'extract', every: 1, res: null, name: '' },
+    img: { items: [], size: localStorage.getItem('pdt_size') || 'a4', orient: 'auto', margin: +(localStorage.getItem('pdt_margin') || 20), quality: localStorage.getItem('pdt_q') || 'med', name: '', res: null }
+  };
+
+  /* ══ โครงหน้า ══ */
+  function shell() {
+    const pg = $('#page-pdftools');
+    pg.innerHTML = `<div class="pdt-tabs" role="tablist">
+        <button class="pdt-tab" data-t="merge" style="--c:#2563EB"><i>${IC.merge}</i><span><b data-l="tm"></b><small data-l="tms"></small></span></button>
+        <button class="pdt-tab" data-t="split" style="--c:#DC2626"><i>${IC.split}</i><span><b data-l="ts"></b><small data-l="tss"></small></span></button>
+        <button class="pdt-tab" data-t="img" style="--c:#0891B2"><i>${IC.img}</i><span><b data-l="ti"></b><small data-l="tis"></small></span></button>
+      </div><div class="pdt-body"><div class="pdt-main" id="pdtMain"></div><aside class="pdt-side" id="pdtSide"></aside></div>
+      <input type="file" id="pdtIn" hidden multiple>`;
+    pg.addEventListener('click', onClick);
+    pg.addEventListener('input', onInput);
+    pg.addEventListener('change', onInput);
+    const fi = $('#pdtIn');
+    fi.addEventListener('change', () => { const fs = [...fi.files]; fi.value = ''; addFiles(fs); });
+    // ลากไฟล์มาวางที่ใดก็ได้ในหน้านี้
+    pg.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); const d = $('.pdt-drop', pg); d && d.classList.add('over'); } });
+    pg.addEventListener('dragleave', e => { if (!pg.contains(e.relatedTarget)) { const d = $('.pdt-drop', pg); d && d.classList.remove('over'); } });
+    pg.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); const d = $('.pdt-drop', pg); d && d.classList.remove('over'); addFiles([...e.dataTransfer.files]); } });
+  }
+  function labels() {
+    const L = { tm: T('รวม PDF', 'Merge PDF'), tms: T('รวมหลายไฟล์ PDF และรูปภาพเป็นไฟล์เดียว', 'Combine PDFs and images into one file'),
+      ts: T('แยก PDF', 'Split PDF'), tss: T('ดึงหน้าที่ต้องการ แยกทีละหน้า หรือลบหน้า', 'Extract, split or remove pages'),
+      ti: T('รูปภาพเป็น PDF', 'Images to PDF'), tis: T('แปลง JPG, PNG, WEBP เป็น PDF ตั้งขนาดกระดาษได้', 'Convert JPG, PNG, WEBP with paper size options') };
+    $$('#page-pdftools [data-l]').forEach(e => { e.textContent = L[e.dataset.l] || ''; });
+  }
+  const accept = () => S.tab === 'split' ? 'application/pdf,.pdf' : S.tab === 'img' ? 'image/*' : 'application/pdf,.pdf,image/*';
+  function pick() { const fi = $('#pdtIn'); fi.accept = accept(); fi.multiple = S.tab !== 'split'; fi.click(); }
+  function dropHtml(mini) {
+    const t = S.tab, s = t === 'merge' ? T('PDF หรือรูปภาพ หลายไฟล์ได้', 'PDFs or images, multiple allowed') : t === 'split' ? T('ไฟล์ PDF 1 ไฟล์', 'One PDF file') : T('JPG, PNG, WEBP, GIF หลายไฟล์ได้', 'JPG, PNG, WEBP, GIF, multiple allowed');
+    return `<div class="pdt-drop${mini ? ' mini' : ''}" data-a="pick" role="button" tabindex="0">${IC.up}<b>${mini ? (t === 'split' ? T('เปลี่ยนไฟล์', 'Change file') : T('เพิ่มไฟล์', 'Add files')) : T('ลากไฟล์มาวาง หรือคลิกเพื่อเลือก', 'Drop files here or click to choose')}</b><span>${s}</span></div>`;
+  }
+  function draw() {
+    const pg = $('#page-pdftools'); if (!pg || !pg.dataset.ready) return;
+    $$('.pdt-tab', pg).forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
+    labels();
+    if (S.tab === 'merge') drawMerge(); else if (S.tab === 'split') drawSplit(); else drawImg();
+  }
+  const note = () => `<div class="pdt-note">${IC.lock}<span>${T('ไฟล์ประมวลผลในเครื่องนี้เท่านั้น ไม่ถูกอัปโหลดขึ้นเซิร์ฟเวอร์', 'Files are processed on this device only, never uploaded')}</span></div>`;
+  const resHtml = r => !r ? '' : r.err ? `<div class="pdt-res err"><i>!</i><div><b>${esc(r.err)}</b></div></div>`
+    : `<div class="pdt-res"><i>✓</i><div><b title="${esc(r.name)}">${esc(r.name)}</b><small>${esc(r.info)}</small></div><a data-a="again">${T('ดาวน์โหลดอีกครั้ง', 'Download again')}</a></div>`;
+  const ctl = (i, n) => `<div class="pdt-ctl"><button data-a="mv" data-d="-1" data-i="${i}" ${i ? '' : 'disabled'} title="${T('เลื่อนไปก่อน', 'Move earlier')}">◀</button><button data-a="mv" data-d="1" data-i="${i}" ${i < n - 1 ? '' : 'disabled'} title="${T('เลื่อนไปหลัง', 'Move later')}">▶</button></div>`;
+
+  /* ── รวม PDF ── */
+  function mergeCount() { return S.merge.items.reduce((a, it) => { if (it.kind === 'img') return a + 1; const r = parseRange(it.range, it.pages || 0); return a + (r.ok ? r.idx.length : 0); }, 0); }
+  function drawMerge() {
+    const M = S.merge, n = M.items.length;
+    $('#pdtMain').innerHTML = dropHtml(n > 0) + (n ? `<div class="pdt-bar"><span>${T(`<b>${n}</b> ไฟล์ · ลากการ์ดเพื่อเรียงลำดับ`, `<b>${n}</b> files · drag cards to reorder`)}</span><span class="r"><button class="pdt-mini" data-a="sortaz">${T('เรียงตามชื่อ', 'Sort by name')}</button><button class="pdt-mini" data-a="rev">${T('กลับลำดับ', 'Reverse')}</button><button class="pdt-mini dng" data-a="clear">${T('ล้างทั้งหมด', 'Clear all')}</button></span></div>
+      <div class="pdt-grid" id="pdtList">${M.items.map((it, i) => `<div class="pdt-it" draggable="true" data-i="${i}">
+        <div class="pdt-th"><span class="pdt-no">${i + 1}</span>${it.thumb ? `<img src="${it.thumb}" alt="">` : `<span class="ph">${it.err ? T('อ่านไม่ได้', 'Unreadable') : T('กำลังอ่าน…', 'Reading…')}</span>`}<span class="pdt-kind${it.kind === 'img' ? ' img' : ''}">${it.kind === 'img' ? 'IMG' : 'PDF'}</span><button class="pdt-x" data-a="rm" data-i="${i}" title="${T('เอาออก', 'Remove')}">×</button></div>
+        <div class="pdt-nm" title="${esc(it.name)}">${esc(it.name)}</div>
+        <div class="pdt-meta"><span>${it.kind === 'img' ? T('1 หน้า', '1 page') : it.pages ? `${it.pages} ${T('หน้า', 'pages')}` : '—'}</span><span>${fmtSize(it.size)}</span></div>
+        ${it.kind === 'pdf' && it.pages > 1 ? `<input class="pdt-rng${parseRange(it.range, it.pages).ok ? '' : ' bad'}" data-a="rng" data-i="${i}" value="${esc(it.range)}" placeholder="${T('ทุกหน้า หรือ เช่น 1-3, 5', 'All pages or e.g. 1-3, 5')}">` : ''}
+        ${ctl(i, n)}</div>`).join('')}</div>` : `<div class="pdt-help"><b>${T('วิธีใช้', 'How to use')}</b><ol><li>${T('เลือกหรือลากไฟล์ PDF / รูปภาพมาวาง (ผสมกันได้)', 'Choose or drop PDF / image files (mixing is fine)')}</li><li>${T('ลากการ์ดหรือกด ◀ ▶ เพื่อเรียงลำดับ ใส่ช่วงหน้าได้ถ้าต้องการบางหน้า', 'Drag cards or use ◀ ▶ to reorder; enter page ranges to use only some pages')}</li><li>${T('ตั้งชื่อไฟล์ แล้วกด "รวมไฟล์และดาวน์โหลด"', 'Name the file and press "Merge & download"')}</li></ol></div>`);
+    const tot = mergeCount(), size = M.items.reduce((a, it) => a + it.size, 0), bad = M.items.some(it => it.kind === 'pdf' && !parseRange(it.range, it.pages || 0).ok), loading = M.items.some(it => !it.thumb && !it.err);
+    $('#pdtSide').innerHTML = `<h4>${IC.set}${T('ตั้งค่าการรวมไฟล์', 'Merge settings')}</h4><div class="pdt-opts">
+      <div class="pdt-f"><label>${T('ชื่อไฟล์ที่ได้', 'Output file name')}</label><input type="text" data-a="name" value="${esc(M.name)}" placeholder="merged_${stamp()}"></div>
+      <div class="pdt-sum"><span>${T('จำนวนไฟล์', 'Files')}</span><b>${n}</b><span>${T('หน้ารวม', 'Total pages')}</span><b>${tot}</b><span>${T('ขนาดไฟล์ต้นฉบับ', 'Source size')}</span><b>${fmtSize(size || 0)}</b></div>
+      <button class="pdt-go" data-a="go" ${n < 1 || bad || loading || M.items.some(it => it.err) ? 'disabled' : ''}>${IC.dl}<span>${n === 1 && M.items[0].kind === 'img' ? T('แปลงและดาวน์โหลด', 'Convert & download') : T('รวมไฟล์และดาวน์โหลด', 'Merge & download')}</span><i class="pg"></i></button>
+      ${bad ? `<div class="hint" style="color:var(--p-red);font-size:.7rem">${T('ช่วงหน้าไม่ถูกต้อง ตรวจช่องที่เป็นสีแดง', 'Invalid page range, check the red fields')}</div>` : ''}
+      ${M.items.some(it => it.err) ? `<div class="hint" style="color:var(--p-red);font-size:.7rem">${T('มีไฟล์ที่อ่านไม่ได้ กด × เพื่อเอาออกก่อน', 'Some files are unreadable, remove them with ×')}</div>` : ''}
+    </div>${resHtml(M.res)}${note()}`;
+  }
+  async function readItem(it) {
+    try {
+      if (it.kind === 'img') { const u = URL.createObjectURL(it.file); try { const im = await loadImg(u); const c = document.createElement('canvas'), k = 220 / Math.max(im.naturalWidth, im.naturalHeight, 1); c.width = Math.max(1, im.naturalWidth * k); c.height = Math.max(1, im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); it.thumb = c.toDataURL('image/jpeg', .82); it.w = im.naturalWidth; it.h = im.naturalHeight; } finally { URL.revokeObjectURL(u); } }
+      else { it.buf = await readBuf(it.file); const d = await openJs(it.buf); it.pages = d.numPages; it.thumb = await thumbOf(d, 1, 220); d.destroy(); }
+    } catch (e) {
+      if (it.kind === 'pdf' && it.buf) { try { const p = await loadPdf(it.buf); it.pages = p.getPageCount(); it.thumb = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="150" height="200"><rect width="150" height="200" fill="#fff"/><text x="75" y="105" font-size="22" text-anchor="middle" fill="#DC2626" font-family="sans-serif" font-weight="700">PDF</text></svg>'); return; } catch (e2) {} }
+      it.err = true;
+    }
+  }
+  async function runMerge() {
+    const M = S.merge, go = $('#pdtSide .pdt-go');
+    const out = await (await needLib(), PDFLib.PDFDocument.create());
+    let i = 0;
+    for (const it of M.items) {
+      busy(true, T(`กำลังรวมไฟล์ ${++i}/${M.items.length}…`, `Merging file ${i}/${M.items.length}…`));
+      if (go) go.style.setProperty('--p', i / M.items.length);
+      if (it.kind === 'img') { await addImagePage(out, it, { size: 'a4', orient: 'auto', margin: 0, quality: 'med' }); continue; }
+      const src = await loadPdf(it.buf || await readBuf(it.file)), idx = parseRange(it.range, src.getPageCount()).idx;
+      (await out.copyPages(src, idx)).forEach(p => out.addPage(p));
+    }
+    const name = safeName(M.name || 'merged_' + stamp(), 'pdf'), bytes = await out.save();
+    const blob = download(bytes, name);
+    M.res = { name, info: `${out.getPageCount()} ${T('หน้า', 'pages')} · ${fmtSize(blob.size)}`, blob };
+  }
+
+  /* ── แยก PDF ── */
+  function drawSplit() { drawSplitMain(); drawSplitPanel(); }
+  function drawSplitMain() {
+    const P = S.split;
+    if (!P.file) {
+      $('#pdtMain').innerHTML = dropHtml(false) + `<div class="pdt-help"><b>${T('วิธีใช้', 'How to use')}</b><ol><li>${T('เลือกไฟล์ PDF ที่ต้องการแยก', 'Choose the PDF to split')}</li><li>${T('คลิกเลือกหน้า หรือพิมพ์ช่วงหน้า เช่น 1-3, 5 กดปุ่มหมุนที่มุมภาพเพื่อหมุนหน้า', 'Click pages or type a range like 1-3, 5; use the corner button to rotate a page')}</li><li>${T('เลือกรูปแบบด้านขวา แล้วกดดาวน์โหลด ถ้าได้หลายไฟล์จะรวมเป็น ZIP ให้', 'Pick a mode on the right and download; multiple files come as one ZIP')}</li></ol></div>`;
+    } else {
+      const sel = P.sel.size;
+      $('#pdtMain').innerHTML = `<div class="pdt-file"><i>PDF</i><div><b title="${esc(P.file.name)}">${esc(P.file.name)}</b><small>${P.pages} ${T('หน้า', 'pages')} · ${fmtSize(P.file.size)}</small></div><button class="pdt-mini" data-a="pick">${T('เปลี่ยนไฟล์', 'Change file')}</button><button class="pdt-mini dng" data-a="sclose">×</button></div>
+        <div class="pdt-bar"><span>${T(`เลือกแล้ว <b>${sel}</b> จาก ${P.pages} หน้า`, `<b>${sel}</b> of ${P.pages} pages selected`)}</span><span class="r"><button class="pdt-mini" data-a="sall">${T('เลือกทั้งหมด', 'Select all')}</button><button class="pdt-mini" data-a="sodd">${T('หน้าคี่', 'Odd')}</button><button class="pdt-mini" data-a="seven">${T('หน้าคู่', 'Even')}</button><button class="pdt-mini" data-a="sinv">${T('สลับที่เลือก', 'Invert')}</button><button class="pdt-mini dng" data-a="snone">${T('ล้าง', 'Clear')}</button></span></div>
+        <div class="pdt-grid pdt-pages" id="pdtPages">${Array.from({ length: P.pages }, (_, i) => `<div class="pdt-it pdt-pg${P.sel.has(i) ? ' sel' : ''}${P.mode === 'remove' && P.sel.has(i) ? ' del' : ''}" data-pg="${i}"><div class="pdt-th"><span class="pdt-no">${i + 1}</span><span class="pdt-ck"></span>${P.thumbs[i] ? `<img src="${P.thumbs[i]}" alt="" style="transform:${rs(P.rot[i])}">` : '<span class="ph">…</span>'}<button class="pdt-rot${P.rot[i] ? ' on' : ''}" data-a="prot" data-i="${i}" title="${T('หมุน 90°', 'Rotate 90°')}">${IC.rot}</button></div></div>`).join('')}</div>`;
+      lazyThumbs();
+    }
+  }
+  function drawSplitPanel() {
+    const P = S.split;
+    const n = P.sel.size, all = P.pages, every = Math.max(1, Math.min(all || 1, +P.every || 1));
+    const files = !P.file ? 0 : P.mode === 'extract' ? (n ? 1 : 0) : P.mode === 'each' ? n : P.mode === 'every' ? Math.ceil(all / every) : (n && n < all ? 1 : 0);
+    const mode = (k, t, s, extra) => `<label class="pdt-mode${P.mode === k ? ' on' : ''}"><input type="radio" name="pdtMode" data-a="mode" value="${k}" ${P.mode === k ? 'checked' : ''}><span><b>${t}</b><small>${s}</small>${extra || ''}</span></label>`;
+    $('#pdtSide').innerHTML = `<h4>${IC.set}${T('ตั้งค่าการแยกไฟล์', 'Split settings')}</h4><div class="pdt-opts">
+      <div class="pdt-f"><label>${T('ช่วงหน้าที่เลือก', 'Selected pages')}</label><input type="text" data-a="srange" value="${esc(toRange([...P.sel]))}" placeholder="${T('เช่น 1-3, 5, 8-10', 'e.g. 1-3, 5, 8-10')}" ${P.file ? '' : 'disabled'}><div class="hint">${T('พิมพ์แล้วหน้าในภาพจะถูกเลือกตาม', 'Typing updates the page selection')}</div></div>
+      <div class="pdt-f"><span class="lb">${T('รูปแบบ', 'Mode')}</span><div class="pdt-modes">
+        ${mode('extract', T('ดึงหน้าที่เลือกเป็นไฟล์เดียว', 'Extract selected into one file'), T('ได้ PDF 1 ไฟล์ เรียงตามลำดับหน้า', 'One PDF in page order'))}
+        ${mode('each', T('แยกหน้าที่เลือกเป็นไฟล์ละหน้า', 'One file per selected page'), T('ได้หลายไฟล์ รวมมาเป็น ZIP', 'Multiple files packed as ZIP'))}
+        ${mode('every', T('แยกทุก ๆ N หน้า', 'Split every N pages'), T('ทั้งเอกสาร ไม่ต้องเลือกหน้า', 'Whole document, no selection needed'), `<div><input class="n" type="number" min="1" max="${all || 1}" data-a="every" value="${every}"> ${T('หน้า / ไฟล์', 'pages / file')}</div>`)}
+        ${mode('remove', T('ลบหน้าที่เลือก', 'Remove selected pages'), T('เก็บหน้าที่เหลือเป็นไฟล์ใหม่', 'Keep the rest as a new file'))}
+      </div></div>
+      <div class="pdt-f"><label>${T('ชื่อไฟล์ที่ได้', 'Output file name')}</label><input type="text" data-a="sname" value="${esc(P.name)}" placeholder="${esc(P.file ? base(P.file.name) + (P.mode === 'remove' ? '_edited' : '_split') : 'split')}"></div>
+      <div class="pdt-sum"><span>${T('ไฟล์ที่จะได้', 'Output files')}</span><b>${files}${files > 1 ? ' (ZIP)' : ''}</b><span>${T('หน้าที่หมุน', 'Rotated pages')}</span><b>${Object.values(P.rot).filter(Boolean).length}</b></div>
+      <button class="pdt-go" data-a="go" ${files ? '' : 'disabled'}>${IC.dl}<span>${files > 1 ? T('แยกไฟล์และดาวน์โหลด ZIP', 'Split & download ZIP') : T('สร้างไฟล์และดาวน์โหลด', 'Create & download')}</span><i class="pg"></i></button>
+      ${P.file && !files && P.mode !== 'every' ? `<div class="hint" style="font-size:.7rem">${P.mode === 'remove' && n === all ? T('ลบทุกหน้าไม่ได้ ต้องเหลืออย่างน้อย 1 หน้า', 'Cannot remove every page') : T('เลือกหน้าก่อน โดยคลิกที่ภาพหน้า', 'Select pages first by clicking them')}</div>` : ''}
+    </div>${resHtml(P.res)}${note()}`;
+  }
+  let io = null, queue = [], working = false, jsDoc = null;
+  function lazyThumbs() {
+    if (io) io.disconnect();
+    io = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) { const i = +e.target.dataset.pg; io.unobserve(e.target); if (!S.split.thumbs[i] && !queue.includes(i)) { queue.push(i); pump(); } } }); }, { rootMargin: '300px' });
+    $$('#pdtPages .pdt-pg').forEach(el => { if (!S.split.thumbs[+el.dataset.pg]) io.observe(el); });
+  }
+  async function pump() {
+    if (working) return; working = true;
+    try {
+      while (queue.length) {
+        const i = queue.shift(), P = S.split; if (!jsDoc || P.thumbs[i]) continue;
+        try { P.thumbs[i] = await thumbOf(jsDoc, i + 1, 170); } catch (e) { P.thumbs[i] = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="160"><rect width="120" height="160" fill="#fff"/><text x="60" y="88" font-size="20" text-anchor="middle" fill="#94A3B8" font-family="sans-serif">' + (i + 1) + '</text></svg>'); }
+        const el = $(`#pdtPages [data-pg="${i}"] .pdt-th`); if (el) { const ph = $('.ph', el); if (ph) ph.outerHTML = `<img src="${P.thumbs[i]}" alt="" style="transform:${rs(P.rot[i])}">`; }
+      }
+    } finally { working = false; }
+  }
+  async function setSplitFile(f) {
+    const P = S.split;
+    busy(true, T('กำลังเปิดไฟล์…', 'Opening file…'));
+    try {
+      const buf = await readBuf(f);
+      let pages = 0;
+      try { if (jsDoc) jsDoc.destroy(); jsDoc = await openJs(buf); pages = jsDoc.numPages; } catch (e) { jsDoc = null; const d = await loadPdf(buf); pages = d.getPageCount(); }
+      Object.assign(P, { file: f, buf, pages, sel: new Set(), rot: {}, thumbs: {}, res: null, name: '' }); queue = [];
+    } catch (e) { P.res = { err: e.message || T('เปิดไฟล์ไม่ได้', 'Cannot open file') }; }
+    finally { busy(false); }
+    draw();
+  }
+  async function runSplit() {
+    const P = S.split, go = $('#pdtSide .pdt-go');
+    const src = await loadPdf(P.buf), all = P.pages, nm = base(P.name || base(P.file.name) + (P.mode === 'remove' ? '_edited' : '_split'));
+    const build = async idx => { const d = await PDFLib.PDFDocument.create(); const ps = await d.copyPages(src, idx); ps.forEach((p, k) => { const r = P.rot[idx[k]] || 0; if (r) p.setRotation(PDFLib.degrees((p.getRotation().angle + r) % 360)); d.addPage(p); }); return d.save(); };
+    const sel = [...P.sel].sort((a, b) => a - b);
+    let groups;
+    if (P.mode === 'extract') groups = [[sel, `${nm}.pdf`]];
+    else if (P.mode === 'remove') groups = [[[...Array(all).keys()].filter(i => !P.sel.has(i)), `${nm}.pdf`]];
+    else if (P.mode === 'each') groups = sel.map(i => [[i], `${nm}_p${String(i + 1).padStart(String(all).length, '0')}.pdf`]);
+    else { const e = Math.max(1, +P.every || 1); groups = []; for (let i = 0; i < all; i += e) { const idx = []; for (let k = i; k < Math.min(all, i + e); k++) idx.push(k); groups.push([idx, `${nm}_${String(i + 1).padStart(String(all).length, '0')}-${String(idx[idx.length - 1] + 1).padStart(String(all).length, '0')}.pdf`]); } }
+    if (groups.length === 1) {
+      busy(true, T('กำลังสร้างไฟล์…', 'Creating file…'));
+      const b = await build(groups[0][0]), blob = download(b, groups[0][1]);
+      P.res = { name: groups[0][1], info: `${groups[0][0].length} ${T('หน้า', 'pages')} · ${fmtSize(blob.size)}`, blob };
+      return;
+    }
+    await needZip(); const zip = new JSZip();
+    for (let g = 0; g < groups.length; g++) { busy(true, T(`กำลังแยกไฟล์ ${g + 1}/${groups.length}…`, `Splitting ${g + 1}/${groups.length}…`)); if (go) go.style.setProperty('--p', (g + 1) / groups.length); zip.file(groups[g][1], await build(groups[g][0])); }
+    busy(true, T('กำลังบีบอัด ZIP…', 'Packing ZIP…'));
+    const z = await zip.generateAsync({ type: 'blob' }), zn = `${nm}.zip`;
+    download(z, zn, 'application/zip');
+    P.res = { name: zn, info: `${groups.length} ${T('ไฟล์', 'files')} · ${fmtSize(z.size)}`, blob: z };
+  }
+
+  /* ── รูปเป็น PDF ── */
+  function drawImg() {
+    const I = S.img, n = I.items.length;
+    $('#pdtMain').innerHTML = dropHtml(n > 0) + (n ? `<div class="pdt-bar"><span>${T(`<b>${n}</b> รูป · 1 รูป = 1 หน้า · ลากเพื่อเรียงลำดับ`, `<b>${n}</b> images · 1 image = 1 page · drag to reorder`)}</span><span class="r"><button class="pdt-mini" data-a="sortaz">${T('เรียงตามชื่อ', 'Sort by name')}</button><button class="pdt-mini" data-a="rev">${T('กลับลำดับ', 'Reverse')}</button><button class="pdt-mini dng" data-a="clear">${T('ล้างทั้งหมด', 'Clear all')}</button></span></div>
+      <div class="pdt-grid" id="pdtList">${I.items.map((it, i) => `<div class="pdt-it" draggable="true" data-i="${i}"><div class="pdt-th"><span class="pdt-no">${i + 1}</span>${it.thumb ? `<img src="${it.thumb}" alt="" style="transform:${rs(it.rot)}">` : `<span class="ph">${it.err ? T('อ่านไม่ได้', 'Unreadable') : '…'}</span>`}<button class="pdt-x" data-a="rm" data-i="${i}" title="${T('เอาออก', 'Remove')}">×</button><button class="pdt-rot${it.rot ? ' on' : ''}" data-a="irot" data-i="${i}" title="${T('หมุน 90°', 'Rotate 90°')}">${IC.rot}</button></div>
+        <div class="pdt-nm" title="${esc(it.name)}">${esc(it.name)}</div><div class="pdt-meta"><span>${it.w ? `${it.w}×${it.h}` : ''}</span><span>${fmtSize(it.size)}</span></div>${ctl(i, n)}</div>`).join('')}</div>`
+      : `<div class="pdt-help"><b>${T('วิธีใช้', 'How to use')}</b><ol><li>${T('เลือกหรือลากรูปภาพมาวาง ได้ทีละหลายรูป', 'Choose or drop images, many at once')}</li><li>${T('เรียงลำดับและหมุนรูปได้ ปรับขนาดกระดาษ แนว และขอบด้านขวา', 'Reorder and rotate; set paper size, orientation and margins on the right')}</li><li>${T('กด "แปลงเป็น PDF" ระบบจะบีบอัดรูปให้ไฟล์ไม่ใหญ่เกินไป', 'Press "Convert to PDF"; images are compressed to keep the file small')}</li></ol></div>`);
+    const seg = (key, opts) => `<div class="pdt-seg">${opts.map(([v, l]) => `<button type="button" data-a="iopt" data-k="${key}" data-v="${v}" class="${String(I[key]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    $('#pdtSide').innerHTML = `<h4>${IC.set}${T('ตั้งค่าหน้า PDF', 'Page settings')}</h4><div class="pdt-opts">
+      <div class="pdt-f"><span class="lb">${T('ขนาดกระดาษ', 'Paper size')}</span>${seg('size', [['a4', 'A4'], ['letter', 'Letter'], ['a3', 'A3'], ['fit', T('เท่ารูป', 'Fit image')]])}</div>
+      ${I.size === 'fit' ? '' : `<div class="pdt-f"><span class="lb">${T('แนวกระดาษ', 'Orientation')}</span>${seg('orient', [['auto', T('อัตโนมัติ', 'Auto')], ['port', T('แนวตั้ง', 'Portrait')], ['land', T('แนวนอน', 'Landscape')]])}</div>`}
+      <div class="pdt-f"><span class="lb">${T('ขอบกระดาษ', 'Margin')}</span>${seg('margin', [[0, T('ไม่มี', 'None')], [20, T('เล็ก', 'Small')], [40, T('ปกติ', 'Normal')]])}</div>
+      <div class="pdt-f"><span class="lb">${T('คุณภาพ / ขนาดไฟล์', 'Quality / file size')}</span>${seg('quality', [['small', T('ไฟล์เล็ก', 'Small')], ['med', T('สมดุล', 'Balanced')], ['orig', T('ต้นฉบับ', 'Original')]])}<div class="hint">${T('"สมดุล" ย่อรูปที่ใหญ่เกิน 2400px เหมาะกับการส่งอีเมล', '"Balanced" downsizes images over 2400px, good for email')}</div></div>
+      <div class="pdt-f"><label>${T('ชื่อไฟล์ที่ได้', 'Output file name')}</label><input type="text" data-a="iname" value="${esc(I.name)}" placeholder="images_${stamp()}"></div>
+      <div class="pdt-sum"><span>${T('จำนวนหน้า', 'Pages')}</span><b>${n}</b><span>${T('ขนาดรูปรวม', 'Images size')}</span><b>${fmtSize(I.items.reduce((a, it) => a + it.size, 0) || 0)}</b></div>
+      <button class="pdt-go" data-a="go" ${n && !I.items.some(it => it.err || !it.thumb) ? '' : 'disabled'}>${IC.dl}<span>${T('แปลงเป็น PDF และดาวน์โหลด', 'Convert to PDF & download')}</span><i class="pg"></i></button>
+    </div>${resHtml(I.res)}${note()}`;
+  }
+  async function runImg() {
+    const I = S.img, go = $('#pdtSide .pdt-go');
+    await needLib(); const out = await PDFLib.PDFDocument.create();
+    for (let i = 0; i < I.items.length; i++) { busy(true, T(`กำลังแปลงรูป ${i + 1}/${I.items.length}…`, `Converting image ${i + 1}/${I.items.length}…`)); if (go) go.style.setProperty('--p', (i + 1) / I.items.length); await addImagePage(out, I.items[i], { size: I.size, orient: I.orient, margin: +I.margin, quality: I.quality }); }
+    const name = safeName(I.name || 'images_' + stamp(), 'pdf'), blob = download(await out.save(), name);
+    I.res = { name, info: `${out.getPageCount()} ${T('หน้า', 'pages')} · ${fmtSize(blob.size)}`, blob };
+  }
+
+  /* ══ เหตุการณ์ ══ */
+  const listOf = () => S.tab === 'img' ? S.img.items : S.merge.items;
+  async function addFiles(files) {
+    if (!files.length) return;
+    if (S.tab === 'split') { const f = files.find(isPdf); if (!f) { toast(T('กรุณาเลือกไฟล์ PDF', 'Please choose a PDF file'), 'warning'); return; } return setSplitFile(f); }
+    const ok = files.filter(f => S.tab === 'img' ? isImg(f) : (isPdf(f) || isImg(f)));
+    const skip = files.length - ok.length;
+    if (skip) toast(T(`ข้าม ${skip} ไฟล์ที่ไม่รองรับ`, `Skipped ${skip} unsupported file(s)`), 'warning');
+    const target = listOf(), tab = S.tab, items = ok.map(f => ({ id: nid(), file: f, name: f.name, size: f.size, kind: isPdf(f) ? 'pdf' : 'img', range: '', rot: 0 }));
+    target.push(...items); S[tab].res = null; draw();
+    for (const it of items) { await readItem(it); if (S.tab === tab) draw(); }
+  }
+  function move(arr, from, to) { if (to < 0 || to >= arr.length || from === to) return; const [x] = arr.splice(from, 1); arr.splice(to, 0, x); }
+  async function run() {
+    const st = S[S.tab];
+    try {
+      st.res = null;
+      if (S.tab === 'merge') await runMerge(); else if (S.tab === 'split') await runSplit(); else await runImg();
+    } catch (e) { st.res = { err: (e && e.message) || T('เกิดข้อผิดพลาด', 'Something went wrong') }; }
+    finally { busy(false); draw(); }
+  }
+  function onClick(e) {
+    const t = e.target.closest('[data-a],[data-t],[data-pg]'); if (!t) return;
+    if (t.dataset.t) { S.tab = t.dataset.t; localStorage.setItem('pdt_tab', S.tab); draw(); return; }
+    const a = t.dataset.a, i = +t.dataset.i, P = S.split;
+    if (!a && t.dataset.pg != null) { const k = +t.dataset.pg; P.sel.has(k) ? P.sel.delete(k) : P.sel.add(k); P.res = null; refreshSplitSel(); return; }
+    if (a === 'pick') return pick();
+    if (a === 'rm') { listOf().splice(i, 1); S[S.tab].res = null; return draw(); }
+    if (a === 'mv') { move(listOf(), i, i + (+t.dataset.d)); return draw(); }
+    if (a === 'clear') { listOf().length = 0; S[S.tab].res = null; return draw(); }
+    if (a === 'rev') { listOf().reverse(); return draw(); }
+    if (a === 'sortaz') { listOf().sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true })); return draw(); }
+    if (a === 'go') { if (!t.disabled) run(); return; }
+    if (a === 'again') { const r = S[S.tab].res; if (r && r.blob) download(r.blob, r.name, r.blob.type); return; }
+    if (a === 'irot') { e.stopPropagation(); const it = S.img.items[i]; it.rot = ((it.rot || 0) + 90) % 360; return draw(); }
+    if (a === 'prot') { e.stopPropagation(); P.rot[i] = ((P.rot[i] || 0) + 90) % 360; if (!P.rot[i]) delete P.rot[i]; const im = $(`#pdtPages [data-pg="${i}"] img`); if (im) im.style.transform = rs(P.rot[i]); t.classList.toggle('on', !!P.rot[i]); P.res = null; drawSplitPanel(); return; }
+    if (a === 'sclose') { if (jsDoc) { jsDoc.destroy(); jsDoc = null; } Object.assign(P, { file: null, buf: null, pages: 0, sel: new Set(), rot: {}, thumbs: {}, res: null }); return draw(); }
+    if (a === 'sall' || a === 'sodd' || a === 'seven' || a === 'sinv' || a === 'snone') {
+      const all = [...Array(P.pages).keys()];
+      P.sel = new Set(a === 'sall' ? all : a === 'sodd' ? all.filter(k => k % 2 === 0) : a === 'seven' ? all.filter(k => k % 2 === 1) : a === 'sinv' ? all.filter(k => !P.sel.has(k)) : []);
+      P.res = null; return refreshSplitSel();
+    }
+    if (a === 'iopt') { const k = t.dataset.k, v = t.dataset.v; S.img[k] = k === 'margin' ? +v : v; try { localStorage.setItem('pdt_' + (k === 'quality' ? 'q' : k), v); } catch (x) {} return draw(); }
+  }
+  function refreshSplitSel() {
+    const P = S.split;
+    $$('#pdtPages .pdt-pg').forEach(el => { const k = +el.dataset.pg, on = P.sel.has(k); el.classList.toggle('sel', on); el.classList.toggle('del', on && P.mode === 'remove'); });
+    const bar = $('#pdtMain .pdt-bar span'); if (bar) bar.innerHTML = T(`เลือกแล้ว <b>${P.sel.size}</b> จาก ${P.pages} หน้า`, `<b>${P.sel.size}</b> of ${P.pages} pages selected`);
+    const inp = $('#pdtSide [data-a="srange"]'), focused = inp && document.activeElement === inp, val = inp ? inp.value : '', pos = inp ? inp.selectionStart : 0;
+    drawSplitPanel();
+    if (focused) { const n = $('#pdtSide [data-a="srange"]'); if (n) { n.value = val; n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }
+  }
+  function onInput(e) {
+    const t = e.target, a = t.dataset && t.dataset.a; if (!a) return;
+    if (a === 'name') { S.merge.name = t.value; return; }
+    if (a === 'sname') { S.split.name = t.value; return; }
+    if (a === 'iname') { S.img.name = t.value; return; }
+    if (a === 'rng') { const it = S.merge.items[+t.dataset.i]; it.range = t.value; const ok = parseRange(it.range, it.pages || 0).ok; t.classList.toggle('bad', !ok); if (e.type === 'change') { const y = window.scrollY; draw(); window.scrollTo(0, y); } return; }
+    if (a === 'mode' && e.type === 'change') { S.split.mode = t.value; S.split.res = null; refreshSplitSel(); return; }
+    if (a === 'every') { S.split.every = Math.max(1, +t.value || 1); if (e.type === 'change') refreshSplitSel(); return; }
+    if (a === 'srange') { const P = S.split, r = parseRange(t.value, P.pages); t.style.borderColor = r.ok ? '' : 'var(--p-red)'; if (r.ok && e.type === 'input') { P.sel = new Set(t.value.trim() ? r.idx : []); P.res = null; refreshSplitSel(); } return; }
+  }
+  /* ลากเพื่อเรียงลำดับ (การ์ดไฟล์ / รูป) */
+  let dragI = -1;
+  document.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('#pdtList .pdt-it'); if (!c) return; dragI = +c.dataset.i; c.classList.add('drag'); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'pdt'); } catch (x) {} });
+  document.addEventListener('dragover', e => { if (dragI < 0) return; const c = e.target.closest && e.target.closest('#pdtList .pdt-it'); if (!c) return; e.preventDefault(); $$('#pdtList .tgt').forEach(x => x !== c && x.classList.remove('tgt')); c.classList.add('tgt'); });
+  document.addEventListener('drop', e => { if (dragI < 0) return; const c = e.target.closest && e.target.closest('#pdtList .pdt-it'); e.preventDefault(); e.stopPropagation(); if (c) move(listOf(), dragI, +c.dataset.i); dragI = -1; draw(); }, true);
+  document.addEventListener('dragend', () => { if (dragI < 0) return; dragI = -1; $$('#pdtList .drag,#pdtList .tgt').forEach(x => x.classList.remove('drag', 'tgt')); });
+  document.addEventListener('keydown', e => { const d = e.target.closest && e.target.closest('#page-pdftools .pdt-drop'); if (d && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(); } });
+
+  /* ══ ติดตั้งเมนู + หน้า ══ */
+  function install() {
+    if (document.getElementById('page-pdftools')) return;
+    const home = document.getElementById('page-home'); if (!home) return;
+    const page = document.createElement('div'); page.className = 'page'; page.id = 'page-pdftools'; home.parentNode.appendChild(page);
+    const man = document.getElementById('nav-manual');
+    const btn = `<button class="nav-item" id="nav-pdftools" onclick="showPage('pdftools',this)"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6M12 12v6"/></svg></span><span class="nav-text" data-i18n="nav_pdftools">PDF Tools</span></button>`;
+    if (man) man.insertAdjacentHTML('afterend', btn);
+    try { Object.assign(PAGE_TITLES.th, { pdftools: 'เครื่องมือ PDF' }); Object.assign(PAGE_TITLES.en, { pdftools: 'PDF Tools' }); Object.assign(I18N.th, { nav_pdftools: 'เครื่องมือ PDF (รวม / แยก / รูป)' }); Object.assign(I18N.en, { nav_pdftools: 'PDF Tools (merge / split / images)' }); } catch (e) {}
+    try { const nt = $('#nav-pdftools .nav-text'); if (nt) nt.textContent = en() ? 'PDF Tools (merge / split / images)' : 'เครื่องมือ PDF (รวม / แยก / รูป)'; } catch (e) {}
+    try { if (typeof CMDK_ITEMS !== 'undefined' && !CMDK_ITEMS.some(x => x.key === 'pdftools')) CMDK_ITEMS.push({ key: 'pdftools', label: 'เครื่องมือ PDF (รวม / แยก / รูป)', group: 'คู่มือ', icon: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>' }); } catch (e) {}
+    try { window.CCIPPerms && CCIPPerms.apply && CCIPPerms.apply(); } catch (e) {}
+    const prev = window.showPage;
+    window.showPage = function (name, btn) {
+      const r = prev.call(this, name, name === 'pdftools' ? (btn || document.getElementById('nav-pdftools')) : btn);
+      if (name === 'pdftools') { const pg = $('#page-pdftools'); if (!pg.dataset.ready) { pg.dataset.ready = '1'; shell(); } draw(); needLib().catch(() => {}); }
+      return r;
+    };
+    const al = window.applyLanguage;
+    if (typeof al === 'function') { window.applyLanguage = function () { const r = al.apply(this, arguments); try { draw(); } catch (e) {} return r; }; Object.keys(al).forEach(k => { window.applyLanguage[k] = al[k]; }); }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(install, 0)); else setTimeout(install, 0);
+  window.PDTools = { S, parseRange };
 })();
 </script>
 </body>
