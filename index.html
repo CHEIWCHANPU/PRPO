@@ -31704,6 +31704,12 @@ html body .pmx .pm-wrap{max-height:none;flex:1;min-height:0;border:0;background:
   setInterval(paint, 60000);   // ข้ามเที่ยงคืน → กลับเป็น "อยู่" เอง
 })();
 </script>
+<style id="gs-head-trim">
+/* ลอกผิวชุบ: เอาหัวข้อใหญ่ "ลอกผิวชุบ" และ "สรุปผู้บริหาร" ออก แล้วดันเนื้อหาขึ้น (ชื่อหน้ายังอยู่บนแถบด้านบน) */
+html body #page-gwstrip > .ex-hero{display:none!important}
+html body #gsSummary > .ex-slide-title{display:none!important}
+html body #gsSummary{margin-top:0!important;padding-top:0!important}
+</style>
 <style id="cc-chatdock-css">
 /* ── แชททีมแบบลอย (Messenger) ── */
 .ccd-fab{position:fixed;left:var(--fx,calc(100vw - 84px));top:var(--fy,calc(100vh - 84px));touch-action:none;user-select:none;-webkit-user-select:none;z-index:9990;width:62px;height:62px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;color:#fff;
