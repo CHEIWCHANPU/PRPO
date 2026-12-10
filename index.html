@@ -28627,8 +28627,8 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     pop.classList.toggle('del', k === 'del'); pop.classList.remove('done');
   }
   function start(k){
-    n++; kinds.push(k); clearTimeout(hideT); if (pop && pop.classList.contains('done')) { pop.classList.remove('done'); setP(6); runP(); }
-    if (n === 1) showT = setTimeout(function(){ if (!n || !mk()) return; render(); setP(6); runP(); pop.classList.add('on'); shownAt = Date.now(); }, 150);   // งานเร็วมาก ไม่ต้องกะพริบ
+    n++; kinds.push(k); clearTimeout(hideT); if (pop && pop.classList.contains('done')) { pop.classList.remove('done'); setP(Math.min(prog, 60)); runP(); render(); } else if (pop && pop.classList.contains('on')) runP();
+    if (n === 1 && !(pop && pop.classList.contains('on'))) showT = setTimeout(function(){ if (!n || !mk()) return; render(); setP(6); runP(); pop.classList.add('on'); shownAt = Date.now(); }, 150);   // งานเร็วมาก ไม่ต้องกะพริบ
     else if (pop && pop.classList.contains('on')) render();
   }
   function end(k){
@@ -28636,10 +28636,9 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     if (n > 0) { render(); return; }
     clearTimeout(showT);
     if (!pop || !pop.classList.contains('on')) return;
-    clearInterval(progT);
-    var wait = Math.max(0, 450 - (Date.now() - shownAt));
+    var wait = Math.max(650, 450 - (Date.now() - shownAt));
     hideT = setTimeout(function(){
-      setP(100); pop.classList.add('done'); title.textContent = 'เสร็จแล้ว'; sub.textContent = '';
+      clearInterval(progT); setP(100); pop.classList.add('done'); title.textContent = 'เสร็จแล้ว'; sub.textContent = '';
       hideT = setTimeout(function(){ pop.classList.remove('on'); pop.classList.remove('done'); setP(0); }, 450);
     }, wait);
   }
@@ -32003,7 +32002,16 @@ body.sp-selmode .sp-delbar{transform:translate(-50%,0)}
       catch (e) { fail.push(s.name + ' (' + e.message + ')'); }
     }
     if (fail.length && !ok) { suppliers = backup; renderSuppliers(); }
-    try { await loadSuppliers(true); } catch (e) {}   // ดึงเลขแถวใหม่จาก Sheet ทุกครั้งหลังลบ
+    else if (!fail.length) {
+      // เลขแถวที่อยู่ใต้แถวที่ลบจะเลื่อนขึ้นใน Sheet → ปรับในเครื่องให้ตรงทันที ไม่ต้องโหลดทั้งหน้าใหม่ (ภาพโลโก้ไม่กระพริบโหลดซ้ำ)
+      const gone = order.map(s => Number(s.id)).filter(n => !isNaN(n));
+      suppliers.forEach(s => { const r = Number(s.id); if (isNaN(r)) return; const k = gone.filter(g => g < r).length; if (k) { s.id = r - k; if (s.rowIndex != null) s.rowIndex = r - k; } });
+      suppliers.forEach((s, i) => { s.no = i + 1; });
+      try { localStorage.setItem('prpo_suppliers', JSON.stringify(suppliers)); } catch (e) {}
+      renderSuppliers();
+    }
+    // ตรวจกับ Sheet เบื้องหลังแบบเงียบ: วาดใหม่เฉพาะเมื่อข้อมูลต่างจริง
+    setTimeout(() => { try { loadSuppliers(true, true); } catch (e) {} }, fail.length ? 0 : 1500);
     return { ok, fail };
   }
 
@@ -32026,7 +32034,7 @@ body.sp-selmode .sp-delbar{transform:translate(-50%,0)}
     if (WEB_APP_URL) {
       try {   // ถ้า Apps Script มี action delAllSuppliers → ลบทีเดียว (เร็ว)
         const j = await (await fetch(WEB_APP_URL + '?action=delAllSuppliers&count=' + all.length)).json();
-        if (j && j.success) { done = true; suppliers = []; renderSuppliers(); try { addHistoryLog('del', 'Supplier ทั้งหมด', '', 'ลบ Supplier ทั้งหมด ' + (j.deleted || all.length) + ' รายการ'); } catch (e) {} try { await loadSuppliers(true); } catch (e) {} toast('ลบ Supplier ทั้งหมดแล้ว', 'success'); }
+        if (j && j.success) { done = true; suppliers = []; try { localStorage.setItem('prpo_suppliers', '[]'); } catch (e) {} renderSuppliers(); try { addHistoryLog('del', 'Supplier ทั้งหมด', '', 'ลบ Supplier ทั้งหมด ' + (j.deleted || all.length) + ' รายการ'); } catch (e) {} toast('ลบ Supplier ทั้งหมดแล้ว', 'success'); }
       } catch (e) {}
     }
     if (!done) {   // ยังไม่ได้อัปเดต .gs → ลบทีละรายการจากล่างขึ้นบน
@@ -32628,7 +32636,7 @@ html body:has(.modal-overlay.open, .detail-overlay.open, .pu-ov, .result-modal-o
   function init() {
     hookResult(); hookDetail();
     try { setupHeaders(); } catch (e) { console.warn('pu headers', e); }
-    try { setupCrumb(); } catch (e) {}
+    /* breadcrumb บนแถบบนถูกตัดออก: ดันชื่อหน้า/วันที่ล้นบนบางจอ (หมวดแสดงอยู่ในหัวเพจแล้ว) */
     let n = 0;
     const iv = setInterval(() => { n++; hookResult(); hookDetail(); let ok = false; try { ok = setupTodo(); } catch (e) { console.warn('pu todo', e); ok = true; } if (ok || n > 40) clearInterval(iv); }, 500);
   }
