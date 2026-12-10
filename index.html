@@ -31950,5 +31950,154 @@ html body .ux-top{bottom:98px;right:32px}
   try { if (localStorage.getItem('ccd_open') === '1' && innerWidth > 640) setTimeout(() => setOpen(true), 800); } catch (e) {}
 })();
 </script>
+<style id="sp-del-css">
+.sp-selbtn.on{border-color:#ef4444!important;color:#ef4444!important}
+body.sp-selmode #supplierGrid .sp-card{cursor:pointer;position:relative;transition:box-shadow .15s,transform .15s,outline-color .15s;outline:2px solid transparent;outline-offset:-2px}
+body.sp-selmode #supplierGrid .sp-card:hover{transform:translateY(-2px)}
+body.sp-selmode #supplierGrid .sp-card.sel{outline-color:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.15)}
+body.sp-selmode #supplierGrid .sp-actions,body.sp-selmode #supplierGrid .sp-map{pointer-events:none;opacity:.35}
+.sp-ck{display:none;position:absolute;top:10px;left:10px;z-index:3;width:24px;height:24px;border-radius:8px;border:2px solid color-mix(in srgb,var(--muted,#64748b) 60%,transparent);background:var(--surface,#fff);box-shadow:0 2px 6px rgba(0,0,0,.15)}
+body.sp-selmode .sp-ck{display:block}
+.sp-card.sel .sp-ck{background:#ef4444;border-color:#ef4444}
+.sp-card.sel .sp-ck::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.sp-delbar{position:fixed;left:50%;bottom:24px;z-index:9980;transform:translate(-50%,140%);display:flex;align-items:center;gap:10px;padding:10px 12px 10px 18px;border-radius:16px;background:#0f172a;color:#fff;box-shadow:0 20px 50px -16px rgba(15,23,42,.7);transition:transform .28s cubic-bezier(.2,.9,.3,1.2);font-size:.84rem;white-space:nowrap;max-width:calc(100vw - 24px)}
+body.sp-selmode .sp-delbar{transform:translate(-50%,0)}
+.sp-delbar b{font-size:1rem}
+.sp-delbar button{all:unset;cursor:pointer;padding:8px 12px;border-radius:10px;font-weight:700;font-size:.8rem}
+.sp-delbar .ghost{color:#cbd5e1}.sp-delbar .ghost:hover{background:rgba(255,255,255,.1);color:#fff}
+.sp-delbar .danger{background:#ef4444;color:#fff}.sp-delbar .danger:hover{background:#dc2626}
+.sp-delbar .danger:disabled{opacity:.4;cursor:default}
+@media (max-width:640px){.sp-delbar{bottom:12px;gap:4px;padding:8px 8px 8px 12px;font-size:.76rem}.sp-delbar button{padding:7px 9px}}
+</style>
+<script id="sp-del-js">
+(function () {
+  const sel = new Set();
+  const toast = (m, t) => { try { showToast(m, t || 'info'); } catch (e) {} };
+  const ask = (title, sub, ok) => window.CCIPConfirm ? window.CCIPConfirm(title, sub, ok) : Promise.resolve(confirm(title + '\n' + sub));
+  const byId = id => suppliers.find(s => String(s.id) === String(id));
+  const idOfCard = card => { const b = card.querySelector('button[onclick^="openSupplierModal("]'); const m = b && /openSupplierModal\('([^']*)'\)/.exec(b.getAttribute('onclick')); return m ? m[1] : null; };
+
+  /* ลบ 1 รายการที่ Sheet (ส่งชื่อไปด้วย ให้ Apps Script ตรวจว่าเป็นแถวเดียวกันจริง) */
+  async function delRemote(s) {
+    const url = WEB_APP_URL + '?action=delSupplier&rowIndex=' + encodeURIComponent(s.id) + '&name=' + encodeURIComponent(s.name || '');
+    const j = await (await fetch(url)).json();
+    if (!j.success) throw new Error(j.error || 'ลบไม่สำเร็จ');
+  }
+  async function removeMany(list) {
+    if (!list.length) return { ok: 0, fail: [] };
+    if (!WEB_APP_URL) {
+      const ids = new Set(list.map(s => String(s.id)));
+      suppliers = suppliers.filter(s => !ids.has(String(s.id)));
+      localStorage.setItem('prpo_suppliers', JSON.stringify(suppliers));
+      list.forEach(s => { try { addHistoryLog('del', s.name || '-', s.category || '', 'ลบ Supplier'); } catch (e) {} });
+      renderSuppliers(); return { ok: list.length, fail: [] };
+    }
+    // ลบจากแถวล่างขึ้นบน → เลขแถวของรายการที่เหลือไม่เลื่อนระหว่างลบ
+    const order = list.slice().sort((a, b) => Number(b.id) - Number(a.id));
+    const ids = new Set(order.map(s => String(s.id)));
+    const backup = suppliers.slice();
+    suppliers = suppliers.filter(s => !ids.has(String(s.id))); renderSuppliers();
+    let ok = 0; const fail = [];
+    for (const s of order) {
+      try { await delRemote(s); ok++; try { addHistoryLog('del', s.name || '-', s.category || '', 'ลบ Supplier'); } catch (e) {} }
+      catch (e) { fail.push(s.name + ' (' + e.message + ')'); }
+    }
+    if (fail.length && !ok) { suppliers = backup; renderSuppliers(); }
+    try { await loadSuppliers(true); } catch (e) {}   // ดึงเลขแถวใหม่จาก Sheet ทุกครั้งหลังลบ
+    return { ok, fail };
+  }
+
+  /* ปุ่มถังขยะบนการ์ด (แทนของเดิม: ยืนยันแบบใหม่ + ดึงเลขแถวใหม่หลังลบ กันลบผิดแถว) */
+  window.deleteSupplier = async function (rowIndex) {
+    const s = byId(rowIndex); if (!s) return;
+    const yes = await ask('ลบ Supplier "' + s.name + '" ?', 'ข้อมูลจะถูกลบออกจาก Google Sheet และกู้คืนไม่ได้', 'ลบ Supplier');
+    if (!yes) return;
+    const r = await removeMany([s]);
+    if (r.ok) toast('ลบ ' + s.name + ' แล้ว', 'success'); else toast('ลบไม่สำเร็จ: ' + r.fail.join(', '), 'error');
+  };
+
+  /* ลบ Supplier ทั้งหมด (ยืนยัน 2 ชั้น) */
+  async function wipeAll(btn) {
+    const all = suppliers.slice(); if (!all.length) { toast('ไม่มี Supplier ให้ลบ', 'info'); return; }
+    if (!await ask('ลบ Supplier ทั้งหมด ' + all.length + ' รายการ ?', 'ทุกรายการในชีต supply จะถูกลบ และกู้คืนไม่ได้ — แนะนำให้กด "ดาวน์โหลดฟอร์ม Excel" เก็บไว้ก่อน', 'ต่อไป')) return;
+    if (!await ask('ยืนยันอีกครั้ง: ลบทั้งหมด ' + all.length + ' รายการ', 'กด "ลบทั้งหมด" เพื่อเริ่มลบทันที', 'ลบทั้งหมด')) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'กำลังลบ…'; }
+    let done = false;
+    if (WEB_APP_URL) {
+      try {   // ถ้า Apps Script มี action delAllSuppliers → ลบทีเดียว (เร็ว)
+        const j = await (await fetch(WEB_APP_URL + '?action=delAllSuppliers&count=' + all.length)).json();
+        if (j && j.success) { done = true; suppliers = []; renderSuppliers(); try { addHistoryLog('del', 'Supplier ทั้งหมด', '', 'ลบ Supplier ทั้งหมด ' + (j.deleted || all.length) + ' รายการ'); } catch (e) {} try { await loadSuppliers(true); } catch (e) {} toast('ลบ Supplier ทั้งหมดแล้ว', 'success'); }
+      } catch (e) {}
+    }
+    if (!done) {   // ยังไม่ได้อัปเดต .gs → ลบทีละรายการจากล่างขึ้นบน
+      const r = await removeMany(all);
+      if (!r.fail.length) toast('ลบ Supplier ทั้งหมด ' + r.ok + ' รายการแล้ว', 'success');
+      else toast('ลบได้ ' + r.ok + ' รายการ · ไม่สำเร็จ ' + r.fail.length, 'error');
+    }
+    setMode(false);
+  }
+
+  /* โหมดเลือกหลายรายการ */
+  function setMode(on) {
+    document.body.classList.toggle('sp-selmode', on); sel.clear();
+    const wb = document.querySelector('#spDelBar [data-a=wipe]'); if (wb) wb.disabled = false;
+    const db = document.querySelector('#spDelBar .danger'); if (db) db.textContent = 'ลบ';
+    const b = document.getElementById('spSelBtn'); if (b) { b.classList.toggle('on', on); b.lastChild.textContent = on ? ' ยกเลิกการลบ' : ' ลบรายการ'; }
+    paint();
+  }
+  function paint() {
+    document.querySelectorAll('#supplierGrid .sp-card').forEach(c => {
+      if (!c.querySelector('.sp-ck')) c.insertAdjacentHTML('afterbegin', '<span class="sp-ck" aria-hidden="true"></span>');
+      const id = idOfCard(c); c.dataset.sid = id || ''; c.classList.toggle('sel', !!id && sel.has(id));
+    });
+    const n = sel.size, bar = document.getElementById('spDelBar');
+    if (bar) { const w = bar.querySelector('[data-a=wipe]'); if (w && !w.disabled) w.textContent = 'ลบทั้งหมด (' + suppliers.length + ')'; }
+    if (bar) { bar.querySelector('b').textContent = n; bar.querySelector('.danger').disabled = !n; bar.querySelector('.danger').textContent = n ? 'ลบ ' + n + ' รายการ' : 'ลบ'; }
+  }
+  function mount() {
+    const grid = document.getElementById('supplierGrid'); if (!grid) return false;
+    if (!document.getElementById('spDelBar')) {
+      document.body.insertAdjacentHTML('beforeend', '<div class="sp-delbar" id="spDelBar"><span>เลือกแล้ว <b>0</b> รายการ</span><button type="button" class="ghost" data-a="all">เลือกทั้งหมด</button><button type="button" class="ghost" data-a="cancel">ยกเลิก</button><button type="button" class="ghost" data-a="wipe" style="color:#fca5a5">ลบทั้งหมด</button><button type="button" class="danger" data-a="del" disabled>ลบ</button></div>');
+      document.getElementById('spDelBar').onclick = async e => {
+        const a = (e.target.closest('button') || {}).dataset; if (!a || !a.a) return;
+        if (a.a === 'cancel') return setMode(false);
+        if (a.a === 'wipe') return wipeAll(e.target.closest('button'));
+        if (a.a === 'all') {
+          const cards = [...document.querySelectorAll('#supplierGrid .sp-card')].map(idOfCard).filter(Boolean);
+          const allOn = cards.every(id => sel.has(id)); cards.forEach(id => allOn ? sel.delete(id) : sel.add(id)); return paint();
+        }
+        const list = [...sel].map(byId).filter(Boolean); if (!list.length) return;
+        const names = list.slice(0, 5).map(s => s.name).join(', ') + (list.length > 5 ? ' และอีก ' + (list.length - 5) + ' รายการ' : '');
+        if (!await ask('ลบ Supplier ' + list.length + ' รายการ ?', names + ' — จะถูกลบออกจาก Google Sheet และกู้คืนไม่ได้', 'ลบ ' + list.length + ' รายการ')) return;
+        const btn = e.target.closest('button'); btn.disabled = true; btn.textContent = 'กำลังลบ…';
+        const r = await removeMany(list);
+        setMode(false);
+        if (!r.fail.length) toast('ลบ Supplier ' + r.ok + ' รายการแล้ว', 'success');
+        else toast('ลบได้ ' + r.ok + ' รายการ · ไม่สำเร็จ ' + r.fail.length + ': ' + r.fail.join(', '), 'error');
+      };
+      grid.addEventListener('click', e => {
+        if (!document.body.classList.contains('sp-selmode')) return;
+        const c = e.target.closest('.sp-card'); if (!c) return;
+        e.preventDefault(); e.stopPropagation();
+        const id = idOfCard(c); if (!id) return;
+        sel.has(id) ? sel.delete(id) : sel.add(id); paint();
+      }, true);
+      new MutationObserver(() => { if (document.body.classList.contains('sp-selmode')) paint(); }).observe(grid, { childList: true });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('sp-selmode') && !document.getElementById('gxOverlay')) setMode(false); });
+      document.addEventListener('click', e => { const b = e.target.closest('.nav-item'); if (b && document.body.classList.contains('sp-selmode')) setMode(false); }, true);
+    }
+    const bar = document.querySelector('#page-supplier .spx-bar'), up = document.getElementById('spxUpBtn');
+    if (bar && up && !document.getElementById('spSelBtn')) {
+      const b = document.createElement('button'); b.className = 'btn btn-ghost sp-selbtn'; b.id = 'spSelBtn'; b.type = 'button'; b.title = 'เลือก Supplier หลายรายการแล้วลบทีเดียว';
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg><span> ลบรายการ</span>';
+      b.onclick = () => setMode(!document.body.classList.contains('sp-selmode'));
+      bar.insertBefore(b, up.nextSibling);
+      return true;
+    }
+    return !!document.getElementById('spSelBtn');
+  }
+  const iv = setInterval(() => { try { if (mount()) clearInterval(iv); } catch (e) {} }, 800);
+})();
+</script>
 </body>
 </html>
