@@ -30017,6 +30017,276 @@ function drawMgrDesk(t, rep) {
 </script>
 
 
+<style id="ui-aurora-2027">
+/* ══════════════════════════════════════════════════════════════
+   AURORA PRO 2027 — ธีมใหม่ทั้งระบบ
+   พื้นหลังแสงออโรราอ่อนๆ, การ์ดโค้งมนเงานุ่ม, เมนูกระจกเข้ม,
+   ปุ่มไล่สี, ตารางสะอาดตา — ใช้สีหลัก (accent) ที่ผู้ใช้เลือกไว้เหมือนเดิม
+   ใช้ตัวเลือก html body:not(#_) เพื่อให้ชนะสไตล์เก่าโดยไม่ต้องแก้ของเดิม
+   ══════════════════════════════════════════════════════════════ */
+body.light-theme {
+  --bg: #F3F5FA;
+  --surface: #FFFFFF;
+  --surface2: #F5F7FB;
+  --border: #E3E8F0;
+  --border2: #EDF1F6;
+  --text: #0F172A;
+  --muted: #5B6B82;
+  --chart-text: #5B6B82;
+  --grid-line: transparent;
+  --ux-violet: #7C3AED;
+  --ux-glass: rgba(255, 255, 255, .78);
+  --ux-card-border: rgba(15, 23, 42, .07);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 12px -2px rgba(15, 23, 42, .05), 0 18px 40px -24px rgba(15, 23, 42, .18);
+  --shadow-lift: 0 2px 6px rgba(15, 23, 42, .05), 0 24px 48px -22px color-mix(in srgb, var(--accent) 38%, transparent);
+  --r-card: 16px;
+  --r-ctl: 10px;
+}
+body.dark-theme {
+  --bg: #060A14;
+  --surface: #0C1322;
+  --surface2: #111A2C;
+  --border: rgba(148, 163, 184, .13);
+  --border2: rgba(148, 163, 184, .08);
+  --text: #E6ECF5;
+  --muted: #8C9AB3;
+  --grid-line: transparent;
+  --ux-violet: #A78BFA;
+  --ux-glass: rgba(12, 19, 34, .72);
+  --ux-card-border: rgba(148, 163, 184, .12);
+  --shadow-card: 0 0 0 1px rgba(255, 255, 255, .02) inset, 0 20px 44px -26px rgba(0, 0, 0, .85);
+  --shadow-lift: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent) inset, 0 26px 50px -24px rgba(0, 0, 0, .9);
+  --r-card: 16px;
+  --r-ctl: 10px;
+}
+
+/* ── พื้นหลังออโรรา (แทนเส้นกริด) ── */
+html body:not(#_) .main-wrap {
+  background-color: var(--bg) !important;
+  background-image:
+    radial-gradient(900px 520px at 8% -8%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 62%),
+    radial-gradient(760px 480px at 96% 4%, color-mix(in srgb, var(--ux-violet) 10%, transparent), transparent 60%),
+    radial-gradient(900px 700px at 60% 110%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 60%) !important;
+  background-size: auto !important;
+}
+html body:not(#_) main { padding: 1.6rem 1.8rem 2.4rem !important; }
+@media (max-width: 900px) { html body:not(#_) main { padding: 1rem .85rem 2rem !important; } }
+
+/* ── เมนูข้าง: กระจกเข้ม + แสงสีหลัก ── */
+html body:not(#_) .sidebar {
+  background:
+    radial-gradient(420px 260px at 0% 0%, color-mix(in srgb, var(--accent) 42%, transparent), transparent 70%),
+    radial-gradient(360px 300px at 100% 100%, color-mix(in srgb, var(--ux-violet) 28%, transparent), transparent 70%),
+    linear-gradient(180deg, #0B1324 0%, #080E1C 100%) !important;
+  border-right: 1px solid rgba(148, 163, 184, .10) !important;
+}
+html body:not(#_) .sidebar-logo { border-bottom: 1px solid rgba(148, 163, 184, .10) !important; }
+html body:not(#_) .sidebar .logo-icon { border-radius: 12px !important; box-shadow: 0 6px 18px -6px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .14) !important; }
+html body:not(#_) .sidebar .logo-title { font-weight: 700 !important; letter-spacing: .01em !important; }
+html body:not(#_) .sidebar .nav-group,
+html body:not(#_) .sidebar .nav-group-plain {
+  background: rgba(255, 255, 255, .025) !important;
+  border: 1px solid rgba(148, 163, 184, .08) !important;
+  border-radius: 14px !important;
+}
+html body:not(#_) .sidebar .nav-group:hover { background: rgba(255, 255, 255, .04) !important; border-color: rgba(148, 163, 184, .16) !important; }
+html body:not(#_) .sidebar .nav-label { border-bottom-color: rgba(148, 163, 184, .08) !important; }
+html body:not(#_) .sidebar .nav-label:hover { color: #fff !important; background: transparent !important; }
+html body:not(#_) .sidebar .nav-item {
+  border-radius: 10px !important; color: #B4C0D4 !important;
+  transition: background-color .18s ease, color .18s ease, transform .18s cubic-bezier(.2,.8,.2,1) !important;
+}
+html body:not(#_) .sidebar .nav-item:hover { background: rgba(255, 255, 255, .06) !important; color: #fff !important; transform: translateX(2px); }
+html body:not(#_) .sidebar .nav-item.active {
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 45%, var(--ux-violet))) !important;
+  color: #fff !important; border: 0 !important;
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--accent) 80%, transparent), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+}
+html body:not(#_) .sidebar .nav-item.active::before { display: none !important; }
+html body:not(#_) .sidebar .nav-item.active .nav-icon,
+html body:not(#_) .sidebar .nav-item.active .nav-icon svg { color: #fff !important; stroke: #fff !important; }
+html body:not(#_) .sidebar .nav-badge, html body:not(#_) .sidebar .nav-label-badge {
+  border-radius: 999px !important; background: linear-gradient(135deg, #F43F5E, #E11D48) !important; color: #fff !important;
+  box-shadow: 0 4px 10px -4px rgba(244, 63, 94, .8) !important; border: 0 !important;
+}
+html body:not(#_) .sidebar .logout-btn, html body:not(#_) .sidebar .collapse-btn { border-radius: 12px !important; }
+
+/* ── แถบบน: กระจกใส ── */
+html body:not(#_) .topbar {
+  background: var(--ux-glass) !important;
+  -webkit-backdrop-filter: saturate(1.6) blur(16px); backdrop-filter: saturate(1.6) blur(16px);
+  border-bottom: 1px solid var(--ux-card-border) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .5) inset, 0 8px 24px -20px rgba(15, 23, 42, .35) !important;
+}
+html body:not(#_) .topbar-title {
+  font-family: var(--font-display) !important; font-weight: 700 !important; letter-spacing: -.01em !important;
+  color: var(--text) !important; -webkit-text-fill-color: currentColor !important; background: none !important;
+}
+html body:not(#_) .topbar .icon-action, html body:not(#_) .topbar .sync-pill { border-radius: 12px !important; }
+
+/* ── การ์ดทุกชนิด: โค้ง 16px เงานุ่ม ขอบบาง ── */
+html body:not(#_) :is(.chart-card, .stat-card, .kpi-card, .exec-panel, .exec-kpi-card, .briefing-panel, .table-wrap,
+  .csx-card, .csx-chart-card, .csx-panel, .wp-kpi-card, .cer-stat-card, .supplier-card, .mt-card, .mt-detail-card,
+  .instruction-card, .gx-card, .gx-table-card, .gd-card, .ex-card, .mkm-card, .sp-card, .kanban-card, .setup-card, .summary-card) {
+  border-radius: var(--r-card) !important;
+  border: 1px solid var(--ux-card-border) !important;
+  box-shadow: var(--shadow-card) !important;
+  background-color: var(--surface) !important;
+}
+html body:not(#_) :is(.stat-card, .chart-card, .exec-panel)::after { display: none !important; }   /* เอาเครื่องหมายมุมแบบแปลนออก ให้ดูสะอาด */
+@media (hover: hover) {
+  html body:not(#_) :is(.stat-card, .kpi-card, .wp-kpi-card, .cer-stat-card, .exec-kpi-card, .supplier-card, .kanban-card):hover {
+    transform: translateY(-3px); box-shadow: var(--shadow-lift) !important;
+    border-color: color-mix(in srgb, var(--accent) 28%, var(--ux-card-border)) !important;
+  }
+}
+html body:not(#_) :is(.chart-title, .exec-panel-title) { font-family: var(--font-display) !important; font-weight: 700 !important; letter-spacing: -.005em; }
+
+/* ตัวเลข KPI: ใหญ่ ชัด ไล่สีจาง */
+html body:not(#_) :is(.stat-value, .kpi-value, .briefing-stat-value, .wp-kpi-value, .cer-stat-value) {
+  font-family: var(--font-display) !important; font-weight: 700 !important; letter-spacing: -.02em !important;
+  font-variant-numeric: tabular-nums;
+}
+html body:not(#_) :is(.stat-icon-wrap, .briefing-stat-icon) { border-radius: 12px !important; }
+
+
+/* ── การ์ดตัวเลข: โทนสีตามสถานะ + ไอคอนไล่สี ── */
+html body:not(#_) .stat-card { --tone: var(--accent); overflow: hidden; }
+html body:not(#_) .stat-card.done { --tone: #10B981; }
+html body:not(#_) .stat-card.progress { --tone: #F59E0B; }
+html body:not(#_) .stat-card.incomplete { --tone: #EF4444; }
+html body:not(#_) :is(.wp-kpi-card) { --tone: var(--accent); overflow: hidden; }
+html body:not(#_) .wp-kpi-done { --tone: #10B981; } html body:not(#_) .wp-kpi-inprog { --tone: #F59E0B; }
+html body:not(#_) .wp-kpi-outside { --tone: #0EA5E9; } html body:not(#_) .wp-kpi-meeting { --tone: #8B5CF6; } html body:not(#_) .wp-kpi-high { --tone: #EF4444; }
+html body:not(#_) :is(.stat-card, .wp-kpi-card) {
+  background-image:
+    radial-gradient(240px 160px at 100% 0%, color-mix(in srgb, var(--tone) 13%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--surface), var(--surface)) !important;
+}
+html body:not(#_) :is(.stat-card, .wp-kpi-card)::before {
+  content: '' !important; display: block !important; position: absolute !important; left: 0 !important; right: 0 !important; top: 0 !important;
+  height: 3px !important; width: auto !important; border-radius: 0 !important;
+  background: linear-gradient(90deg, var(--tone), color-mix(in srgb, var(--tone) 30%, transparent)) !important; opacity: 1 !important;
+}
+html body:not(#_) .stat-card .stat-icon-wrap {
+  width: 46px !important; height: 46px !important; border-radius: 14px !important; border: 0 !important;
+  background: linear-gradient(135deg, var(--tone), color-mix(in srgb, var(--tone) 60%, #1E1B4B)) !important;
+  box-shadow: 0 12px 22px -10px color-mix(in srgb, var(--tone) 85%, transparent), inset 0 1px 0 rgba(255,255,255,.3) !important;
+}
+html body:not(#_) .stat-card .stat-icon-wrap svg { color: #fff !important; stroke: #fff !important; }
+html body:not(#_) .stat-card .stat-value { font-size: 2.35rem !important; color: var(--text) !important; }
+html body:not(#_) .stat-card > svg:last-child { opacity: .9; }
+
+/* ── การ์ดสรุปเล็ก (kpi-card / briefing-stat) ── */
+html body:not(#_) .kpi-card { overflow: hidden; }
+html body:not(#_) .kpi-card .kpi-dot { box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 14%, transparent); }
+html body:not(#_) .briefing-stat { border-radius: 14px !important; border: 1px solid var(--ux-card-border) !important; background: var(--surface) !important; box-shadow: var(--shadow-card) !important; }
+html body:not(#_) .briefing-stat-value { font-size: 2rem !important; }
+
+/* ── แถบความคืบหน้า ── */
+html body:not(#_) :is(.progress-bar, .progress-track, .todo-progress-wrap) { border-radius: 999px !important; }
+html body:not(#_) :is(.progress-fill, .todo-progress-fill) {
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 45%, var(--ux-violet))) !important;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* ── แบนเนอร์ Dashboard: ออโรราเต็มสี ── */
+html body:not(#_) .dash-hero {
+  border-radius: 20px !important; border: 0 !important; overflow: hidden;
+  background:
+    radial-gradient(600px 300px at 0% 0%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 70%),
+    radial-gradient(520px 320px at 100% 100%, color-mix(in srgb, var(--ux-violet) 50%, transparent), transparent 70%),
+    linear-gradient(135deg, #0B1530 0%, #111C3D 55%, #0B1224 100%) !important;
+  box-shadow: 0 30px 60px -30px color-mix(in srgb, var(--accent) 60%, transparent) !important;
+}
+html body:not(#_) .dash-hero-stat {
+  border-radius: 14px !important; background: rgba(255, 255, 255, .07) !important;
+  border: 1px solid rgba(255, 255, 255, .12) !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+
+/* ── ตาราง ── */
+html body:not(#_) main table thead th {
+  background: color-mix(in srgb, var(--surface2) 85%, transparent) !important;
+  border-bottom: 1px solid var(--border) !important;
+  letter-spacing: .05em !important; font-weight: 700 !important;
+}
+html body:not(#_) main table tbody td { border-bottom: 1px solid var(--border2) !important; }
+html body:not(#_) main table tbody tr:last-child td { border-bottom: 0 !important; }
+html body:not(#_) main table tbody tr:hover > td { background-color: color-mix(in srgb, var(--accent) 5%, var(--surface)) !important; }
+html body:not(#_) main table .part-no { font-weight: 600; }
+
+/* ── ปุ่ม ── */
+html body:not(#_) .btn { border-radius: var(--r-ctl) !important; font-weight: 600 !important; }
+html body:not(#_) .btn-primary, html body:not(#_) button.btn-primary {
+  background: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 55%, var(--ux-violet)) 100%) !important;
+  border: 0 !important; color: #fff !important;
+  box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--accent) 75%, transparent), inset 0 1px 0 rgba(255, 255, 255, .25) !important;
+}
+html body:not(#_) .btn-primary:hover { filter: brightness(1.07) saturate(1.05); transform: translateY(-1px); }
+html body:not(#_) .btn-ghost, html body:not(#_) .btn-secondary {
+  background: var(--surface) !important; border: 1px solid var(--border) !important; color: var(--text) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .05) !important;
+}
+html body:not(#_) .btn-ghost:hover, html body:not(#_) .btn-secondary:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border)) !important; color: var(--accent) !important;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface)) !important;
+}
+html body:not(#_) .btn-danger { background: linear-gradient(135deg, #EF4444, #DC2626) !important; border: 0 !important; color: #fff !important; }
+
+/* ── ช่องกรอก / ค้นหา / dropdown ── */
+html body:not(#_) main :is(input[type="text"], input[type="search"], input[type="number"], input[type="date"], input:not([type]), select, textarea),
+html body:not(#_) .modal :is(input[type="text"], input[type="search"], input[type="number"], input[type="date"], input:not([type]), select, textarea) {
+  border-radius: var(--r-ctl) !important;
+  border-color: var(--border) !important;
+}
+html body:not(#_) main :is(input, select, textarea):focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent) !important;
+}
+
+/* ── ป้ายสถานะ / ชิป ── */
+html body:not(#_) :is(.badge, .days-left, .location-chip) { border-radius: 999px !important; font-weight: 700 !important; }
+
+/* ── หน้าต่าง Modal / แผงรายละเอียด ── */
+html body:not(#_) :is(.modal, .detail-panel, .result-modal) {
+  border-radius: 20px !important; border: 1px solid var(--ux-card-border) !important;
+  box-shadow: 0 40px 80px -30px rgba(2, 6, 23, .55) !important;
+}
+html body:not(#_) :is(.modal-overlay, .detail-overlay, .result-modal-overlay.open) { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+/* ── Toast ── */
+html body:not(#_) .toast { border-radius: 14px !important; background: var(--ux-glass) !important; border: 1px solid var(--ux-card-border) !important; }
+
+/* ── หน้าเข้าสู่ระบบ ── */
+html body:not(#_) #welcomeScreen .wl-card {
+  border-radius: 20px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02)) !important;
+  border: 1px solid rgba(148, 163, 184, .16) !important;
+  box-shadow: 0 30px 70px -30px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .06) !important;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+html body:not(#_) #welcomeScreen .wl-input, html body:not(#_) #welcomeScreen input[type="text"], html body:not(#_) #welcomeScreen input[type="password"] { border-radius: 12px !important; }
+html body:not(#_) #welcomeScreen .wl-btn {
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, #3B82F6 0%, #6366F1 55%, #8B5CF6 100%) !important;
+  box-shadow: 0 16px 34px -14px rgba(99, 102, 241, .85), inset 0 1px 0 rgba(255, 255, 255, .25) !important;
+}
+html body:not(#_) #welcomeScreen .wl-right {
+  background:
+    radial-gradient(70% 50% at 100% 0%, rgba(99, 102, 241, .28), transparent 60%),
+    radial-gradient(60% 50% at 0% 100%, rgba(59, 130, 246, .22), transparent 60%),
+    #070D1C !important;
+}
+
+/* ── หัวข้อหน้าแบบ eyebrow ใน briefing ── */
+html body:not(#_) .briefing-date { letter-spacing: .14em !important; color: var(--accent) !important; font-weight: 700 !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html body:not(#_) * { transition: none !important; }
+}
+</style>
+
 <!-- ══════════════════════════════════════════════════════════════
      UI REFRESH 2027 — เลเยอร์สุดท้าย (วางทับของเดิม ไม่แก้โค้ดเดิม)
      • เมนูมือถือ/แท็บเล็ตแบบลิ้นชัก (เดิมเป็นแถบ 62px ที่ตัวหนังสือถูกตัด)
