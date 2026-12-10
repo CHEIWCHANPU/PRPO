@@ -29251,12 +29251,9 @@ function planPathOpen(from, to) {
     { id: 'npc-mgr', kind: 'mgr', name: 'ชนิดา', x: MGRD.seat.x, y: MGRD.seat.y, face: 'up', path: [], sitting: true, moving: false, mode: 'type', nextAct: 0,
       say: '', sayUntil: 0, sip: false, nod: false,
       female: true, bow: '#e05a9a',
-      look: { skin: '#f2c9a0', hair: '#2b1d14', shirt: UNIFORM.shirt, pants: '#3a2d4f', style: 1, badge: '#9b59d0' } },
-    { id: 'npc-nisa', kind: 'staff', name: 'นิศารัตน์', x: 300, y: 112, face: 'down', path: [], speed: 32, moving: false, arrived: true, waitUntil: 0, stop: null,
-      say: '', sayUntil: 0, chatUntil: 0, waveUntil: 0, female: true, bow: '#3fb6d8', lines: NISA_LINES,
-      look: { skin: '#e3ad7f', hair: '#2b1d14', shirt: UNIFORM.shirt, pants: UNIFORM.pants, style: 1, badge: '#2a5bd0' } }
+      look: { skin: '#f2c9a0', hair: '#2b1d14', shirt: UNIFORM.shirt, pants: '#3a2d4f', style: 1, badge: '#9b59d0' } }
   ];
-  const LEADER = NPCS[0], MGR = NPCS[1], NISA = NPCS[2];
+  const LEADER = NPCS[0], MGR = NPCS[1];
   function npcSay(n, text, t) { n.say = text; n.sayUntil = (t || performance.now()) + 4200; }
 
   /* เดินของ NPC (ใช้ทางเดินเดียวกับคน และเลี่ยงโต๊ะประชุมฝั่งกาแฟ) */
@@ -29323,10 +29320,11 @@ function planPathOpen(from, to) {
   function stepNPC(dt) {
     const t = performance.now();
     curRep = reporters();
-    stepLeader(LEADER, dt, t); stepLeader(NISA, dt, t); stepMgr(MGR, dt, t);
+    stepLeader(LEADER, dt, t);
+    { const away = !!(window.__pxoMgrAway && window.__pxoMgrAway()), i = NPCS.indexOf(MGR); if (away && i >= 0) NPCS.splice(i, 1); else if (!away && i < 0) NPCS.splice(1, 0, MGR); if (!away) stepMgr(MGR, dt, t); }
   }
   function npcHit(x, y) {
-    if (x >= MGRD.x - 2 && x <= MGRD.x + MGRD.w + 2 && y >= MGRD.y - 10 && y <= MGRD.y + 28) return MGR;
+    if (x >= MGRD.x - 2 && x <= MGRD.x + MGRD.w + 2 && y >= MGRD.y - 10 && y <= MGRD.y + 28) return NPCS.includes(MGR) ? MGR : null;
     for (const n of NPCS) if (Math.abs(x - n.x) <= 8 && y >= n.y - 17 && y <= n.y + 3) return n;
     return null;
   }
@@ -29345,12 +29343,17 @@ function planPathOpen(from, to) {
   let reportTimer = 0;
   function setMyStatus(k, btn) {
     if (!STATUSES[k]) return;
+    if (k === 'report' && !NPCS.includes(MGR)) { toast('คุณชนิดาไม่อยู่ออฟฟิศวันนี้ — ส่งรายงานทางแชทแทนได้นะ 💬', 'info'); return; }
+    if (me.status === 'out' && k !== 'out' && /^📍/.test(me.msg || '')) { me.msg = ''; lsSet(LS.msg, ''); try { msgInput.value = ''; } catch (e) {} }
     me.status = k; me.px = me.py = null; lsSet(LS.status, k);
     clearTimeout(reportTimer);
     if (k === 'report') {
       toast('📝 เดินไปรายงานคุณชนิดา…', 'info');
       reportTimer = setTimeout(() => { if (me.status === 'report') { setMyStatus('available'); toast('รายงานเสร็จแล้ว ✅ คุณชนิดา: รับทราบค่ะ', 'success'); } }, 30000);
-    } else if (k === 'out') toast('🚗 ออกนอกสถานที่ — ขับรถไปแล้ว!', 'info');
+    } else if (k === 'out') {
+      if (btn && window.__pxoAskOut) window.__pxoAskOut(m => { if (m) { me.msg = m; lsSet(LS.msg, m); try { msgInput.value = m; } catch (e) {} commit(); } if (me.status === 'out') toast(m ? '🚗 ออกเดินทาง → ' + m.replace(/^📍\s*/, '') : '🚗 ออกนอกสถานที่ — ขับรถไปแล้ว!', 'info'); });
+      else toast('🚗 ออกนอกสถานที่ — ขับรถไปแล้ว!', 'info');
+    }
     if (btn) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
     const av = document.getElementById('pxoMeAvatar');
     if (av) { av.classList.remove('hop'); void av.offsetWidth; av.classList.add('hop'); }
@@ -29550,7 +29553,7 @@ function drawMgrDesk(t, rep) {
     draw.push({ y: 203, f: () => drawHouse(t, nWfh) });
   }
   function placeWorldLabels() {
-    placeLabel('room-mgr', 105, 146, '<div class="pxo-name">🔒 ห้องผู้จัดการ</div>', 'room');
+    placeLabel('room-mgr', 105, 146, '<div class="pxo-name">🔒 ห้องผู้จัดการ' + (window.__pxoMgrText ? esc(window.__pxoMgrText()) : '') + '</div>', 'room');
     const t = performance.now();
     NPCS.forEach(n => {
       const say = n.say && t < n.sayUntil ? '<div class="pxo-bub say">' + esc(n.say) + '</div>' : '';
@@ -29563,7 +29566,7 @@ function drawMgrDesk(t, rep) {
       const nameHtml = '<div class="pxo-name">' + (avatarHTML(p, 14) || '') + (p.status === 'out' ? '🚗 ' : '🏠 ') + esc(shortName(p.name)) + '</div>';
       if (p.status === 'out') {
         const c = carState(p, t);
-        if (c) placeLabel('car-' + p.id, c.x, 199, (c.honk ? '<div class="pxo-bub say">ปี๊น ปี๊น! 🎶</div>' : '') + nameHtml, p.id === me.id ? 'me' : '');
+        if (c) placeLabel('car-' + p.id, c.x, 199, (c.honk ? '<div class="pxo-bub say">ปี๊น ปี๊น! 🎶</div>' : p.msg ? '<div class="pxo-bub">' + esc(p.msg) + '</div>' : '') + nameHtml, p.id === me.id ? 'me' : '');
       } else if (p.status === 'wfh' && wi < 3) {
         placeLabel('home-' + p.id, 340, 176 - wi * 14, (p.msg ? '<div class="pxo-bub">' + esc(p.msg) + '</div>' : '') + nameHtml, p.id === me.id ? 'me' : ''); wi++;
       }
@@ -29666,7 +29669,7 @@ function drawMgrDesk(t, rep) {
     requestAnimationFrame(loop);
   }
 
-  window.__pxo = { W, H, actors, people, NPCS, DESKS, SLOTS, MEET_TABLE, MGRD, STATUSES, UNIFORM, labels, bg, lookOf, badgeColor, isOnline, deskOwners, animOpts, carState, carColorOf, curRep: () => curRep };
+  window.__pxo = { W, H, actors, people, NPCS, DESKS, SLOTS, MEET_TABLE, MGRD, STATUSES, UNIFORM, labels, bg, lookOf, badgeColor, isOnline, deskOwners, animOpts, carState, carColorOf, curRep: () => curRep, sync, me };
   /* ── อินพุต ── */
   const stage = document.getElementById('pxoStage');
   stage.addEventListener('click', e => {
@@ -29776,7 +29779,7 @@ function drawMgrDesk(t, rep) {
         others.forEach(m => this.lastSaid.set(m.uid, { text: m.text, at: Date.now() }));
         if (others.length) {
           this.activeAt = Date.now();
-          if (!homeVisible()) { this.unread += others.length; const m = others[others.length - 1]; toast('💬 ' + shortName(m.name) + ': ' + m.text, 'info'); }
+          if (!(window.__pxoChatOpen && document.visibilityState === 'visible')) { this.unread += others.length; const m = others[others.length - 1]; if (!(window.__pxoChatPeek && window.__pxoChatPeek(m))) toast('💬 ' + shortName(m.name) + ': ' + m.text, 'info'); }
         }
       }
       this.loaded = true; this.badge();
@@ -29859,7 +29862,7 @@ function drawMgrDesk(t, rep) {
     Chat.form.parentNode.addEventListener('keydown', e => { if (e.key === 'Escape') open(false); }, true);
   })();
   // เปิดหน้าออฟฟิศ → ล้างตัวนับข้อความใหม่
-  setInterval(() => { if (homeVisible() && Chat.unread) { Chat.unread = 0; Chat.badge(); } }, 700);
+  setInterval(() => { if (window.__pxoChatOpen && document.visibilityState === 'visible' && Chat.unread) { Chat.unread = 0; Chat.badge(); } }, 700);
 
   /* ── ซิงค์ ── */
   function snapshot() { return { id: me.id, name: me.name, position: me.position, photo: me.photo, status: me.status, msg: me.msg, look: me.look, desk: me.desk, px: me.px, py: me.py }; }
@@ -29911,6 +29914,8 @@ function drawMgrDesk(t, rep) {
         if (mode !== 'live') setConn('live', 'LIVE · อัปเดตทุก 4 วิ');
         if (Array.isArray(j.roster) && j.roster.length) { setRoster(j.roster); lastRoster = Date.now(); }
         applyServerList(j.users, true); lastSyncOk = Date.now();
+        if (j.office && window.__pxoOffice) window.__pxoOffice(j.office);
+        if (j.officeError) toast(j.officeError, 'error');
         if (Array.isArray(j.chat)) { if (sending.length) Chat.sent(sending); Chat.receive(j.chat); }   // แชทฝั่งเซิร์ฟเวอร์พลาด → เก็บไว้ส่งรอบหน้า
       } else if (j && /unknown action|ไม่รู้จัก|invalid action/i.test(j.error || '')) setConn('local', 'โหมดในเครื่อง');
       else throw new Error((j && j.error) || 'sync failed');
@@ -29921,7 +29926,7 @@ function drawMgrDesk(t, rep) {
   }
   function schedule() {
     clearTimeout(timer);
-    const active = homeVisible();
+    const active = homeVisible() || !!(window.__pxoChatOpen && document.visibilityState === 'visible');
     const hot = active && Date.now() - Chat.activeAt < 60000;   // เพิ่งคุยกัน → ถี่ขึ้นเป็น 2 วิ
     timer = setTimeout(() => { sync().finally(schedule); }, active ? (hot ? POLL_HOT : POLL_ACTIVE) : POLL_IDLE);
   }
@@ -29946,7 +29951,7 @@ function drawMgrDesk(t, rep) {
   }
   function chatSchedule() {
     clearTimeout(chatTimer);
-    const hot = homeVisible() && Date.now() - Chat.activeAt < 45000;   // กำลังคุยกันอยู่ → เช็กข้อความใหม่ทุก 1.5 วิ
+    const hot = (homeVisible() || (window.__pxoChatOpen && document.visibilityState === 'visible')) && Date.now() - Chat.activeAt < 45000;   // กำลังคุยกันอยู่ → เช็กข้อความใหม่ทุก 1.5 วิ
     chatTimer = setTimeout(() => { (hot ? chatSync() : Promise.resolve()).finally(chatSchedule); }, hot ? 1500 : 3000);
   }
   function commit() {
@@ -30912,6 +30917,7 @@ body.ux-booting main tbody td * { visibility: hidden; }
       poseChar(c, n, o, t);
       c.traverse(function (m) { if (m.isMesh && m.userData.at) m.userData.at = [n.x, n.y - 6]; });
     });
+    npcChars.forEach(function (c, id) { if (!P.NPCS.some(function (n) { return n.id === id; })) { scene.remove(c); unpick(c); npcChars.delete(id); } });
     var owners = P.deskOwners();
     P.DESKS.forEach(function (d, i) {
       var o = owners[i], a = o ? actors.get(o.id) : null;
@@ -31014,6 +31020,827 @@ body.ux-booting main tbody td * { visibility: hidden; }
   var wantOn = saved !== '0';
   // โหลด Three.js เฉพาะเมื่อเปิดหน้าออฟฟิศ (หน้าอื่นไม่เสียเวลาโหลด)
   setInterval(function () { if (wantOn && visible() && !on() && !stage.classList.contains('pxo-gl-loading')) { wantOn = false; set(true); } }, 500);
+})();
+</script>
+<style id="perm-studio-css">
+/* ── Access Studio: หน้าสิทธิ์การเข้าถึงหมวดเมนู (โฉมใหม่) ── */
+html body .gx-modal.pmx{width:min(1240px,100%)!important;max-height:min(92vh,980px)}
+html body .pmx .gx-modal-body{display:flex;flex-direction:column;gap:14px;min-height:0}
+.pmx .pm-note,.pmx .pm-bar{display:none!important}
+.pmx-banner{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;font-size:.8rem;line-height:1.45;
+ background:color-mix(in srgb,var(--accent) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 22%,var(--border));color:var(--text)}
+.pmx-banner.ro{background:color-mix(in srgb,#f59e0b 10%,var(--surface));border-color:color-mix(in srgb,#f59e0b 32%,var(--border))}
+.pmx-banner svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--accent)}
+.pmx-banner.ro svg{color:#d97706}
+.pmx-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pmx-stat{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;border:1px solid var(--border);background:var(--surface);transition:border-color .15s,box-shadow .15s,transform .15s;position:relative;overflow:hidden}
+.pmx-stat:hover{transform:translateY(-1px);box-shadow:0 6px 18px -10px rgba(15,23,42,.35)}
+.pmx-stat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pmx-stat.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.pmx-stat::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--c,var(--accent))}
+.pmx-stat span{font-size:.72rem;color:var(--muted);font-weight:600;letter-spacing:.01em}
+.pmx-stat b{font-size:1.45rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.15}
+.pmx-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pmx-seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--surface2);border:1px solid var(--border)}
+.pmx-seg button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:.78rem;font-weight:600;color:var(--muted)}
+.pmx-seg button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pmx-seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(15,23,42,.14)}
+.pmx-search{position:relative;margin-left:auto;flex:0 1 300px}
+.pmx-search svg{position:absolute;left:11px;top:50%;width:15px;height:15px;transform:translateY(-50%);fill:none;stroke:var(--muted);stroke-width:2}
+.pmx-search input{box-sizing:border-box;width:100%;padding:8px 12px 8px 33px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:.82rem}
+.pmx-ibtn{all:unset;cursor:pointer;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--muted)}
+.pmx-ibtn:hover{color:var(--accent);border-color:var(--accent)}
+.pmx-ibtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pmx-ibtn.spin svg{animation:pmxSpin .8s linear infinite}
+@keyframes pmxSpin{to{transform:rotate(360deg)}}
+html body .pmx .pm-wrap{max-height:none;flex:1;min-height:0;border:0;background:transparent;overflow:visible;border-radius:0}
+/* ── มุมมองรายบุคคล ── */
+.pmx-split{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;height:min(60vh,640px)}
+.pmx-list{overflow:auto;border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:6px}
+.pmx-sec{font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 10px 4px}
+.pmx-u{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;width:100%;padding:8px 10px;border-radius:10px;transition:background .12s}
+.pmx-u:hover{background:var(--surface2)}
+.pmx-u.on{background:color-mix(in srgb,var(--accent) 11%,var(--surface));box-shadow:inset 3px 0 0 var(--accent)}
+.pmx-u:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.pmx-av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:.78rem;font-weight:800;color:#fff;background:var(--av,#64748b);flex:none;letter-spacing:.02em}
+.pmx-av svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pmx-av.lg{width:52px;height:52px;font-size:1.05rem}
+.pmx-av.lg svg{width:24px;height:24px}
+.pmx-un{min-width:0}
+.pmx-un b{display:flex;align-items:center;gap:6px;font-size:.84rem;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmx-un small{display:block;font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.pmx-meter{display:flex;align-items:center;gap:7px;margin-top:5px}
+.pmx-meter i{flex:1;height:4px;border-radius:9px;background:var(--surface2);overflow:hidden;position:relative}
+.pmx-meter i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--p,0%);border-radius:9px;background:var(--accent)}
+.pmx-meter em{font-style:normal;font-size:.66rem;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.pmx-chip{display:inline-flex;align-items:center;font-size:.6rem;font-weight:700;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent);flex:none}
+.pmx-chip.me{background:color-mix(in srgb,#10b981 15%,transparent);color:#059669}
+.pmx-chip.dim{background:var(--surface2);color:var(--muted)}
+.pmx-chip.warn{background:color-mix(in srgb,#ef4444 13%,transparent);color:#dc2626}
+.pmx-detail{overflow:auto;border:1px solid var(--border);border-radius:14px;background:var(--surface);display:flex;flex-direction:column}
+.pmx-dh{display:flex;align-items:center;gap:14px;padding:16px 18px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:2;flex-wrap:wrap}
+.pmx-dh .pmx-dt{min-width:0;flex:1}
+.pmx-dh h3{margin:0;font-size:1.02rem;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--text)}
+.pmx-dh p{margin:3px 0 0;font-size:.74rem;color:var(--muted)}
+.pmx-ring{--p:0;width:54px;height:54px;border-radius:50%;flex:none;display:grid;place-items:center;
+ background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface2) 0)}
+.pmx-ring span{width:42px;height:42px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:.72rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.pmx-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--surface2) 55%,var(--surface))}
+.pmx-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9px;font-size:.76rem;font-weight:600;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.pmx-btn:hover{border-color:var(--accent);color:var(--accent)}
+.pmx-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pmx-copy{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;color:var(--muted)}
+.pmx-copy select{font:inherit;font-size:.76rem;padding:5px 8px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text);max-width:190px}
+.pmx-save{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:600;color:var(--muted)}
+.pmx-save i{width:7px;height:7px;border-radius:50%;background:#94a3b8}
+.pmx-save.busy i{background:#f59e0b;animation:pmxPulse 1s ease-in-out infinite}
+.pmx-save.ok i{background:#10b981}
+.pmx-save.err{color:#dc2626}.pmx-save.err i{background:#ef4444}
+@keyframes pmxPulse{50%{opacity:.35}}
+.pmx-hint{margin:12px 18px 0;padding:9px 12px;border-radius:10px;font-size:.74rem;color:var(--muted);background:var(--surface2);display:flex;gap:8px;align-items:flex-start}
+.pmx-hint svg{width:15px;height:15px;flex:none;margin-top:1px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pmx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;padding:14px 18px 18px}
+.pmx-g{position:relative;padding:0;align-self:start;overflow:hidden;border-radius:12px;border:1px solid var(--border);background:var(--surface);transition:border-color .15s,background .15s,box-shadow .15s;cursor:pointer}
+.pmx-gh{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:11px;align-items:center;padding:12px;cursor:pointer}
+.pmx-g.lock .pmx-gh{cursor:default}
+.pmx-g:hover{box-shadow:0 6px 16px -12px rgba(15,23,42,.45)}
+.pmx-g.part{border-color:color-mix(in srgb,#f59e0b 50%,var(--border));background:color-mix(in srgb,#f59e0b 5%,var(--surface))}
+.pmx-g.part .pmx-gi{background:color-mix(in srgb,#f59e0b 22%,var(--surface2));color:#b45309}
+.pmx-g.on{border-color:color-mix(in srgb,var(--accent) 45%,var(--border));background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.pmx-g.lock{cursor:default}
+.pmx-gi{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--surface2);color:var(--muted);transition:background .15s,color .15s}
+.pmx-g.on .pmx-gi{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#a855f7));color:#fff}
+.pmx-gi svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pmx-gt{min-width:0}
+.pmx-gt b{display:block;font-size:.8rem;font-weight:700;color:var(--text);line-height:1.3}
+.pmx-gt small{display:block;font-size:.68rem;color:var(--muted);line-height:1.35;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pmx-gn{position:absolute;top:6px;right:8px;font-size:.58rem;font-weight:700;color:color-mix(in srgb,var(--muted) 70%,transparent);font-family:var(--mono,ui-monospace,monospace)}
+/* สวิตช์ */
+.pmx-sw{position:relative;width:38px;height:22px;flex:none}
+.pmx-sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.pmx-sw input:disabled{cursor:default}
+.pmx-sw i{position:absolute;inset:0;border-radius:99px;background:color-mix(in srgb,var(--muted) 35%,var(--surface2));transition:background .18s}
+.pmx-sw i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s}
+.pmx-sw input:checked+i{background:var(--accent)}
+.pmx-sw input:checked+i::after{transform:translateX(16px)}
+.pmx-sw input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
+.pmx-sw input:disabled+i{opacity:.55}
+.pmx-g.inh .pmx-sw i{opacity:.6}
+.pmx-sw.part i{background:color-mix(in srgb,#f59e0b 70%,var(--surface2))}
+.pmx-sw.part i::after{transform:translateX(8px)}
+.pmx-pages{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 12px;border-top:1px dashed var(--border);background:color-mix(in srgb,var(--surface2) 45%,transparent)}
+.pmx-pg{position:relative;display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:.7rem;font-weight:600;color:var(--muted);cursor:pointer;user-select:none;transition:all .12s}
+.pmx-pg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.pmx-pg input:disabled{cursor:default}
+.pmx-pg i{width:12px;height:12px;border-radius:4px;border:1.5px solid color-mix(in srgb,var(--muted) 60%,var(--border));flex:none;position:relative}
+.pmx-pg.on{color:var(--text);border-color:color-mix(in srgb,var(--accent) 45%,var(--border));background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.pmx-pg.on i{background:var(--accent);border-color:var(--accent)}
+.pmx-pg.on i::after{content:"";position:absolute;left:3px;top:0;width:3px;height:7px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.pmx-pg:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
+.pmx-pg.lock{cursor:default}
+.nav-item.perm-hide{display:none!important}
+.pmx-ck.part i{background:color-mix(in srgb,#f59e0b 75%,var(--surface));border-color:transparent;opacity:1!important}
+.pmx-ck.part i::after{content:"";position:absolute;left:5px;right:5px;top:50%;height:2px;margin-top:-1px;background:#fff;border:0;transform:none;width:auto}
+/* ── มุมมองตารางรวม ── */
+.pmx-mx{overflow:auto;height:min(60vh,640px);border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.pmx-mx table{border-collapse:separate;border-spacing:0;width:100%;font-size:.78rem}
+.pmx-mx th,.pmx-mx td{border-bottom:1px solid var(--border);padding:8px 6px;text-align:center;vertical-align:middle;background:var(--surface)}
+.pmx-mx thead th{position:sticky;top:0;z-index:3;background:var(--surface2);min-width:74px;font-size:.66rem;font-weight:700;color:var(--muted);line-height:1.25;padding:10px 6px}
+.pmx-mx thead th .pmx-hi{display:grid;place-items:center;width:28px;height:28px;margin:0 auto 5px;border-radius:8px;background:var(--surface);color:var(--accent)}
+.pmx-mx thead th .pmx-hi svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pmx-mx thead th em{display:block;font-style:normal;font-weight:600;margin-top:3px;color:color-mix(in srgb,var(--muted) 75%,transparent);font-variant-numeric:tabular-nums}
+.pmx-mx .pmx-mu{position:sticky;left:0;z-index:2;text-align:left;min-width:230px;padding-left:12px;box-shadow:1px 0 0 var(--border)}
+.pmx-mx thead .pmx-mu{z-index:4;background:var(--surface2)}
+.pmx-mx .pmx-mu>div{display:grid;grid-template-columns:30px minmax(0,1fr);gap:9px;align-items:center}
+.pmx-mx .pmx-av{width:30px;height:30px;font-size:.68rem}
+.pmx-mx .pmx-av svg{width:15px;height:15px}
+.pmx-mx tbody tr:hover td{background:color-mix(in srgb,var(--accent) 4%,var(--surface))}
+.pmx-mx tr.def td{background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+.pmx-mx td.pmx-cnt{font-size:.7rem;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pmx-ck{position:relative;display:inline-block;width:20px;height:20px}
+.pmx-ck input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.pmx-ck input:disabled{cursor:default}
+.pmx-ck i{position:absolute;inset:0;border-radius:6px;border:1.5px solid color-mix(in srgb,var(--muted) 55%,var(--border));background:var(--surface);transition:all .14s}
+.pmx-ck input:checked+i{background:var(--accent);border-color:var(--accent)}
+.pmx-ck input:checked+i::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.pmx-ck input:disabled+i{opacity:.45}
+.pmx-ck.inh input:checked+i{background:color-mix(in srgb,var(--accent) 45%,var(--surface));border-color:transparent}
+.pmx-ck input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
+.pmx-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.7rem;color:var(--muted);padding:2px 2px 0}
+.pmx-legend span{display:inline-flex;align-items:center;gap:6px}
+.pmx-legend .pmx-ck{width:14px;height:14px}.pmx-legend .pmx-ck i::after{display:none}
+.pmx-empty{display:grid;place-items:center;text-align:center;gap:4px;padding:40px 16px;color:var(--muted);font-size:.82rem}
+@media (max-width:860px){
+ .pmx-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .pmx-stat{padding:8px 8px 8px 11px;border-radius:11px}
+ .pmx-stat span{font-size:.6rem;line-height:1.25}
+ .pmx-stat b{font-size:1.1rem}
+ .pmx-split{grid-template-columns:1fr;height:auto}
+ .pmx-list{max-height:240px}
+ .pmx-detail{overflow:visible}
+ .pmx-search{flex:1 1 100%;order:3}
+ .pmx-save{margin-left:0}
+}
+</style>
+<script id="perm-studio-js">
+(function () {
+  const P = window.CCIPPerms;
+  if (!P) return;
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = (m, t) => { try { showToast(m, t || 'info'); } catch (e) {} };
+  const svg = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
+  const IC = {
+    user: svg('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
+    grid: svg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),
+    search: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+    reload: svg('<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>'),
+    shield: svg('<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="m9 12 2 2 4-4"/>'),
+    lock: svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+    eye: svg('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'),
+    all: svg('<path d="M20 6 9 17l-5-5"/>'),
+    none: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
+    info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/>'),
+    layers: svg('<path d="M12 2 2 7l10 5 10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>')
+  };
+  Object.assign(P.LABELS, { stripwork: ['ลอกผิวชุบ (Strip Plating)', 'ลอกผิวชุบ'] });
+
+  /* ── สิทธิ์รายหน้า: เก็บในรายการเดิมเป็น "pg_<หน้า>" (ผ่านการตรวจ ^[a-z0-9_]{1,30}$ ของ 24_Permissions.gs ได้เลย)
+       มีรหัสหมวด = เห็นทุกหน้าในหมวด · ไม่มีรหัสหมวดแต่มี pg_ = เห็นเฉพาะหน้านั้น ── */
+  const PG = 'pg_';
+  const origAllowed = P.allowedSet;
+  P.allowedSet = function () {
+    const raw = origAllowed.call(this); if (!raw) return null;
+    const out = new Set(raw);
+    this.groups().forEach(g => { if (!raw.has(g.key) && g.pages.some(pg => raw.has(PG + pg))) out.add(g.key); });
+    return out;
+  };
+  P.pageGroup = function (page) {
+    const g = this.groups().find(g => g.pages.includes(page)); if (!g) return null;
+    const raw = origAllowed.call(this);
+    if (raw && !raw.has(g.key) && !raw.has(PG + page)) return g.pages.some(pg => raw.has(PG + pg)) ? PG + page : g.key;
+    return g.key;
+  };
+  P.firstAllowed = function (set) {
+    for (const g of this.groups()) for (const pg of g.pages) { const k = this.pageGroup(pg); if (k && set.has(k)) return pg; }
+    return null;
+  };
+  const origApply = P.apply;
+  P.apply = function () {
+    const set = this.allowedSet();
+    this.groups().forEach(g => g.el.querySelectorAll('button[onclick*="showPage("]').forEach(b => {
+      const m = /showPage\('([\w-]+)'/.exec(b.getAttribute('onclick') || '');
+      b.classList.toggle('perm-hide', !!(set && m && !set.has(this.pageGroup(m[1]))));
+    }));
+    return origApply.apply(this, arguments);
+  };
+  try { P.apply(); } catch (e) {}
+  const acc = (s, g) => s.has(g.key) ? 'on' : (g.pageIds.some(pg => s.has(PG + pg)) ? 'part' : 'off');
+  const pageOn = (s, g, pg) => s.has(g.key) || s.has(PG + pg);
+  const setGroup = (s, g, on) => { s.delete(g.key); g.pageIds.forEach(pg => s.delete(PG + pg)); if (on) s.add(g.key); };
+  const setPage = (s, g, pg, on) => {
+    if (s.has(g.key)) { s.delete(g.key); g.pageIds.forEach(x => s.add(PG + x)); }
+    if (on) s.add(PG + pg); else s.delete(PG + pg);
+    if (g.pageIds.every(x => s.has(PG + x))) setGroup(s, g, true);
+  };
+  const serial = (s, groups) => {
+    const out = [], known = new Set();
+    groups.forEach(g => { known.add(g.key); g.pageIds.forEach(pg => known.add(PG + pg)); if (s.has(g.key)) out.push(g.key); else g.pageIds.forEach(pg => { if (s.has(PG + pg)) out.push(PG + pg); }); });
+    s.forEach(k => { if (!known.has(k)) out.push(k); });   // เก็บรหัสอื่นที่หน้านี้ไม่รู้จักไว้เหมือนเดิม
+    return out;
+  };
+  const nAcc = (s, groups) => groups.filter(g => acc(s, g) !== 'off').length;
+
+  const PALETTE = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#3b82f6'];
+  const avColor = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; };
+  const initials = u => {
+    const n = String(u.name || '').trim();
+    if (n && /[A-Za-z]/.test(n[0])) return n.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+    if (n) return n[0];
+    return String(u.id).slice(0, 2).toUpperCase();
+  };
+  const ago = s => {
+    const t = s ? new Date(s) : null; if (!t || isNaN(t)) return 'ยังไม่เคยเข้าระบบ';
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return 'ใช้งานเมื่อสักครู่';
+    if (m < 60) return `ใช้งานล่าสุด ${m} นาทีที่แล้ว`;
+    if (m < 1440) return `ใช้งานล่าสุด ${Math.round(m / 60)} ชม.ที่แล้ว`;
+    if (m < 43200) return `ใช้งานล่าสุด ${Math.round(m / 1440)} วันที่แล้ว`;
+    return 'ใช้งานล่าสุด ' + t.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+  };
+
+  const S = P._ui = P._ui || { view: localStorage.getItem('pmx_view') || 'person', filter: 'all', sel: null, work: {}, timers: {}, status: {} };
+
+  /* หมวด + ไอคอน + หน้าในหมวด (อ่านจากเมนูซ้ายจริง) */
+  const groupsEx = () => P.groups().map((g, i) => {
+    const ic = g.el.querySelector('.nav-label-icon svg');
+    const pl = []; g.el.querySelectorAll('.nav-group-items button[onclick*="showPage("]').forEach(b => {
+      const m = /showPage\('([\w-]+)'/.exec(b.getAttribute('onclick') || ''); if (!m || pl.some(x => x.id === m[1])) return;
+      pl.push({ id: m[1], name: ((b.querySelector('.nav-text') || {}).textContent || m[1]).trim() });
+    });
+    return Object.assign({}, g, { n: i + 1, icon: ic ? ic.outerHTML : IC.layers, pageList: pl, pageIds: pl.map(x => x.id), pageNames: pl.map(x => x.name) });
+  });
+
+  const isAdmUser = u => u && u.role === 'admin';
+  const ownOf = uid => uid === '__default__' ? (P.data.hasDefault ? (P.data.def || []) : null) : P.data.perms[String(uid).toLowerCase()];
+  const setOf = (uid, groups) => {
+    if (S.work[uid]) return new Set(S.work[uid]);
+    if (uid === '__default__') return new Set(P.data.def || []);
+    const u = P.data.users.find(x => x.id === uid);
+    if (isAdmUser(u)) return new Set(groups.map(g => g.key));
+    return new Set(ownOf(uid) || P.data.def || []);
+  };
+  const kind = u => isAdmUser(u) ? 'admin' : (ownOf(u.id) ? 'custom' : 'default');
+
+  /* ── เปิดหน้าต่าง: ใช้ของเดิม แล้วจัดโครงใหม่ ── */
+  const origOpen = P.open;
+  P.open = function () {
+    S.work = {}; S.status = {}; S.filter = 'all';
+    const pr = origOpen.apply(this, arguments);
+    const modal = document.querySelector('#gxOverlay .gx-modal.pm-modal');
+    if (modal && !modal.classList.contains('pmx')) {
+      modal.classList.add('pmx');
+      const body = modal.querySelector('.gx-modal-body');
+      const admin = (CCIPAuth.user() || {}).role === 'admin';
+      body.insertAdjacentHTML('afterbegin', `
+        <div class="pmx-banner ${admin ? '' : 'ro'}">${admin ? IC.shield : IC.eye}<div>${admin
+          ? '<b>โหมดผู้ดูแลระบบ</b> — เปิด/ปิดสวิตช์เพื่อกำหนดว่าแต่ละคนเห็นหมวดเมนูไหนได้ ระบบบันทึกลง Google Sheet ให้อัตโนมัติ ผู้ดูแลระบบเห็นทุกหมวดเสมอ'
+          : '<b>โหมดดูอย่างเดียว</b> — ดูได้ว่าใครเข้าถึงหมวดไหนบ้าง การเพิ่มหรือแก้ไขสิทธิ์ทำได้เฉพาะผู้ดูแลระบบ'}</div></div>
+        <div class="pmx-stats" id="pmxStats"></div>
+        <div class="pmx-tools">
+          <div class="pmx-seg" role="tablist" aria-label="รูปแบบการแสดงผล">
+            <button type="button" data-v="person" role="tab">${IC.user}รายบุคคล</button>
+            <button type="button" data-v="matrix" role="tab">${IC.grid}ตารางรวม</button>
+          </div>
+          <label class="pmx-search">${IC.search}<input type="search" id="pmxSearch" placeholder="ค้นหาชื่อหรือรหัสผู้ใช้" autocomplete="off"></label>
+          <button type="button" class="pmx-ibtn" id="pmxReload" title="โหลดข้อมูลสิทธิ์ใหม่จาก Google Sheet" aria-label="โหลดใหม่">${IC.reload}</button>
+        </div>`);
+      const seg = body.querySelector('.pmx-seg');
+      const syncSeg = () => seg.querySelectorAll('button').forEach(b => { const on = b.dataset.v === S.view; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      syncSeg();
+      seg.onclick = e => { const b = e.target.closest('button'); if (!b) return; S.view = b.dataset.v; localStorage.setItem('pmx_view', S.view); syncSeg(); P.draw(); };
+      $('#pmxSearch').oninput = () => P.draw();
+      const rb = $('#pmxReload');
+      rb.onclick = async () => { rb.classList.add('spin'); S.work = {}; try { await P.load(); } finally { rb.classList.remove('spin'); } };
+      setTimeout(() => { const f = $('#pmxSearch'); if (f && window.innerWidth <= 860) f.blur(); }, 80);
+    }
+    return pr;
+  };
+
+  /* ── บันทึก (รวมหลายคลิกเป็นครั้งเดียว) ── */
+  const setStatus = (uid, st) => { S.status[uid] = st; const el = document.querySelector(`.pmx-save[data-u="${CSS.escape(uid)}"]`); if (el) paintStatus(el, uid); };
+  const paintStatus = (el, uid) => {
+    const st = S.status[uid] || '';
+    el.className = 'pmx-save' + (st ? ' ' + st : '');
+    el.querySelector('span').textContent = st === 'busy' ? 'กำลังบันทึก…' : st === 'ok' ? 'บันทึกลงชีตแล้ว' : st === 'err' ? 'บันทึกไม่สำเร็จ' : 'ซิงค์กับ Google Sheet';
+  };
+  const commit = async uid => {
+    const groups = S.work[uid]; if (!groups) return;
+    setStatus(uid, 'busy');
+    try {
+      const j = await CCIPAuth.api('saveUserPerms', { id: uid, groups });
+      if (uid === '__default__') { P.data.def = j.groups; P.data.hasDefault = true; } else P.data.perms[uid.toLowerCase()] = j.groups;
+      if (S.work[uid] === groups) delete S.work[uid];
+      setStatus(uid, 'ok');
+    } catch (err) {
+      delete S.work[uid];
+      setStatus(uid, 'err');
+      toast('บันทึกสิทธิ์ไม่สำเร็จ: ' + err.message, 'error');
+    }
+    P.draw();
+  };
+  const change = (uid, keys) => {
+    S.work[uid] = keys;
+    clearTimeout(S.timers[uid]);
+    setStatus(uid, 'busy');
+    S.timers[uid] = setTimeout(() => commit(uid), 550);
+    P.draw();
+  };
+  P.saveRow = function (uid) {   // ใช้กับโค้ดเดิมที่อาจเรียก saveRow
+    const boxes = Array.from(document.querySelectorAll(`#pmWrap input[data-u="${CSS.escape(uid)}"]`));
+    change(uid, boxes.filter(c => c.checked).map(c => c.dataset.g));
+  };
+
+  /* ── วาด ── */
+  P.draw = function () {
+    const d = this.data, wrap = $('#pmWrap'); if (!d || !wrap) return;
+    const me = CCIPAuth.user() || {}, admin = !!d.isAdmin, groups = groupsEx(), N = groups.length;
+    const q = (($('#pmxSearch') || {}).value || '').trim().toLowerCase();
+    const users = d.users.slice().sort((a, b) => (b.id === me.id) - (a.id === me.id) || (b.role === 'admin') - (a.role === 'admin') || a.id.localeCompare(b.id));
+    const cnt = { all: users.length, admin: 0, custom: 0, default: 0 };
+    users.forEach(u => cnt[kind(u)]++);
+    const st = $('#pmxStats');
+    if (st) {
+      const card = (k, label, c) => `<button type="button" class="pmx-stat ${S.filter === k ? 'on' : ''}" data-f="${k}" style="--c:${c}"><span>${label}</span><b>${cnt[k]}</b></button>`;
+      st.innerHTML = card('all', 'ผู้ใช้ทั้งหมด', '#6366f1') + card('admin', 'ผู้ดูแลระบบ', '#0ea5e9') + card('custom', 'กำหนดสิทธิ์เฉพาะ', '#10b981') + card('default', 'ใช้ค่าเริ่มต้น', '#f59e0b');
+      st.onclick = e => { const b = e.target.closest('.pmx-stat'); if (!b) return; S.filter = S.filter === b.dataset.f && b.dataset.f !== 'all' ? 'all' : b.dataset.f; P.draw(); };
+    }
+    const shown = users.filter(u => (S.filter === 'all' || kind(u) === S.filter) && (!q || (u.id + ' ' + (u.name || '')).toLowerCase().includes(q)));
+    const keepT = wrap.firstElementChild && wrap.querySelector('.pmx-list,.pmx-mx');
+    const scr = {}; wrap.querySelectorAll('.pmx-list,.pmx-detail,.pmx-mx').forEach(el => { scr[el.className.split(' ')[0]] = [el.scrollTop, el.scrollLeft]; });
+    wrap.innerHTML = S.view === 'matrix' ? matrix(d, groups, shown, admin, me) : person(d, groups, shown, admin, me, users);
+    Object.keys(scr).forEach(k => { const el = wrap.querySelector('.' + k); if (el) { el.scrollTop = scr[k][0]; el.scrollLeft = scr[k][1]; } });
+    wrap.querySelectorAll('.pmx-save[data-u]').forEach(el => paintStatus(el, el.dataset.u));
+    bind(wrap, groups, admin);
+    void keepT; void N;
+  };
+
+  const avatar = (u, lg) => u === '__default__'
+    ? `<span class="pmx-av${lg ? ' lg' : ''}" style="--av:linear-gradient(135deg,#475569,#94a3b8)">${IC.layers}</span>`
+    : `<span class="pmx-av${lg ? ' lg' : ''}" style="--av:${avColor(u.id)}">${esc(initials(u))}</span>`;
+  const meter = (n, N) => `<div class="pmx-meter" title="เข้าถึงได้ ${n} จาก ${N} หมวด"><i style="--p:${N ? Math.round(n / N * 100) : 0}%"></i><em>${n}/${N}</em></div>`;
+  const chips = (u, me) => {
+    const k = kind(u);
+    return (k === 'admin' ? '<span class="pmx-chip">ผู้ดูแลระบบ</span>' : '') + (u.id === me.id ? '<span class="pmx-chip me">คุณ</span>' : '') + (k === 'default' ? '<span class="pmx-chip dim">ค่าเริ่มต้น</span>' : '');
+  };
+
+  function person(d, groups, shown, admin, me, all) {
+    const N = groups.length;
+    const ids = ['__default__'].concat(all.map(u => u.id));
+    if (!S.sel || !ids.includes(S.sel)) S.sel = (all.find(u => u.id === me.id && !isAdmUser(u)) || all.find(u => !isAdmUser(u)) || {}).id || '__default__';
+    const defSet = setOf('__default__', groups);
+    let list = `<div class="pmx-sec">ค่าเริ่มต้น</div>
+      <button type="button" class="pmx-u ${S.sel === '__default__' ? 'on' : ''}" data-sel="__default__">${avatar('__default__')}
+        <span class="pmx-un"><b>ผู้ใช้ใหม่ / ยังไม่ตั้งค่า${d.hasDefault ? '' : '<span class="pmx-chip warn">ยังไม่ตั้ง</span>'}</b><small>ใช้กับทุกคนที่ไม่มีสิทธิ์เฉพาะ</small>${meter(nAcc(defSet, groups), N)}</span></button>
+      <div class="pmx-sec">ผู้ใช้ (${shown.length})</div>`;
+    list += shown.length ? shown.map(u => {
+      const s = setOf(u.id, groups);
+      return `<button type="button" class="pmx-u ${S.sel === u.id ? 'on' : ''}" data-sel="${esc(u.id)}">${avatar(u)}
+        <span class="pmx-un"><b>${esc(u.id)}${chips(u, me)}</b><small>${esc(u.name || '—')}</small>${meter(nAcc(s, groups), N)}</span></button>`;
+    }).join('') : '<div class="pmx-empty">ไม่พบผู้ใช้ที่ค้นหา</div>';
+
+    const uid = S.sel, isDef = uid === '__default__';
+    const u = isDef ? null : d.users.find(x => x.id === uid);
+    const lockedAll = !admin || isAdmUser(u);
+    const s = setOf(uid, groups), na = nAcc(s, groups), pct = N ? Math.round(na / N * 100) : 0;
+    const inh = !isDef && u && kind(u) === 'default' && !S.work[uid];
+    const head = `<div class="pmx-dh">${avatar(isDef ? '__default__' : u, true)}
+        <div class="pmx-dt"><h3>${isDef ? 'ค่าเริ่มต้นสำหรับผู้ใช้ใหม่' : esc(u.id) + chips(u, me)}</h3>
+        <p>${isDef ? 'ผู้ใช้ที่ยังไม่มีสิทธิ์เฉพาะจะเห็นหมวดตามค่านี้' : esc(u.name || '') + (u.name ? ' · ' : '') + ago(u.lastLogin)}</p></div>
+        <div class="pmx-ring" style="--p:${pct}" title="เข้าถึงได้ ${na} จาก ${N} หมวด"><span>${na}/${N}</span></div></div>`;
+    let acts = '';
+    if (!lockedAll) {
+      const opts = [['__default__', 'ค่าเริ่มต้น']].concat(d.users.filter(x => x.id !== uid && !isAdmUser(x)).map(x => [x.id, x.id + (x.name ? ' — ' + x.name : '')])).filter(o => o[0] !== uid);
+      acts = `<div class="pmx-acts">
+        <button type="button" class="pmx-btn" data-bulk="all">${IC.all}เปิดทุกหมวด</button>
+        <button type="button" class="pmx-btn" data-bulk="none">${IC.none}ปิดทุกหมวด</button>
+        <label class="pmx-copy">คัดลอกสิทธิ์จาก <select data-copy><option value="">เลือกผู้ใช้…</option>${opts.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select></label>
+        <span class="pmx-save" data-u="${esc(uid)}"><i></i><span></span></span></div>`;
+    }
+    let hint = '';
+    if (!admin) hint = `<div class="pmx-hint">${IC.lock}<span>ดูอย่างเดียว — ติดต่อผู้ดูแลระบบหากต้องการเปลี่ยนสิทธิ์</span></div>`;
+    else if (isAdmUser(u)) hint = `<div class="pmx-hint">${IC.shield}<span>ผู้ดูแลระบบเข้าถึงได้ทุกหมวดเสมอ ไม่ต้องกำหนดสิทธิ์</span></div>`;
+    else if (inh) hint = `<div class="pmx-hint">${IC.info}<span>ผู้ใช้นี้ใช้ <b>ค่าเริ่มต้น</b> อยู่ ถ้าเปลี่ยนสวิตช์ใดๆ จะกลายเป็นสิทธิ์เฉพาะของคนนี้</span></div>`;
+    else if (isDef && !d.hasDefault) hint = `<div class="pmx-hint">${IC.info}<span>ยังไม่เคยตั้งค่าเริ่มต้น ตอนนี้ผู้ใช้ที่ไม่มีสิทธิ์เฉพาะจะไม่เห็นหมวดใดเลย</span></div>`;
+    const cards = groups.map(g => {
+      const a = acc(s, g), multi = g.pageList.length > 1;
+      const pages = multi ? `<div class="pmx-pages">${g.pageList.map(pg => {
+        const po = pageOn(s, g, pg.id);
+        return `<label class="pmx-pg ${po ? 'on' : ''} ${lockedAll ? 'lock' : ''}"><input type="checkbox" data-u="${esc(uid)}" data-g="${esc(g.key)}" data-p="${esc(pg.id)}" ${po ? 'checked' : ''} ${lockedAll ? 'disabled' : ''}><i></i>${esc(pg.name)}</label>`;
+      }).join('')}</div>` : '';
+      return `<div class="pmx-g ${a} ${lockedAll ? 'lock' : ''} ${inh ? 'inh' : ''}">
+        <label class="pmx-gh" title="${esc(g.label)}">
+        <span class="pmx-gn">${String(g.n).padStart(2, '0')}</span>
+        <span class="pmx-gi">${g.icon}</span>
+        <span class="pmx-gt"><b>${esc(g.label)}</b><small>${a === 'part' ? `เห็นบางหน้า (${g.pageIds.filter(x => pageOn(s, g, x)).length}/${g.pageIds.length})` : a === 'on' ? (multi ? `เห็นทุกหน้า (${g.pageIds.length})` : esc(g.pageNames.join(''))) : 'ไม่เห็นหมวดนี้'}</small></span>
+        <span class="pmx-sw ${a === 'part' ? 'part' : ''}"><input type="checkbox" data-u="${esc(uid)}" data-g="${esc(g.key)}" ${a === 'on' ? 'checked' : ''} ${lockedAll ? 'disabled' : ''} aria-label="${esc(g.label)}"><i></i></span></label>${pages}</div>`;
+    }).join('');
+    return `<div class="pmx-split"><div class="pmx-list" role="listbox" aria-label="ผู้ใช้">${list}</div>
+      <div class="pmx-detail">${head}${acts}${hint}<div class="pmx-grid">${cards}</div></div></div>`;
+  }
+
+  function matrix(d, groups, shown, admin, me) {
+    const N = groups.length;
+    const rows = [{ id: '__default__' }].concat(shown);
+    const colCount = groups.map(g => d.users.filter(u => acc(setOf(u.id, groups), g) !== 'off').length);
+    const head = `<thead><tr><th class="pmx-mu">ผู้ใช้</th>${groups.map((g, i) => `<th title="${esc(g.label)}"><span class="pmx-hi">${g.icon}</span>${esc(g.short)}<em>${colCount[i]}/${d.users.length} คน</em></th>`).join('')}<th>รวม</th></tr></thead>`;
+    const body = rows.map(r => {
+      const isDef = r.id === '__default__', u = isDef ? null : r;
+      const s = setOf(r.id, groups), locked = !admin || isAdmUser(u), inh = !isDef && kind(u) === 'default' && !S.work[r.id];
+      const name = isDef ? `<b style="font-size:.8rem">ค่าเริ่มต้น</b><small style="display:block;font-size:.68rem;color:var(--muted)">ผู้ใช้ที่ยังไม่ตั้งค่า</small>`
+        : `<b style="font-size:.8rem;display:flex;gap:5px;align-items:center;flex-wrap:wrap">${esc(u.id)}${chips(u, me)}</b><small style="display:block;font-size:.68rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.name || '')}</small>`;
+      return `<tr class="${isDef ? 'def' : ''}"><td class="pmx-mu"><div>${avatar(isDef ? '__default__' : u)}<span style="min-width:0">${name}</span></div></td>${groups.map(g => `<td><span class="pmx-ck ${inh ? 'inh' : ''} ${acc(s, g) === 'part' ? 'part' : ''}" title="${acc(s, g) === 'part' ? 'เห็นบางหน้า: ' + esc(g.pageList.filter(x => pageOn(s, g, x.id)).map(x => x.name).join(', ')) : ''}"><input type="checkbox" data-u="${esc(r.id)}" data-g="${esc(g.key)}" ${acc(s, g) === 'on' ? 'checked' : ''} ${locked ? 'disabled' : ''} aria-label="${esc(r.id)} — ${esc(g.label)}"><i></i></span></td>`).join('')}<td class="pmx-cnt">${nAcc(s, groups)}/${N}</td></tr>`;
+    }).join('');
+    return `<div class="pmx-mx"><table>${head}<tbody>${body}${shown.length ? '' : `<tr><td colspan="${N + 2}"><div class="pmx-empty">ไม่พบผู้ใช้ที่ค้นหา</div></td></tr>`}</tbody></table></div>
+      <div class="pmx-legend" style="margin-top:8px"><span><span class="pmx-ck"><input type="checkbox" checked disabled><i style="opacity:1"></i></span>สิทธิ์เฉพาะ</span><span><span class="pmx-ck inh"><input type="checkbox" checked disabled><i style="opacity:1"></i></span>มาจากค่าเริ่มต้น</span><span><span class="pmx-ck part"><input type="checkbox" disabled><i style="opacity:1"></i></span>เห็นบางหน้า</span><span>${admin ? 'คลิกช่องเพื่อเปิด/ปิด ระบบบันทึกอัตโนมัติ' : 'โหมดดูอย่างเดียว'}</span></div>`;
+  }
+
+  function bind(wrap, groups, admin) {
+    wrap.onclick = e => {
+      const it = e.target.closest('[data-sel]');
+      if (it) { S.sel = it.dataset.sel; P.draw(); const det = wrap.querySelector('.pmx-detail'); if (det && window.innerWidth <= 860) det.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      const b = e.target.closest('[data-bulk]');
+      if (b && admin) change(S.sel, b.dataset.bulk === 'all' ? groups.map(g => g.key) : []);
+    };
+    wrap.onchange = e => {
+      const t = e.target;
+      if (t.matches('select[data-copy]')) { if (t.value) change(S.sel, serial(setOf(t.value, groups), groups)); return; }
+      if (!admin || !t.dataset || !t.dataset.u) return;
+      const uid = t.dataset.u, s = setOf(uid, groups);
+      const g = groups.find(x => x.key === t.dataset.g); if (!g) return;
+      if (t.dataset.p) setPage(s, g, t.dataset.p, t.checked); else setGroup(s, g, t.checked);
+      change(uid, serial(s, groups));
+    };
+  }
+})();
+</script>
+<style id="pxo-out-css">
+.pxo-ov{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:16px;background:rgba(15,23,42,.45);backdrop-filter:blur(4px);animation:pxoOvIn .16s ease}
+@keyframes pxoOvIn{from{opacity:0}}
+.pxo-ask{width:min(440px,100%);background:var(--surface,#fff);color:var(--text,#0f172a);border:1px solid var(--border,#e2e8f0);border-radius:18px;box-shadow:0 24px 60px -20px rgba(15,23,42,.5);overflow:hidden;animation:pxoAskIn .2s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pxoAskIn{from{transform:translateY(10px) scale(.97);opacity:0}}
+.pxo-ask-h{display:flex;gap:12px;align-items:center;padding:18px 20px 10px}
+.pxo-ask-h .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:1.3rem;background:linear-gradient(135deg,#4f86e0,#7c5cf0);flex:none}
+.pxo-ask-h h3{margin:0;font-size:1rem;font-weight:800}
+.pxo-ask-h p{margin:2px 0 0;font-size:.74rem;color:var(--muted,#64748b)}
+.pxo-ask-b{padding:8px 20px 4px;display:flex;flex-direction:column;gap:12px}
+.pxo-ask label.f{display:flex;flex-direction:column;gap:6px;font-size:.74rem;font-weight:700;color:var(--muted,#64748b)}
+.pxo-ask input[type=text],.pxo-ask input[type=time]{box-sizing:border-box;width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--border,#e2e8f0);background:var(--surface2,#f8fafc);color:var(--text,#0f172a);font:inherit;font-size:.9rem;font-weight:500}
+.pxo-ask input:focus{outline:none;border-color:var(--accent,#4f46e5);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#4f46e5) 18%,transparent)}
+.pxo-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pxo-chips button{all:unset;cursor:pointer;font-size:.74rem;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid var(--border,#e2e8f0);background:var(--surface,#fff);color:var(--text,#0f172a);transition:all .12s}
+.pxo-chips button:hover,.pxo-chips button.on{border-color:var(--accent,#4f46e5);color:var(--accent,#4f46e5);background:color-mix(in srgb,var(--accent,#4f46e5) 8%,var(--surface,#fff))}
+.pxo-chips .rm{opacity:.45;margin-left:4px}
+.pxo-ret{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pxo-ret input[type=time]{width:120px;padding:6px 10px;font-size:.8rem}
+.pxo-prev{font-size:.74rem;color:var(--muted,#64748b);background:var(--surface2,#f8fafc);border-radius:10px;padding:8px 12px}
+.pxo-prev b{color:var(--text,#0f172a)}
+.pxo-ask-f{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px 18px}
+.pxo-ask-f button{all:unset;cursor:pointer;padding:9px 16px;border-radius:11px;font-size:.82rem;font-weight:700}
+.pxo-ask-f .skip{color:var(--muted,#64748b)}
+.pxo-ask-f .skip:hover{background:var(--surface2,#f1f5f9)}
+.pxo-ask-f .ok{color:#fff;background:linear-gradient(135deg,#4f86e0,#6d5cf0);box-shadow:0 6px 16px -8px #4f86e0}
+.pxo-ask-f .ok:disabled{opacity:.5;cursor:default}
+</style>
+<script id="pxo-out-js">
+(function () {
+  const KEY = 'pxo_places';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const recent = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]').filter(Boolean); } catch (e) { return []; } };
+  const remember = p => { const r = recent().filter(x => x !== p); r.unshift(p); try { localStorage.setItem(KEY, JSON.stringify(r.slice(0, 8))); } catch (e) {} };
+  const forget = p => { try { localStorage.setItem(KEY, JSON.stringify(recent().filter(x => x !== p))); } catch (e) {} };
+  const SUGGEST = ['Supplier', 'ลูกค้า', 'โรงงานชุบ', 'ธนาคาร', 'ไปรษณีย์'];
+  const pad = n => String(n).padStart(2, '0');
+  const plus = h => { const d = new Date(Date.now() + h * 3600e3); d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  /* เปิดหน้าต่างถามว่าไปที่ไหน → done(msg) ; msg = '' ถ้าไม่ระบุ */
+  window.__pxoAskOut = function (done) {
+    const old = document.querySelector('.pxo-ov'); if (old) old.remove();
+    const ov = document.createElement('div'); ov.className = 'pxo-ov';
+    let ret = '';
+    const chips = () => {
+      const r = recent(), list = r.concat(SUGGEST.filter(s => !r.includes(s))).slice(0, 10);
+      return list.map(p => `<button type="button" data-p="${esc(p)}">${r.includes(p) ? '🕘 ' : ''}${esc(p)}${r.includes(p) ? `<span class="rm" data-rm="${esc(p)}" title="ลบออกจากรายการล่าสุด">✕</span>` : ''}</button>`).join('');
+    };
+    ov.innerHTML = `<div class="pxo-ask" role="dialog" aria-modal="true" aria-labelledby="pxoAskT">
+      <div class="pxo-ask-h"><div class="ic">🚗</div><div><h3 id="pxoAskT">ออกนอกสถานที่ ไปที่ไหน?</h3><p>ทีมจะเห็นปลายทางบนรถของคุณ และในรายชื่อทีม</p></div></div>
+      <div class="pxo-ask-b">
+        <label class="f">สถานที่ / ชื่อบริษัท<input type="text" id="pxoAskPlace" maxlength="26" placeholder="เช่น บ.สยามสตีล บางนา" autocomplete="off"></label>
+        <div class="pxo-chips" id="pxoAskChips">${chips()}</div>
+        <div class="f" style="font-size:.74rem;font-weight:700;color:var(--muted,#64748b)">กลับประมาณ
+          <div class="pxo-ret pxo-chips" id="pxoAskRet" style="margin-top:6px">
+            <button type="button" data-r="" class="on">ไม่ระบุ</button><button type="button" data-r="1">1 ชม.</button><button type="button" data-r="2">2 ชม.</button><button type="button" data-r="4">ครึ่งวัน</button><button type="button" data-r="day">ไม่กลับเข้าออฟฟิศ</button>
+            <input type="time" id="pxoAskTime" aria-label="เวลากลับ">
+          </div></div>
+        <div class="pxo-prev" id="pxoAskPrev"></div>
+      </div>
+      <div class="pxo-ask-f"><button type="button" class="skip" data-skip>ไม่ระบุ</button><button type="button" class="ok" data-ok>ออกเดินทาง 🚗</button></div></div>`;
+    document.body.appendChild(ov);
+    const $ = s => ov.querySelector(s), inp = $('#pxoAskPlace'), tm = $('#pxoAskTime');
+    const msg = () => {
+      const p = inp.value.trim(); if (!p) return '';
+      const r = ret === 'day' ? ' · ไม่กลับเข้าออฟฟิศ' : ret ? ' · กลับ ' + ret : '';
+      return ('📍 ' + p + r).slice(0, 40);
+    };
+    const upd = () => {
+      const m = msg();
+      $('#pxoAskPrev').innerHTML = m ? 'ทีมจะเห็น: <b>' + esc(m) + '</b>' : 'พิมพ์สถานที่ หรือเลือกจากรายการด้านบน';
+      $('[data-ok]').disabled = !m;
+      ov.querySelectorAll('#pxoAskChips button').forEach(b => b.classList.toggle('on', b.dataset.p === inp.value.trim()));
+    };
+    const close = m => { ov.remove(); document.removeEventListener('keydown', onKey, true); done(m); };
+    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(''); } else if (e.key === 'Enter' && msg()) { e.preventDefault(); remember(inp.value.trim()); close(msg()); } };
+    document.addEventListener('keydown', onKey, true);
+    ov.addEventListener('mousedown', e => { if (e.target === ov) close(''); });
+    $('#pxoAskChips').onclick = e => {
+      const rm = e.target.closest('[data-rm]');
+      if (rm) { e.stopPropagation(); forget(rm.dataset.rm); $('#pxoAskChips').innerHTML = chips(); upd(); return; }
+      const b = e.target.closest('[data-p]'); if (!b) return; inp.value = b.dataset.p; inp.focus(); upd();
+    };
+    $('#pxoAskRet').onclick = e => {
+      const b = e.target.closest('[data-r]'); if (!b) return;
+      const r = b.dataset.r; ret = r === '' ? '' : r === 'day' ? 'day' : plus(+r);
+      tm.value = /^\d/.test(ret) ? ret : '';
+      ov.querySelectorAll('#pxoAskRet [data-r]').forEach(x => x.classList.toggle('on', x === b)); upd();
+    };
+    tm.oninput = () => { ret = tm.value; ov.querySelectorAll('#pxoAskRet [data-r]').forEach(x => x.classList.toggle('on', false)); upd(); };
+    inp.oninput = upd;
+    $('[data-skip]').onclick = () => close('');
+    $('[data-ok]').onclick = () => { if (!msg()) return; remember(inp.value.trim()); close(msg()); };
+    upd(); setTimeout(() => inp.focus(), 50);
+  };
+})();
+</script>
+<style id="pxo-mgr-css">
+.pxo-mgr-chip{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--border,#e2e8f0);background:var(--surface,#fff);font-size:.74rem;font-weight:700;color:var(--text,#0f172a);white-space:nowrap;position:relative}
+.pxo-mgr-chip:hover{border-color:var(--accent,#4f46e5)}
+.pxo-mgr-chip i{width:8px;height:8px;border-radius:50%;background:#22c55e;flex:none}
+.pxo-mgr-chip.away i{background:#f59e0b}
+.pxo-mgr-chip small{font-weight:600;color:var(--muted,#64748b)}
+.pxo-mgr-menu{position:fixed;z-index:10040;width:280px;background:var(--surface,#fff);color:var(--text,#0f172a);border:1px solid var(--border,#e2e8f0);border-radius:14px;box-shadow:0 18px 44px -16px rgba(15,23,42,.45);padding:8px;animation:pxoOvIn .14s ease}
+.pxo-mgr-menu h4{margin:4px 8px 6px;font-size:.78rem;font-weight:800}
+.pxo-mgr-menu p{margin:0 8px 8px;font-size:.68rem;color:var(--muted,#64748b)}
+.pxo-mgr-menu button.o{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:9px;font-size:.8rem;font-weight:600}
+.pxo-mgr-menu button.o:hover{background:var(--surface2,#f1f5f9)}
+.pxo-mgr-menu button.o.on{background:color-mix(in srgb,var(--accent,#4f46e5) 10%,transparent);color:var(--accent,#4f46e5)}
+.pxo-mgr-menu .row{display:flex;gap:6px;padding:8px 8px 4px;border-top:1px solid var(--border,#e2e8f0);margin-top:6px;align-items:center;font-size:.72rem;color:var(--muted,#64748b)}
+.pxo-mgr-menu input[type=text]{flex:1;min-width:0;padding:6px 9px;border-radius:8px;border:1px solid var(--border,#e2e8f0);background:var(--surface2,#f8fafc);color:var(--text,#0f172a);font:inherit;font-size:.76rem}
+.pxo-mgr-menu label.k{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.pxo-st.pxo-off{opacity:.45;filter:grayscale(.6)}
+</style>
+<script id="pxo-mgr-js">
+(function () {
+  const LSK = 'pxo_office';
+  const ST = {
+    in:    { t: 'อยู่ออฟฟิศ', e: '🟢' },
+    leave: { t: 'ลา / ไม่มาวันนี้', e: '🌴' },
+    out:   { t: 'ออกนอกสถานที่', e: '🚗' },
+    wfh:   { t: 'ทำงานที่บ้าน (WFH)', e: '🏠' }
+  };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = (m, t) => { try { showToast(m, t || 'info'); } catch (e) {} };
+  const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);   // วันที่ไทย
+  let office = {}; try { office = JSON.parse(localStorage.getItem(LSK) || '{}') || {}; } catch (e) {}
+  let fromServer = false;
+  const eff = () => {
+    const m = ST[office.mgr] ? office.mgr : 'in';
+    if (m !== 'in' && office.until !== 'keep' && office.day && office.day !== today()) return 'in';   // ตั้งไว้ "วันนี้" → พรุ่งนี้กลับมาเอง
+    return m;
+  };
+  window.__pxoMgrAway = () => eff() !== 'in';
+  window.__pxoMgrText = () => { const m = eff(); return m === 'in' ? '' : ' · คุณชนิดา' + ST[m].e + ' ' + (office.note || ST[m].t.replace(/ \/.*$/, '')); };
+  window.__pxoOffice = o => {
+    fromServer = true;
+    if (!o || typeof o !== 'object') return;
+    if ((o.t || 0) === (office.t || 0) && o.mgr === office.mgr) return;
+    office = o; try { localStorage.setItem(LSK, JSON.stringify(o)); } catch (e) {}
+    paint();
+  };
+  const isAdmin = () => { try { return !!(window.CCIPAuth && CCIPAuth.isAdmin()); } catch (e) { return false; } };
+
+  let chip = null;
+  function paint() {
+    const m = eff();
+    if (chip) {
+      chip.classList.toggle('away', m !== 'in');
+      chip.innerHTML = '<i></i>👩‍💼 คุณชนิดา: ' + ST[m].t.replace(/ \/.*$/, '') + (m !== 'in' && office.note ? ' <small>· ' + esc(office.note) + '</small>' : '');
+      chip.title = isAdmin() ? 'ตั้งค่าว่าคุณชนิดาเข้าออฟฟิศหรือไม่' : 'สถานะผู้จัดการวันนี้ (ผู้ดูแลระบบเป็นคนตั้ง)';
+    }
+    const rb = document.querySelector('.pxo-st[data-st="report"]');
+    if (rb) { rb.classList.toggle('pxo-off', m !== 'in'); rb.title = m !== 'in' ? 'คุณชนิดาไม่อยู่ออฟฟิศวันนี้' : ''; }
+  }
+  function save(o) {
+    office = Object.assign({}, o, { day: today(), t: Date.now(), by: ((window.CCIPAuth && CCIPAuth.user && CCIPAuth.user()) || {}).id || '' });
+    try { localStorage.setItem(LSK, JSON.stringify(office)); } catch (e) {}
+    paint();
+    const P = window.__pxo;
+    fromServer = false;
+    if (P && P.sync) P.sync({ officeSet: { mgr: o.mgr, note: o.note, until: o.until } });
+    setTimeout(() => { if (!fromServer) toast('บันทึกไว้ในเครื่องนี้แล้ว — ถ้าอยากให้ทุกคนเห็น ต้องอัปเดต 30_PixelOffice.gs แล้ว Deploy ใหม่', 'info'); }, 6000);
+    toast(o.mgr === 'in' ? 'คุณชนิดาอยู่ออฟฟิศ 🟢' : 'ตั้งแล้ว: คุณชนิดา ' + ST[o.mgr].t, 'success');
+  }
+  function menu() {
+    const old = document.querySelector('.pxo-mgr-menu'); if (old) { old.remove(); return; }
+    if (!isAdmin()) { toast('สถานะคุณชนิดาตั้งได้เฉพาะผู้ดูแลระบบ', 'info'); return; }
+    const m = eff(), r = chip.getBoundingClientRect();
+    const el = document.createElement('div'); el.className = 'pxo-mgr-menu';
+    el.innerHTML = '<h4>คุณชนิดา (ผู้จัดการ) วันนี้</h4><p>ทุกคนในทีมจะเห็นเหมือนกัน · ถ้าไม่อยู่ ตัวละครจะหายจากห้องผู้จัดการ และปุ่ม "รายงาน" จะปิดไว้</p>' +
+      Object.keys(ST).map(k => '<button type="button" class="o' + (k === m ? ' on' : '') + '" data-k="' + k + '"><span>' + ST[k].e + '</span>' + ST[k].t + '</button>').join('') +
+      '<div class="row"><input type="text" maxlength="40" placeholder="หมายเหตุ เช่น ลาพักร้อน, ประชุมที่ลูกค้า" value="' + esc(m !== 'in' ? office.note || '' : '') + '"></div>' +
+      '<div class="row" style="border:0;margin:0;padding-top:4px"><label class="k"><input type="radio" name="pxoMgrU" value="today"' + (office.until !== 'keep' ? ' checked' : '') + '> เฉพาะวันนี้</label><label class="k"><input type="radio" name="pxoMgrU" value="keep"' + (office.until === 'keep' ? ' checked' : '') + '> จนกว่าจะเปลี่ยน</label></div>';
+    document.body.appendChild(el);
+    const w = el.offsetWidth;
+    el.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px';
+    el.style.top = Math.min(innerHeight - el.offsetHeight - 8, r.bottom + 6) + 'px';
+    el.onclick = e => {
+      const b = e.target.closest('button.o'); if (!b) return;
+      const until = (el.querySelector('input[name=pxoMgrU]:checked') || {}).value || 'today';
+      save({ mgr: b.dataset.k, note: b.dataset.k === 'in' ? '' : el.querySelector('input[type=text]').value.trim(), until });
+      el.remove();
+    };
+    setTimeout(() => {
+      const off = e => { if (!el.contains(e.target) && e.target !== chip) { el.remove(); document.removeEventListener('mousedown', off, true); } };
+      document.addEventListener('mousedown', off, true);
+    }, 0);
+  }
+  function mount() {
+    const conn = document.getElementById('pxoConn');
+    if (!conn || !conn.parentNode) return false;
+    if (document.querySelector('.pxo-mgr-chip')) return true;
+    chip = document.createElement('button'); chip.type = 'button'; chip.className = 'pxo-mgr-chip';
+    chip.addEventListener('click', menu);
+    conn.parentNode.insertBefore(chip, conn.parentNode.firstChild);
+    paint();
+    return true;
+  }
+  let tries = 0;
+  (function wait() { if (mount() || ++tries > 40) return; setTimeout(wait, 500); })();
+  setInterval(paint, 60000);   // ข้ามเที่ยงคืน → กลับเป็น "อยู่" เอง
+})();
+</script>
+<style id="cc-chatdock-css">
+/* ── แชททีมแบบลอย (Messenger) ── */
+.ccd-fab{position:fixed;right:22px;bottom:22px;z-index:9990;width:62px;height:62px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;color:#fff;
+ background:radial-gradient(120% 120% at 20% 10%,#7dd3fc 0,#3b82f6 38%,#7c3aed 100%);box-shadow:0 14px 34px -10px rgba(59,130,246,.75),0 0 0 4px rgba(255,255,255,.65);transition:transform .2s cubic-bezier(.2,.9,.3,1.4),box-shadow .2s}
+.ccd-fab:hover{transform:translateY(-2px) scale(1.06)}
+.ccd-fab:active{transform:scale(.95)}
+.ccd-fab svg{width:30px;height:30px;transition:transform .25s,opacity .2s}
+.ccd-fab .x{position:absolute;opacity:0;transform:rotate(-90deg) scale(.6)}
+.ccd-open .ccd-fab .m{opacity:0;transform:rotate(90deg) scale(.6)}
+.ccd-open .ccd-fab .x{opacity:1;transform:none}
+.ccd-fab::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(124,58,237,.45);opacity:0}
+.ccd-fab.ping::after{animation:ccdPing 1.4s ease-out 2}
+@keyframes ccdPing{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.35)}}
+.ccd-badge{position:absolute;top:-3px;right:-3px;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#ef4444;color:#fff;font:800 .72rem/22px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 3px #fff;animation:ccdPop .3s cubic-bezier(.2,.9,.3,1.6)}
+@keyframes ccdPop{from{transform:scale(0)}}
+.ccd-online{position:absolute;bottom:1px;right:1px;width:15px;height:15px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px #fff}
+.ccd-heads{position:fixed;right:96px;bottom:31px;z-index:9989;display:flex;flex-direction:row-reverse;pointer-events:none;transition:opacity .2s}
+.ccd-open .ccd-heads{opacity:0}
+.ccd-heads span{width:34px;height:34px;border-radius:50%;margin-left:-10px;box-shadow:0 0 0 3px var(--surface,#fff),0 4px 12px -4px rgba(0,0,0,.3);background:#64748b center/cover;color:#fff;font:700 .75rem/34px system-ui,sans-serif;text-align:center;position:relative}
+.ccd-heads span::after{content:"";position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 2px var(--surface,#fff)}
+.ccd-heads em{font-style:normal;align-self:center;margin-right:8px;font:700 .7rem system-ui,sans-serif;color:var(--muted,#64748b);background:var(--surface,#fff);padding:3px 8px;border-radius:99px;box-shadow:0 2px 8px -3px rgba(0,0,0,.25)}
+.ccd-peek{position:fixed;right:96px;bottom:84px;z-index:9991;max-width:300px;display:flex;gap:10px;align-items:flex-start;padding:10px 14px 10px 10px;border-radius:18px 18px 4px 18px;background:var(--surface,#fff);color:var(--text,#0f172a);box-shadow:0 16px 40px -14px rgba(15,23,42,.45);border:1px solid var(--border,#e2e8f0);cursor:pointer;animation:ccdPeek .35s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes ccdPeek{from{opacity:0;transform:translateY(10px) scale(.9)}}
+.ccd-peek .a{width:34px;height:34px;border-radius:50%;flex:none;background:#64748b center/cover;color:#fff;font:700 .78rem/34px system-ui,sans-serif;text-align:center}
+.ccd-peek b{display:block;font-size:.74rem}
+.ccd-peek p{margin:2px 0 0;font-size:.82rem;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.ccd-panel{position:fixed;right:22px;bottom:98px;z-index:9990;width:380px;height:min(600px,calc(100vh - 130px));display:flex;flex-direction:column;border-radius:22px;overflow:hidden;
+ background:var(--surface,#fff);box-shadow:0 30px 70px -20px rgba(15,23,42,.55),0 0 0 1px color-mix(in srgb,var(--border,#e2e8f0) 80%,transparent);transform-origin:calc(100% - 30px) calc(100% + 40px);transition:transform .28s cubic-bezier(.2,.9,.3,1.15),opacity .2s;opacity:0;transform:scale(.6) translateY(20px);pointer-events:none}
+.ccd-open .ccd-panel{opacity:1;transform:none;pointer-events:auto}
+/* ย้ายแชทเดิมเข้ามา แล้วแต่งใหม่ */
+html body .ccd-panel .pxo-chat{margin:0;border:0;border-radius:0;box-shadow:none;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--surface,#fff);position:relative}
+html body .ccd-panel .pxo-chat-head{padding:14px 14px 14px 16px;gap:10px;background:linear-gradient(120deg,#2563eb,#7c3aed);position:relative}
+.ccd-panel .pxo-chat-head::after{content:"";position:absolute;inset:auto 0 -1px 0;height:14px;background:var(--surface,#fff);border-radius:14px 14px 0 0}
+html body .ccd-panel .pxo-chat-icon{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22);font-size:19px}
+html body .ccd-panel .pxo-chat-title{font-size:15px}
+html body .ccd-panel .pxo-chat-title small{font-size:10.5px}
+.ccd-min{all:unset;cursor:pointer;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);color:#fff;flex:none}
+.ccd-min:hover{background:rgba(255,255,255,.3)}
+.ccd-min svg{width:16px;height:16px}
+html body .ccd-panel .pxo-chat-list{flex:1;height:auto;min-height:0;padding:8px 14px 10px;background:var(--surface,#fff);background-image:none}
+html body .ccd-panel .pxo-chat-day{background:transparent;border:0;font-weight:700;letter-spacing:.02em}
+html body .ccd-panel .pxo-cm{margin-top:12px;gap:7px}
+html body .ccd-panel .pxo-cm.grp{margin-top:2px}
+html body .ccd-panel .pxo-cm-av{width:28px}
+html body .ccd-panel .pxo-cm-av .pxo-av{width:28px!important;height:28px!important}
+html body .ccd-panel .pxo-cm-body{max-width:76%}
+html body .ccd-panel .pxo-cm-bub{border:0;background:color-mix(in srgb,var(--muted,#64748b) 13%,var(--surface,#fff));border-radius:20px 20px 20px 6px;padding:8px 13px;font-size:13.5px;box-shadow:none}
+html body .ccd-panel .pxo-cm.grp:not(.mine) .pxo-cm-bub{border-top-left-radius:6px}
+html body .ccd-panel .pxo-cm.mine .pxo-cm-bub{background:linear-gradient(135deg,#3b82f6,#7c3aed);background-attachment:fixed;color:#fff;border-radius:20px 20px 6px 20px}
+html body .ccd-panel .pxo-cm.mine.grp .pxo-cm-bub{border-top-right-radius:6px}
+html body .ccd-panel .pxo-cm .pxo-cm-bub.big{background:none!important;padding:0;font-size:38px}
+html body .ccd-panel .pxo-cm-time{opacity:0;transition:opacity .15s;font-size:9.5px}
+html body .ccd-panel .pxo-cm:hover .pxo-cm-time,html body .ccd-panel .pxo-cm.pend .pxo-cm-time,html body .ccd-panel .pxo-cm:last-child .pxo-cm-time{opacity:1}
+html body .ccd-panel .pxo-chat-quick{padding:6px 12px 2px;gap:4px;scrollbar-width:none}
+html body .ccd-panel .pxo-chat-quick button{background:transparent;border:0;font-size:20px;padding:4px 6px}
+html body .ccd-panel .pxo-chat-form{padding:6px 10px 12px;gap:6px}
+html body .ccd-panel .pxo-chat-form input{padding:10px 16px;border-radius:22px;border:0;background:color-mix(in srgb,var(--muted,#64748b) 11%,var(--surface,#fff))}
+html body .ccd-panel .pxo-chat-form .pxo-emo-btn{background:transparent;border:0;width:38px;height:38px}
+html body .ccd-panel .pxo-chat-form .pxo-send{width:38px;height:38px;background:linear-gradient(135deg,#3b82f6,#7c3aed)}
+html body .ccd-panel .pxo-emo{bottom:58px}
+.ccd-hide{display:none!important}
+@media (max-width:640px){
+ .ccd-fab{right:14px;bottom:14px;width:56px;height:56px}
+ .ccd-heads{display:none}
+ .ccd-peek{right:78px;bottom:70px;max-width:calc(100vw - 100px)}
+ .ccd-panel{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}
+ .ccd-open .ccd-fab{bottom:auto;top:12px;right:12px;width:40px;height:40px;box-shadow:none;background:rgba(255,255,255,.18)}
+ .ccd-open .ccd-fab svg{width:20px;height:20px}
+ .ccd-open .ccd-min{display:none}
+ html body .ccd-panel .pxo-chat-head{padding-right:62px}
+}
+html body .ux-top{bottom:98px;right:32px}
+@media (max-width:640px){html body .ux-top{bottom:82px;right:22px}}
+@media print{.ccd-fab,.ccd-panel,.ccd-heads,.ccd-peek{display:none!important}}
+</style>
+<script id="cc-chatdock-js">
+(function () {
+  const chat = document.querySelector('#pxOffice .pxo-chat') || document.querySelector('.pxo-chat');
+  if (!chat) return;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const root = document.createElement('div'); root.className = 'ccd ccd-hide';
+  root.innerHTML = '<div class="ccd-heads" aria-hidden="true"></div><div class="ccd-panel" role="dialog" aria-label="แชททีม"></div>' +
+    '<button type="button" class="ccd-fab" aria-label="เปิดแชททีม" aria-expanded="false">' +
+    '<svg class="m" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.92 2 11.75c0 2.6 1.3 4.93 3.36 6.53-.12 1.2-.6 2.4-1.5 3.3 1.95-.06 3.6-.8 4.7-1.7 1.08.3 2.24.47 3.44.47 5.52 0 10-3.92 10-8.6S17.52 3 12 3z"/><circle cx="7.6" cy="11.8" r="1.35" fill="#4f6ef0"/><circle cx="12" cy="11.8" r="1.35" fill="#4f6ef0"/><circle cx="16.4" cy="11.8" r="1.35" fill="#4f6ef0"/></svg>' +
+    '<svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>' +
+    '<span class="ccd-online" hidden></span></button>';
+  document.body.appendChild(root);
+  const panel = root.querySelector('.ccd-panel'), fab = root.querySelector('.ccd-fab'), heads = root.querySelector('.ccd-heads'), dot = root.querySelector('.ccd-online');
+  panel.appendChild(chat);
+  const head = chat.querySelector('.pxo-chat-head');
+  if (head) {
+    const mn = document.createElement('button'); mn.type = 'button'; mn.className = 'ccd-min'; mn.title = 'ย่อแชท'; mn.setAttribute('aria-label', 'ย่อแชท');
+    mn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 12h12"/></svg>';
+    mn.onclick = () => setOpen(false); head.appendChild(mn);
+    const sm = head.querySelector('.pxo-chat-title small'); if (sm) sm.textContent = 'คุยกับทีมได้จากทุกหน้า';
+  }
+  const list = chat.querySelector('.pxo-chat-list'), input = chat.querySelector('#pxoChatInput');
+  let open = false;
+  function setOpen(v) {
+    open = v; window.__pxoChatOpen = v;
+    root.classList.toggle('ccd-open', v); fab.setAttribute('aria-expanded', String(v)); fab.setAttribute('aria-label', v ? 'ปิดแชท' : 'เปิดแชททีม');
+    const pk = document.querySelector('.ccd-peek'); if (pk) pk.remove();
+    if (v) {
+      setTimeout(() => { if (list) list.scrollTop = list.scrollHeight; if (input && innerWidth > 640) input.focus(); }, 60);
+      try { const P = window.__pxo; if (P && P.sync) P.sync(); } catch (e) {}
+    }
+    try { localStorage.setItem('ccd_open', v ? '1' : '0'); } catch (e) {}
+  }
+  fab.addEventListener('click', () => setOpen(!open));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && open && !document.querySelector('#gxOverlay,.pxo-ov')) setOpen(false); });
+
+  /* ตัวนับข้อความใหม่ (ใช้ตัวนับเดิมของเมนู) */
+  const navBadge = document.getElementById('officeChatBadge');
+  let badgeEl = null, lastN = 0;
+  function syncBadge() {
+    const n = navBadge && navBadge.style.display !== 'none' ? parseInt(navBadge.textContent, 10) || 0 : 0;
+    if (n && !badgeEl) { badgeEl = document.createElement('span'); badgeEl.className = 'ccd-badge'; fab.appendChild(badgeEl); }
+    if (badgeEl) { if (n) badgeEl.textContent = n > 99 ? '99+' : n; else { badgeEl.remove(); badgeEl = null; } }
+    if (n > lastN) { fab.classList.remove('ping'); void fab.offsetWidth; fab.classList.add('ping'); }
+    lastN = n;
+  }
+  if (navBadge) new MutationObserver(syncBadge).observe(navBadge, { attributes: true, childList: true, characterData: true, subtree: true });
+
+  /* แจ้งข้อความใหม่แบบ "ลูกโป่ง" ข้างปุ่ม (แทน toast) */
+  const avStyle = p => p && p.photo ? ' style="background-image:url(&quot;' + esc(p.photo) + '&quot;)"' : '';
+  const initial = n => esc(String(n || '?').trim().slice(0, 1));
+  window.__pxoChatPeek = m => {
+    if (root.classList.contains('ccd-hide') || open) return false;
+    const P = window.__pxo, p = P && P.people && P.people.get(m.uid) || { name: m.name };
+    const old = document.querySelector('.ccd-peek'); if (old) old.remove();
+    const el = document.createElement('div'); el.className = 'ccd-peek';
+    el.innerHTML = '<span class="a"' + avStyle(p) + '>' + (p.photo ? '' : initial(p.name || m.name)) + '</span><div><b>' + esc(p.name || m.name) + '</b><p>' + esc(m.text) + '</p></div>';
+    el.onclick = () => setOpen(true);
+    document.body.appendChild(el);
+    setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 320); }, 5500);
+    return true;
+  };
+
+  /* แสดงเมื่อเข้าสู่ระบบแล้ว + หัวคนออนไลน์ข้างปุ่ม */
+  function tick() {
+    const ws = document.getElementById('welcomeScreen');
+    const loggedOut = ws && ws.offsetParent !== null && getComputedStyle(ws).display !== 'none';
+    root.classList.toggle('ccd-hide', !!loggedOut);
+    const P = window.__pxo;
+    if (!P || !P.people) return;
+    const on = []; P.people.forEach(p => { try { if (P.isOnline(p) && p.id !== (P.me && P.me.id)) on.push(p); } catch (e) {} });
+    dot.hidden = !on.length;
+    const sig = on.map(p => p.id + (p.photo ? 1 : 0)).join();
+    if (heads._sig === sig) return; heads._sig = sig;
+    heads.innerHTML = on.slice(0, 3).map(p => '<span title="' + esc(p.name) + '"' + avStyle(p) + '>' + (p.photo ? '' : initial(p.name)) + '</span>').join('') + (on.length > 3 ? '<em>+' + (on.length - 3) + '</em>' : '');
+  }
+  tick(); setInterval(tick, 1500);
+  syncBadge();
+  try { if (localStorage.getItem('ccd_open') === '1' && innerWidth > 640) setTimeout(() => setOpen(true), 800); } catch (e) {}
 })();
 </script>
 </body>
