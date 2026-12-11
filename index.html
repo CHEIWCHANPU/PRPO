@@ -33889,6 +33889,123 @@ html[data-uiz] #sidebar{min-height:calc(100vh / var(--uiz))}
   var t; window.addEventListener('resize', function(e){ if (!e.isTrusted) return; clearTimeout(t); t = setTimeout(apply, 150); });
 })();
 </script>
+<style id="ccipDS">
+/* ═══════════════════════════════════════════════════════════════
+   CCIP DESIGN SYSTEM v1 — มาตรฐานกลางของทั้งเว็บ (Aurora Pro)
+   ใช้ token ชุดเดียวกับ ปุ่ม / ชิป / แท็บสลับ / ช่องกรอก / การ์ด / ตาราง
+   ═══════════════════════════════════════════════════════════════ */
+:root, body{
+  /* มุมโค้ง: เดิมมี 0/3/4/5/7/8/9/10/12/14/16 ปนกัน → เหลือ 4 ระดับ */
+  --ds-r-sm:8px;   /* ปุ่มย่อยในกลุ่ม, แท็บสลับ */
+  --ds-r:10px;     /* ปุ่ม, ช่องกรอก */
+  --ds-r-lg:14px;  /* การ์ด */
+  --ds-r-xl:18px;  /* แผงใหญ่ / hero */
+  --ds-pill:999px; /* ชิปกรอง */
+  /* token เดิมที่เล็กเกิน (3–6px) ยกขึ้นตามสเกลใหม่ */
+  --r-xs:6px; --r-sm:8px; --r-md:10px; --r-lg:14px;
+  /* ความสูงคอนโทรล */
+  --ds-h-sm:30px; --ds-h:36px;
+  /* ตัวอักษร */
+  --ds-fs-xs:11px; --ds-fs-sm:12px; --ds-fs:13px; --ds-fw:600;
+  /* เงา 3 ระดับ */
+  --ds-sh-1:0 1px 2px rgba(15,23,42,.04),0 2px 8px -4px rgba(15,23,42,.08);
+  --ds-sh-2:0 2px 4px rgba(15,23,42,.04),0 12px 28px -12px rgba(15,23,42,.18);
+  --ds-sh-3:0 4px 10px rgba(15,23,42,.06),0 24px 48px -16px rgba(15,23,42,.26);
+  /* การเคลื่อนไหว */
+  --ds-ease:cubic-bezier(.2,.7,.2,1); --ds-dur:.16s;
+  /* สีสถานะเลือก */
+  --ds-sel-bg:color-mix(in srgb,var(--accent) 11%,var(--surface));
+  --ds-sel-bd:color-mix(in srgb,var(--accent) 55%,transparent);
+  --ds-sel-tx:color-mix(in srgb,var(--accent) 82%,#000);
+  --ds-hover:color-mix(in srgb,var(--accent) 6%,var(--surface));
+}
+body.dark-theme{
+  --ds-sh-1:0 1px 2px rgba(0,0,0,.3),0 2px 8px -4px rgba(0,0,0,.4);
+  --ds-sh-2:0 2px 4px rgba(0,0,0,.3),0 12px 28px -12px rgba(0,0,0,.6);
+  --ds-sh-3:0 4px 10px rgba(0,0,0,.35),0 24px 48px -16px rgba(0,0,0,.7);
+  --ds-sel-bg:color-mix(in srgb,var(--accent) 20%,transparent);
+  --ds-sel-tx:color-mix(in srgb,var(--accent) 70%,#fff);
+  --ds-hover:color-mix(in srgb,var(--accent) 10%,transparent);
+}
+
+/* ── 1. ปุ่ม (Button): เดิม 45 แบบ สูง 18–36px ตัว 10.9–13.3px → 2 ขนาด ── */
+html body:not(#_) #mainWrap :is(.btn,.pt-btn,.gx-btn,.dsx-link,.pu-addbtn){
+  border-radius:var(--ds-r) !important; min-height:var(--ds-h-sm);
+  font-size:var(--ds-fs-sm) !important; font-weight:var(--ds-fw) !important; letter-spacing:.005em;
+  display:inline-flex; align-items:center; justify-content:center; gap:.4rem; line-height:1.15;
+  transition:background-color var(--ds-dur) var(--ds-ease),border-color var(--ds-dur) var(--ds-ease),color var(--ds-dur) var(--ds-ease),box-shadow var(--ds-dur) var(--ds-ease),transform .08s var(--ds-ease) !important;
+}
+html body:not(#_) #mainWrap :is(.btn-primary,.gx-btn.primary,.pu-addbtn){min-height:var(--ds-h-sm);padding-inline:.95rem !important;box-shadow:0 1px 2px rgba(15,23,42,.08),0 6px 14px -8px var(--accent) !important}
+html body:not(#_) #mainWrap :is(.btn,.pt-btn,.gx-btn,.dsx-link):not(:disabled):active{transform:translateY(1px) scale(.985)}
+html body:not(#_) #mainWrap :is(.btn,.pt-btn,.gx-btn):disabled{opacity:.45;cursor:not-allowed;box-shadow:none !important}
+html body:not(#_) #mainWrap :is(.btn-ghost,.pt-btn,.gx-btn:not(.primary)):not(:disabled):hover{background:var(--ds-hover) !important;border-color:var(--ds-sel-bd) !important}
+/* ปุ่มเดือนในหน้าสรุป (เดิมมุม 4px) */
+html body:not(#_) #page-summary button:not([class]){border-radius:var(--ds-r-sm) !important}
+
+/* ── 2. ชิปกรอง (Chip): เดิม 4 สไตล์ (r7/r99, fs11–13, fw400–700) → แบบเดียว ── */
+html body:not(#_) #mainWrap :is(.spro-cat,.pt-chip,.rfq-chip,.pxo-mgr-chip,.todo-cat-btn,.manual-cat-btn){
+  border-radius:var(--ds-pill) !important; min-height:var(--ds-h-sm); padding:0 .85rem !important;
+  font-size:var(--ds-fs-sm) !important; font-weight:var(--ds-fw) !important;
+  display:inline-flex; align-items:center; gap:.4rem;
+  background:var(--surface) !important; border:1px solid var(--border) !important; color:var(--text) !important; box-shadow:none !important;
+  transition:background-color var(--ds-dur) var(--ds-ease),border-color var(--ds-dur) var(--ds-ease),color var(--ds-dur) var(--ds-ease) !important;
+}
+html body.dark-theme:not(#_) #mainWrap :is(.spro-cat,.pt-chip,.rfq-chip,.pxo-mgr-chip,.todo-cat-btn,.manual-cat-btn){background:rgba(255,255,255,.03) !important;border-color:rgba(255,255,255,.1) !important}
+html body:not(#_) #mainWrap :is(.spro-cat,.pt-chip,.rfq-chip,.pxo-mgr-chip,.todo-cat-btn,.manual-cat-btn):hover{border-color:var(--ds-sel-bd) !important;background:var(--ds-hover) !important}
+/* สถานะเลือก: ใช้แบบเดียวกันทุกหน้า และเห็นชัดทั้งโหมดสว่าง/มืด */
+html body:not(#_) #mainWrap :is(.spro-cat.on,.pt-chip.on,.rfq-chip.on,.rfq-chip.active,.pxo-mgr-chip.on,.todo-cat-btn.active,.manual-cat-btn.active){
+  background:var(--ds-sel-bg) !important; border-color:var(--ds-sel-bd) !important; color:var(--ds-sel-tx) !important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent) !important;
+}
+
+/* ── 3. แท็บสลับ (Segmented): เดิมมุม 0/3/7px → กล่อง 10px ปุ่มใน 8px ── */
+html body:not(#_) #mainWrap :is(.dsx-seg,.csx-seg,.gd-seg,.view-toggle,.cer-mode-switch){border-radius:var(--ds-r) !important;padding:3px !important;gap:2px}
+html body:not(#_) #mainWrap :is(.dsx-seg,.csx-seg,.gd-seg,.view-toggle,.cer-mode-switch) > button{border-radius:var(--ds-r-sm) !important;font-size:var(--ds-fs-sm) !important;font-weight:var(--ds-fw) !important;min-height:28px;transition:background-color var(--ds-dur) var(--ds-ease),color var(--ds-dur) var(--ds-ease)}
+html body:not(#_) #mainWrap .cer-mode-btn{border-radius:var(--ds-r-sm) !important}
+html body:not(#_) #mainWrap :is(#todoViewListBtn,#todoViewCalBtn){border-radius:var(--ds-r-sm) !important;min-height:30px}
+/* แท็บหลักแบบขีดเส้นใต้ (Cost Saving) คงรูปแบบเดิม แต่ขนาดตัวอักษรเท่ากัน */
+html body:not(#_) #mainWrap .csx-tab{font-size:var(--ds-fs) !important;font-weight:var(--ds-fw) !important}
+
+/* ── 4. ช่องกรอก (Input/Select): เดิมสูง 26–34px ตัว 11.8–13.3px → 34px/13px ── */
+html body:not(#_) #mainWrap :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),select):not(.leaflet-control *){
+  border-radius:var(--ds-r) !important; min-height:34px; font-size:var(--ds-fs) !important;
+  transition:border-color var(--ds-dur) var(--ds-ease),box-shadow var(--ds-dur) var(--ds-ease) !important;
+}
+html body:not(#_) #mainWrap :is(input,select,textarea):focus{border-color:var(--accent) !important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent) !important}
+html body:not(#_) #mainWrap textarea{border-radius:var(--ds-r) !important;font-size:var(--ds-fs) !important}
+
+/* ── 5. การ์ด (Card): เดิมมุม 4/5/10/12/14/16 เงาบ้างไม่บ้าง → 14px + เงาระดับ 1 ── */
+html body:not(#_) #mainWrap :is(.cer-stat-card,.wp-kpi-card,.summary-hero-card,.stat-card,.spro-k,.dsx-kpi,.dsx-mk,.briefing-category,.ccip-chart-off,.pdt-help,.rfq-bar,.csx-doc,.sp-card,.kpi-card,.dash-card){
+  border-radius:var(--ds-r-lg) !important; box-shadow:var(--ds-sh-1) !important;
+}
+html body:not(#_) #mainWrap :is(.chart-card,.briefing-panel,.table-wrap,.gx-table-card,.gx-hero,.gx-toolbar,.csx-panel,.mkm-mapbox,.pdt-drop,.dsx-hero,.rfq-viewer){border-radius:var(--ds-r-xl) !important}
+html body:not(#_) #mainWrap :is(.chart-card,.briefing-panel,.table-wrap,.gx-table-card,.gx-hero,.csx-panel,.dsx-hero){box-shadow:var(--ds-sh-1) !important}
+/* การ์ดที่กดได้: ยกขึ้นเล็กน้อยเมื่อชี้ */
+html body:not(#_) #mainWrap :is(.cer-stat-card,.wp-kpi-card,.stat-card,.spro-k,.dsx-kpi,.dsx-mk,.sp-card){transition:transform var(--ds-dur) var(--ds-ease),box-shadow var(--ds-dur) var(--ds-ease),border-color var(--ds-dur) var(--ds-ease) !important}
+@media (hover:hover){
+ html body:not(#_) #mainWrap :is(.cer-stat-card,.wp-kpi-card,.stat-card,.dsx-kpi,.dsx-mk,.sp-card):hover{transform:translateY(-2px);box-shadow:var(--ds-sh-2) !important}
+}
+/* ตัวเลข KPI: ความกว้างตัวเลขเท่ากัน ไม่กระตุกเวลาเปลี่ยนค่า */
+html body:not(#_) #mainWrap :is(.cer-stat-value,.dsx-kpi b,.dsx-kpi strong,.spro-k b,.stat-value,.kpi-value,.wp-kpi-value,td){font-variant-numeric:tabular-nums}
+
+/* ── 6. ตาราง: หัวตารางมาตรฐานเดียว แถวไฮไลต์เมื่อชี้ ── */
+html body:not(#_) #mainWrap :is(table thead th,.gx-th){font-size:var(--ds-fs-xs) !important;font-weight:700 !important;letter-spacing:.04em;text-transform:none}
+@media (hover:hover){ html body:not(#_) #mainWrap table tbody tr:hover > td{background:var(--ds-hover)} }
+
+/* ── 7. ป้ายสถานะ (Badge): มุมและน้ำหนักตัวอักษรเดียวกัน ── */
+html body:not(#_) #mainWrap :is(.badge,.dsx-st,.dsx-tag){border-radius:var(--ds-pill) !important;font-weight:700 !important;letter-spacing:.01em}
+
+/* ── 8. Modal / Popover / Toast ใช้มุมและเงาชุดเดียวกัน ── */
+html body:not(#_) :is(.modal,.modal-content,.modal-box,.pu-box,.detail-panel){border-radius:var(--ds-r-xl) !important;box-shadow:var(--ds-sh-3) !important}
+html body:not(#_) .toast{border-radius:var(--ds-r) !important;box-shadow:var(--ds-sh-2) !important}
+
+html body:not(#_) #mainWrap :is(.iso-tab,.mkm-tool,.pdt-go,.pxo3d-toggle,.pxo-btn-ghost,.ms-toggle){border-radius:var(--ds-r) !important}
+/* ── ข้อยกเว้น: ออฟฟิศพิกเซลคงมุมเหลี่ยมแบบ 8-bit ── */
+html body:not(#_) #mainWrap :is(.pxo,.pxo-stage,.pxo-st,.pxo-tag){border-radius:4px !important}
+
+/* เคารพผู้ใช้ที่ตั้งค่าลดการเคลื่อนไหว */
+@media (prefers-reduced-motion:reduce){ html body:not(#_) *{transition-duration:.01ms !important} }
+</style>
 <style id="a11yPolish">
 /* ═══ A11Y POLISH — คอนทราสต์ / ขนาดตัวอักษรมือถือ / ขนาดปุ่มนิ้ว / toast ═══ */
 
@@ -33946,6 +34063,124 @@ html body.dark-theme:not(#_) #mkmMap .mkm-load{color:#94A3B8}
 html body.dark-theme:not(#_) .mkm-mapbox{background:#111827 !important}
 @media (max-width:640px){ html body:not(#_) #topbarTitle{font-size:14.5px !important} }
 </style>
+<script id="ccipChartFix">
+/* ═══ CHART FIX — ปรับกราฟทุกตัวตามหลัก data-viz ═══
+   1) ไม่ใช้กราฟ 2 แกน Y (เปิด PR vs % ความสำเร็จ) → % ย้ายไปอยู่ใน tooltip
+   2) แกนนับจำนวนเป็นจำนวนเต็ม (ไม่มี 0.5, 1.5 รายการ)
+   3) เส้นแนวโน้มไม่โค้งเกินจริง (monotone — ไม่พุ่งเกินค่าจริง/ไม่ติดลบ)
+   4) แท่งกราฟปลายมน 4px ฐานตรง
+   5) ชื่อ Maker ยาว → กราฟแท่งแนวนอน ไม่ต้องเอียงตัวหนังสือ
+   6) กราฟที่ไม่มีข้อมูล → ขึ้นข้อความ "ยังไม่มีข้อมูลในช่วงนี้" แทนแกนเปล่า */
+(function(){
+  if (!window.Chart) return;
+  const Base = window.Chart;
+  const HBAR = { chartMaker: 1 };              // กราฟแท่งตั้ง → แนวนอน
+  const isCount = s => !(s && s.ticks && typeof s.ticks.callback === 'function');
+
+  function fix(item, cfg) {
+    if (!cfg || typeof cfg !== 'object') return;
+    const el = item && (item.canvas || item);
+    const id = el && el.id || '';
+    const o = cfg.options = cfg.options || {};
+    const data = cfg.data || {};
+    const sets = data.datasets || [];
+    const type = cfg.type;
+
+    /* 1) กราฟ 2 แกน: ซ่อนชุดข้อมูลแกนขวา ให้ไปโชว์ใน tooltip แทน */
+    if (o.scales && o.scales.y1) {
+      const tipSets = sets.filter(d => d.yAxisID === 'y1');
+      if (tipSets.length) {
+        tipSets.forEach(d => { d.hidden = true; d._ccipTip = true; });
+        o.scales.y1.display = false;
+        o.plugins = o.plugins || {};
+        const lg = o.plugins.legend = o.plugins.legend || {};
+        lg.labels = lg.labels || {};
+        const of = lg.labels.filter;
+        lg.labels.filter = (it, d) => !(d.datasets[it.datasetIndex] || {})._ccipTip && (!of || of(it, d));
+        lg.onClick = function(){};
+        const tt = o.plugins.tooltip = o.plugins.tooltip || {};
+        tt.callbacks = tt.callbacks || {};
+        const ofo = tt.callbacks.footer;
+        tt.callbacks.footer = function(items) {
+          const base = ofo ? ofo.apply(this, arguments) : '';
+          if (!items || !items.length) return base;
+          const i = items[0].dataIndex, ch = items[0].chart;
+          const lines = ch.data.datasets.filter(d => d._ccipTip).map(d => `${d.label}: ${d.data[i] ?? '–'}%`);
+          return [].concat(base || [], lines);
+        };
+      }
+    }
+
+    /* 5) แท่งตั้งที่ชื่อยาว → แนวนอน */
+    if (HBAR[id] && type === 'bar' && o.indexAxis !== 'y' && o.scales) {
+      o.indexAxis = 'y';
+      const x = o.scales.x || {}, y = o.scales.y || {};
+      if (x.ticks) { delete x.ticks.maxRotation; delete x.ticks.minRotation; }
+      o.scales = Object.assign({}, o.scales, { x: y, y: x });
+      if (o.scales.y.ticks) o.scales.y.ticks.autoSkip = false;
+      if (el && el.parentElement) {
+        const n = (data.labels || []).length;
+        el.parentElement.style.height = Math.max(180, n * 30 + 40) + 'px';
+      }
+    }
+
+    /* 2) แกนนับจำนวน = จำนวนเต็ม */
+    if (o.scales) Object.keys(o.scales).forEach(k => {
+      const s = o.scales[k]; if (!s || s.type === 'category' || s.type === 'time') return;
+      if (isCount(s)) { s.ticks = s.ticks || {}; if (s.ticks.precision === undefined) s.ticks.precision = 0; }
+    });
+    else if (type === 'bar' || type === 'line') {
+      o.scales = {}; const v = o.indexAxis === 'y' ? 'x' : 'y';
+      o.scales[v] = { ticks: { precision: 0 }, beginAtZero: true };
+    }
+
+    sets.forEach(d => {
+      const t = d.type || type;
+      /* 3) เส้นไม่โค้งเกินค่าจริง */
+      if (t === 'line' && (d.tension || (o.elements && o.elements.line && o.elements.line.tension))) d.cubicInterpolationMode = 'monotone';
+      /* 4) แท่งปลายมน ฐานตรง */
+      if (t === 'bar') {
+        if (d.borderRadius === undefined || (typeof d.borderRadius === 'number' && d.borderRadius < 4)) d.borderRadius = 4;
+        if (d.borderSkipped === undefined || d.borderSkipped === false) d.borderSkipped = 'start';
+      }
+    });
+  }
+
+  function CCIPChartFix(item, cfg) {
+    try { fix(item, cfg); } catch (e) { console.warn('[chart-fix]', e); }
+    return new Base(item, cfg);
+  }
+  Object.setPrototypeOf(CCIPChartFix, Base);
+  CCIPChartFix.prototype = Base.prototype;
+  window.Chart = CCIPChartFix;
+
+  /* 6) ข้อความเมื่อไม่มีข้อมูล (แท่ง/เส้น) */
+  const Reg = Base.register ? Base : Object.getPrototypeOf(Base);
+  try {
+    Reg.register({
+      id: 'ccipEmpty',
+      afterDraw(chart) {
+        const t = chart.config.type;
+        if (t === 'doughnut' || t === 'pie' || !chart.chartArea) return;
+        const ds = chart.data.datasets || [];
+        const labels = chart.data.labels || [];
+        const any = ds.some(d => !d._ccipTip && (d.data || []).some(v => (typeof v === 'object' && v ? (v.y ?? v.x) : v) > 0));
+        if (labels.length && any) return;
+        const { ctx, chartArea: a } = chart;
+        const dark = document.body.classList.contains('dark-theme');
+        ctx.save();
+        ctx.fillStyle = dark ? 'rgba(17,24,39,.72)' : 'rgba(255,255,255,.78)';
+        ctx.fillRect(a.left, a.top, a.right - a.left, a.bottom - a.top);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = dark ? '#94A3B8' : '#5B6B82';
+        ctx.font = `500 13px 'IBM Plex Sans Thai','Sarabun',sans-serif`;
+        ctx.fillText(document.documentElement.lang === 'en' || localStorage.getItem('prpo_lang') === 'en' ? 'No data for this period' : 'ยังไม่มีข้อมูลในช่วงนี้', (a.left + a.right) / 2, (a.top + a.bottom) / 2);
+        ctx.restore();
+      }
+    });
+  } catch (e) { console.warn('[chart-fix] empty plugin', e); }
+})();
+</script>
 
 <script id="boot-end">(function(){function go(){setTimeout(function(){requestAnimationFrame(function(){window.__bootDone&&window.__bootDone();});},80);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script>
 </body>
