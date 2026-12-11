@@ -25630,7 +25630,7 @@ function endTour() {
       if (!opt || opt.text === undefined || opt.text === null || !chart.chartArea) return;
       const { ctx, chartArea: a } = chart;
       const cx = (a.left + a.right) / 2, cy = (a.top + a.bottom) / 2;
-      const size = Math.max(18, Math.min(30, (a.bottom - a.top) * 0.16));
+      const _ir = ((chart.getDatasetMeta(0).data || [])[0] || {}).innerRadius || ((a.bottom - a.top) * 0.3); const size = Math.max(13, Math.min(30, _ir * 0.46));
       ctx.save();
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = `600 ${size}px ${DISPLAY}`;
@@ -34181,6 +34181,317 @@ html body.dark-theme:not(#_) .mkm-mapbox{background:#111827 !important}
   } catch (e) { console.warn('[chart-fix] empty plugin', e); }
 })();
 </script>
+<style id="ccipEnt">
+/* ═══ ENTERPRISE LAYER — โครงหน้า Dashboard/KPI/สรุป + กรอบกราฟ ระดับองค์กร ═══
+   แนวคิด: "แผงควบคุมจัดซื้อ" — ตัวเลขเป็นพระเอก, กรอบเรียบ, ข้อมูลเป็นแถบเดียว
+   ไม่ใช่การ์ดแยกชิ้นที่มีเงา/แถบสีบนทุกใบ */
+body{--ent-line:color-mix(in srgb,var(--border) 100%,transparent);--ent-ink:var(--text);--ent-mute:var(--muted);--ent-panel:var(--surface)}
+body.dark-theme{--ent-line:rgba(148,163,184,.16);--ent-panel:rgba(17,24,39,.72)}
+
+/* ── 1. แถบ KPI: การ์ดหลายใบ → แถบเดียว แบ่งด้วยเส้นบาง ── */
+html body:not(#_) #mainWrap :is(.stat-grid,#kpiRow,.exec-kpi-grid,#summaryHeroGrid,.wp-kpi-grid,.cer-stats-grid){
+  gap:0 !important; background:var(--ent-panel); border:1px solid var(--ent-line); border-radius:var(--ds-r-xl,18px) !important;
+  overflow:hidden; box-shadow:var(--ds-sh-1) !important;
+}
+html body:not(#_) #mainWrap :is(.stat-grid,#kpiRow,.exec-kpi-grid,#summaryHeroGrid,.wp-kpi-grid,.cer-stats-grid) > *{
+  border:0 !important; border-radius:0 !important; box-shadow:none !important; background:transparent !important;
+  border-left:1px solid var(--ent-line) !important; transform:none !important; margin:0 !important;
+}
+html body:not(#_) #mainWrap :is(.stat-grid,#kpiRow,.exec-kpi-grid,#summaryHeroGrid,.wp-kpi-grid,.cer-stats-grid) > *:first-child{border-left:0 !important}
+/* ตัดแถบสีด้านบน/ขีดตกแต่งของการ์ดเดิม */
+html body:not(#_) #mainWrap :is(.stat-card,.summary-hero-card,.exec-kpi-card,.kpi-card,.wp-kpi-card)::before,
+html body:not(#_) #mainWrap :is(.stat-card,.summary-hero-card,.exec-kpi-card,.kpi-card,.wp-kpi-card)::after{display:none !important}
+html body:not(#_) #mainWrap .stat-card :is(.stat-bar,.stat-line,.stat-progress,[class*=spark]){opacity:.55}
+/* ตัวเลข: ใหญ่ หนาพอดี ความกว้างเท่ากัน */
+html body:not(#_) #mainWrap :is(.stat-value,.stat-num,.summary-hero-value,.exec-kpi-value,.kpi-value,.wp-kpi-value,.stat-card .num){
+  font-variant-numeric:tabular-nums; letter-spacing:-.02em; font-weight:650 !important; line-height:1.05;
+}
+html body:not(#_) #mainWrap :is(.exec-kpi-value,.summary-hero-value,.stat-value){font-size:clamp(1.6rem,2.1vw,2.05rem) !important}
+/* ป้ายชื่อ: ตัวปกติ ไม่ตัวพิมพ์ใหญ่ทั้งหมด */
+html body:not(#_) #mainWrap :is(.stat-label,.summary-hero-label,.exec-kpi-label,.kpi-label,.wp-kpi-label){
+  text-transform:none !important; letter-spacing:0 !important; font-size:12.5px !important; font-weight:600 !important; color:var(--ent-mute) !important;
+}
+html body:not(#_) #mainWrap :is(.summary-hero-sub,.exec-kpi-trend,.stat-sub){font-size:11.5px !important;color:var(--ent-mute) !important;opacity:.9}
+/* ไอคอน: เล็กลง สีเดียวโทนเรียบ */
+html body:not(#_) #mainWrap :is(.stat-icon-wrap,.summary-hero-icon,.exec-kpi-icon){
+  width:30px !important;height:30px !important;min-width:30px;border-radius:9px !important;
+  background:color-mix(in srgb,var(--accent) 9%,transparent) !important;color:var(--accent) !important;box-shadow:none !important;
+}
+html body:not(#_) #mainWrap :is(.stat-icon-wrap,.summary-hero-icon) svg{width:16px !important;height:16px !important;color:inherit !important;stroke:currentColor !important;fill:none !important}
+html body:not(#_) #mainWrap :is(.stat-icon-wrap,.summary-hero-icon) svg *{stroke:currentColor !important}
+/* ตัวเลข KPI สีหมึกเดียว — เน้นสีแดงเฉพาะตัวที่ต้องตามงาน */
+html body:not(#_) #mainWrap #summaryHeroGrid .summary-hero-value{color:var(--ent-ink) !important}
+html body:not(#_) #mainWrap #summaryHeroGrid .h-incomplete .summary-hero-value{color:var(--danger) !important}
+html body:not(#_) #mainWrap #summaryHeroGrid .h-incomplete .summary-hero-icon{background:color-mix(in srgb,var(--danger) 10%,transparent) !important;color:var(--danger) !important}
+/* สีเตือน (แดง) คงไว้เฉพาะตัวเลขที่ต้องระวัง */
+html body:not(#_) #mainWrap .stat-card.danger .stat-icon-wrap,html body:not(#_) #mainWrap .stat-card.fail .stat-icon-wrap{background:color-mix(in srgb,var(--danger) 10%,transparent) !important;color:var(--danger) !important}
+html body:not(#_) #mainWrap #kpiRow .kpi-card{padding:14px 18px !important}
+html body:not(#_) #mainWrap #kpiRow .kpi-dot{width:8px !important;height:8px !important;box-shadow:none !important}
+@media (max-width:900px){
+  html body:not(#_) #mainWrap :is(.stat-grid,#kpiRow,.exec-kpi-grid,#summaryHeroGrid,.wp-kpi-grid,.cer-stats-grid){grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  html body:not(#_) #mainWrap :is(.stat-grid,#kpiRow,.exec-kpi-grid,#summaryHeroGrid,.wp-kpi-grid,.cer-stats-grid) > *{border-left:0 !important;border-top:1px solid var(--ent-line) !important}
+  html body:not(#_) #mainWrap :is(.stat-grid,#kpiRow,.exec-kpi-grid,#summaryHeroGrid,.wp-kpi-grid,.cer-stats-grid) > *:nth-child(2n){border-left:1px solid var(--ent-line) !important}
+  html body:not(#_) #mainWrap :is(.stat-grid,#kpiRow,.exec-kpi-grid,#summaryHeroGrid,.wp-kpi-grid,.cer-stats-grid) > *:nth-child(-n+2){border-top:0 !important}
+}
+
+/* ── 2. หัวหน้า Dashboard / KPI: เรียบ ตัดป้าย "Live · Real-Time" ── */
+html body:not(#_) #mainWrap .dash-hero-badge{display:none !important}
+html body:not(#_) #mainWrap :is(.dash-hero,.exec-hero){background:var(--ent-panel) !important;border:1px solid var(--ent-line) !important;box-shadow:var(--ds-sh-1) !important;border-left-width:1px !important}
+html body:not(#_) #mainWrap :is(.dash-hero,.exec-hero)::before{display:none !important}
+@media (max-width:640px){html body:not(#_) #mainWrap .dash-hero-stats{grid-template-columns:repeat(3,minmax(0,1fr)) !important;width:100%;gap:8px !important}html body:not(#_) #mainWrap .dash-hero-stat{min-width:0 !important;padding:10px !important}}
+html body:not(#_) #mainWrap :is(.dash-hero-title,.exec-hero-title){letter-spacing:-.015em;font-weight:700 !important}
+
+/* ── 3. กรอบกราฟ: หัวเรื่อง + บรรทัดสรุปผล + เส้นคั่น ── */
+html body:not(#_) #mainWrap :is(.chart-card,.exec-panel){background:var(--ent-panel) !important;border:1px solid var(--ent-line) !important;padding:18px 20px 16px !important}
+html body:not(#_) #mainWrap :is(.chart-card,.exec-panel)::before{display:none !important}
+html body:not(#_) #mainWrap :is(.chart-header,.exec-panel-head){padding-bottom:12px !important;margin-bottom:14px !important;border-bottom:1px solid var(--ent-line) !important;align-items:flex-start !important}
+html body:not(#_) #mainWrap :is(.chart-title,.exec-panel-title){font-size:14.5px !important;font-weight:700 !important;letter-spacing:-.005em;text-transform:none !important;color:var(--ent-ink) !important}
+html body:not(#_) #mainWrap .ccx-head{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+html body:not(#_) #mainWrap .ccx-insight{margin:0;font-size:12.5px;line-height:1.45;color:var(--ent-mute);font-weight:500}
+html body:not(#_) #mainWrap .ccx-insight b{color:var(--ent-ink);font-weight:700;font-variant-numeric:tabular-nums}
+html body:not(#_) #mainWrap .ccx-insight:empty{display:none}
+html body:not(#_) #mainWrap .exec-panel > .ccx-head{padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--ent-line)}
+html body:not(#_) #mainWrap .exec-panel .exec-panel-title{border:0 !important;padding:0 !important;margin:0 !important}
+html body:not(#_) #mainWrap :is(.dash-chart-row-2,.dash-chart-row-3,.exec-grid-2,.summary-grid){gap:16px !important}
+</style>
+<script id="ccipEntJs">
+(function(){
+  if (!window.Chart) return;
+  const Base = Object.getPrototypeOf(window.Chart).register ? Object.getPrototypeOf(window.Chart) : window.Chart;
+  const EN = () => localStorage.getItem('prpo_lang') === 'en';
+  const dark = () => document.body.classList.contains('dark-theme');
+  /* บรรทัดสรุปผลใต้หัวกราฟ (คำนวณจากข้อมูลจริงในกราฟ) */
+  const fmt = v => Number(v).toLocaleString(EN() ? 'en-US' : 'th-TH', { maximumFractionDigits: 1 });
+  function insight(ch) {
+    const L = ch.data.labels || []; const ds = (ch.data.datasets || []).filter(d => !d._ccipTip && !d.hidden);
+    if (!L.length || !ds.length) return '';
+    const num = v => typeof v === 'object' && v ? +(v.y ?? v.x) || 0 : +v || 0;
+    const t = ch.config.type;
+    if (t === 'doughnut' || t === 'pie') {
+      const d = ds[0].data.map(num); const tot = d.reduce((a, b) => a + b, 0); if (!tot) return '';
+      const i = d.indexOf(Math.max(...d)); const p = Math.round(d[i] / tot * 100);
+      return EN() ? `<b>${L[i]}</b> is the largest share at <b>${p}%</b> of ${fmt(tot)}.` : `<b>${L[i]}</b> มากที่สุด <b>${p}%</b> จากทั้งหมด ${fmt(tot)}`;
+    }
+    const timeyPre = L.length >= 6;
+    let d = ds[0].data.map(num);
+    const multiCat = ds.length > 1 && !(timeyPre && /20\d\d|ม\.ค|มิ\.ย|ธ\.ค|jan|dec/i.test(L.join(' ')));
+    if (multiCat) d = L.map((_, j) => ds.reduce((a, x) => a + num((x.data || [])[j]), 0));
+    const tot = d.reduce((a, b) => a + b, 0); if (!tot) return '';
+    let pct = false; try { const sc = Object.values(ch.options.scales || {}).find(x => x.ticks && typeof x.ticks.callback === 'function' && x.display !== false && /%/.test(String(x.ticks.callback.call(x, 50, 0, [])))); pct = !!sc; } catch (e) {}
+    pct = pct || /%|rate|อัตรา/i.test(ds[0].label || '');
+    const u = pct ? '%' : '';
+    const mx = Math.max(...d); const i = d.indexOf(mx);
+    const timey = L.length >= 6 && /20\d\d|ม\.ค|ก\.พ|มี\.ค|เม\.ย|พ\.ค|มิ\.ย|ก\.ค|ส\.ค|ก\.ย|ต\.ค|พ\.ย|ธ\.ค|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec/i.test(L.join(' '));
+    const name = ds.length > 1 && !multiCat ? (ds[0].label || '') : '';
+    if (timey) {
+      const nz = d.filter(v => v > 0).length;
+      return EN() ? `${name ? name + ' ' : ''}peaked in <b>${L[i]}</b> at <b>${fmt(mx)}${u}</b>; ${nz} of ${L.length} periods have activity.`
+                  : `${name ? name + ' ' : ''}สูงสุดที่ <b>${L[i]}</b> <b>${fmt(mx)}${u}</b> มีข้อมูล ${nz} จาก ${L.length} ช่วง`;
+    }
+    if (pct) return EN() ? `<b>${L[i]}</b> is highest at <b>${fmt(mx)}%</b>.` : `<b>${L[i]}</b> สูงสุด <b>${fmt(mx)}%</b>`;
+    const p = Math.round(mx / tot * 100);
+    if (L.length === 1) return EN() ? `<b>${L[0]}</b>: <b>${fmt(mx)}</b>` : `<b>${L[0]}</b> จำนวน <b>${fmt(mx)}</b>`;
+    return EN() ? `<b>${L[i]}</b> leads with <b>${fmt(mx)}</b> (${p}% of the top ${L.length}).`
+                : `<b>${L[i]}</b> สูงสุด <b>${fmt(mx)}</b> คิดเป็น ${p}% ของ ${L.length} อันดับแรก`;
+  }
+  function slot(canvas) {
+    const card = canvas.closest('.chart-card,.exec-panel'); if (!card) return null;
+    let el = card.querySelector(':scope .ccx-insight'); if (el) return el;
+    const title = card.querySelector('.chart-title,.exec-panel-title'); if (!title) return null;
+    const head = document.createElement('div'); head.className = 'ccx-head';
+    title.parentNode.insertBefore(head, title); head.appendChild(title);
+    el = document.createElement('p'); el.className = 'ccx-insight'; head.appendChild(el);
+    return el;
+  }
+  try {
+    Base.register({
+      id: 'ccipInsight',
+      afterUpdate(ch) {
+        try {
+          const cards = ch.canvas.closest('.chart-card,.exec-panel'); if (!cards) return;
+          if (cards.querySelectorAll('canvas').length > 1) return;   /* การ์ดที่มีหลายกราฟ ไม่สรุป */
+          const el = slot(ch.canvas); if (!el) return;
+          el.innerHTML = insight(ch);
+        } catch (e) {}
+      }
+    });
+  } catch (e) { console.warn('[ent-insight]', e); }
+
+})();
+</script>
+<script id="ccipChartPro">
+/* ═══ CHART PRO — สไตล์กราฟระดับพรีเมียม (ปรับหลังสร้างกราฟ ทับทุกชั้นเดิม) ═══ */
+(function(){
+  if (!window.Chart) return;
+  const Prev = window.Chart;
+  const Reg = Prev.register ? Prev : Object.getPrototypeOf(Prev);
+  const dark = () => document.body.classList.contains('dark-theme');
+  const FONT = "'IBM Plex Sans Thai','Sarabun',system-ui,sans-serif";
+  const C = () => dark()
+    ? { ink:'#E5EAF3', sub:'#94A3B8', grid:'rgba(148,163,184,.12)', track:'rgba(148,163,184,.10)', surf:'#0F172A' }
+    : { ink:'#0F172A', sub:'#64748B', grid:'rgba(15,23,42,.06)', track:'rgba(15,23,42,.045)', surf:'#FFFFFF' };
+  const accent = () => getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#1E56F0';
+  const rgba = (c, a) => { const m = String(c).trim().match(/^#([0-9a-f]{6})$/i); if (!m) return c; const n = parseInt(m[1],16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; };
+  const fmt = v => (+v || 0).toLocaleString('en-US', { maximumFractionDigits: 1 });
+  const isPct = ch => { try { return Object.values(ch.config.options.scales || {}).some(s => s && s.ticks && typeof s.ticks.callback === 'function' && s.display !== false && /%/.test(String(s.ticks.callback.call(s, 50, 0, [])))); } catch (e) { return false; } };
+
+  function pro(ch) {
+    const cfg = ch.config, o = cfg.options, type = cfg.type, data = cfg.data;
+    const sets = data.datasets || [];
+    o.layout = Object.assign({}, o.layout, { padding: { top: 8, right: 12, bottom: 0, left: 0 } });
+    o.animation = Object.assign({}, typeof o.animation === 'object' ? o.animation : {}, { duration: 650, easing: 'easeOutQuart' });
+    const lg = o.plugins && o.plugins.legend;
+    if (lg && lg.display !== false && lg.labels) {
+      lg.labels.font = { family: FONT, size: 12, weight: '500' };
+      lg.labels.color = C().ink; lg.labels.boxWidth = 8; lg.labels.boxHeight = 8; lg.labels.padding = 16;
+      lg.labels.usePointStyle = true; lg.labels.pointStyle = 'circle';
+    }
+
+    if (type === 'doughnut' || type === 'pie') {
+      const d = sets[0]; if (!d) return;
+      d.borderWidth = 0; d.borderRadius = 8; d.spacing = 3; d.hoverOffset = 6;
+      o.cutout = '78%';
+      /* legend ข้างวง พร้อมจำนวนและ % */
+      const card = ch.canvas.closest('.chart-card,.exec-panel');
+      const wide = (card ? card.clientWidth : ch.canvas.clientWidth) > 420;
+      if (lg && lg.display !== false) {
+        lg.position = wide ? 'right' : 'bottom'; lg.align = 'center'; o.radius = wide ? '92%' : '84%';
+        lg.labels.padding = wide ? 14 : 12;
+        lg.labels.generateLabels = c => {
+          const ds = c.data.datasets[0] || { data: [] }; const tot = ds.data.reduce((a, b) => a + (+b || 0), 0) || 1;
+          const bg = c.getDatasetMeta(0).controller ? null : null;
+          return (c.data.labels || []).map((l, i) => {
+            const st = c.getDatasetMeta(0).controller.getStyle(i);
+            const v = +ds.data[i] || 0;
+            return { text: `${l}  ${fmt(v)} (${Math.round(v / tot * 100)}%)`, fillStyle: st.backgroundColor, strokeStyle: st.backgroundColor,
+                     lineWidth: 0, hidden: !c.getDataVisibility(i), index: i, pointStyle: 'circle', fontColor: C().ink };
+          });
+        };
+      }
+      return;
+    }
+
+    if (lg && lg.display !== false && lg.labels && !lg.labels._ccipFill) {
+      const og = lg.labels.generateLabels || Reg.defaults.plugins.legend.labels.generateLabels;
+      lg.labels.generateLabels = c => og(c).map(it => { const d = c.data.datasets[it.datasetIndex] || {}; const sc = typeof d.borderColor === 'string' ? d.borderColor : null;
+        if (typeof it.fillStyle !== 'string' && sc) it.fillStyle = sc; if (it.fillStyle && typeof it.fillStyle === 'string') it.strokeStyle = it.fillStyle; it.lineWidth = 0; it.pointStyle = 'circle'; return it; });
+      lg.labels._ccipFill = true;
+    }
+    const horiz = o.indexAxis === 'y';
+    const vAx = horiz ? 'x' : 'y', cAx = horiz ? 'y' : 'x';
+    const sc = o.scales = o.scales || {};
+    const vs = sc[vAx] = sc[vAx] || {}, cs = sc[cAx] = sc[cAx] || {};
+    const multi = sets.filter(s => !s.hidden).length > 1;
+    const stacked = !!(vs.stacked || cs.stacked);
+    /* แกน: เรียบ ไม่มีเส้นขอบ */
+    [vs, cs].forEach(s => { s.border = { display: false }; s.ticks = s.ticks || {}; s.ticks.font = { family: FONT, size: 11.5, weight: '500' }; s.ticks.color = C().sub; });
+    cs.grid = { display: false }; cs.ticks.padding = 8;
+    vs.grid = Object.assign({}, vs.grid, { color: C().grid, drawTicks: false, lineWidth: 1, borderDash: [] }); vs.ticks.padding = 10; vs.ticks.maxTicksLimit = 5;
+    vs.beginAtZero = true;
+
+    const anyBar = sets.some(s => (s.type || type) === 'bar');
+    if (anyBar && horiz && !multi) {
+      /* อันดับแนวนอน: แท่งมนเต็ม รางพื้นหลัง ตัวเลขท้ายแท่ง ไม่มีแกนค่า */
+      vs.display = false; vs.grid.display = false;
+      cs.ticks.font = { family: FONT, size: 12, weight: '600' }; cs.ticks.color = C().ink; cs.ticks.autoSkip = false;
+      o.layout.padding.right = 56;
+      sets.forEach(s => { s.borderRadius = 999; s.borderSkipped = false; s.barThickness = 14; s.maxBarThickness = 16; s.categoryPercentage = .9; s.barPercentage = .9; });
+      const n = (data.labels || []).length, wrap = ch.canvas.parentElement;
+      if (wrap && n) { const need = n * 34 + 16; if (wrap.clientHeight < need) wrap.style.height = need + 'px'; }
+      o._ccipPro = { track: true, labels: 'end' };
+    } else if (anyBar) {
+      if (horiz) { const n = (data.labels || []).length, wrap = ch.canvas.parentElement; if (wrap && n) { const need = n * 34 + 56; if (wrap.clientHeight < need) wrap.style.height = need + 'px'; } }
+      sets.forEach(s => {
+        if ((s.type || type) !== 'bar') return;
+        s.borderRadius = stacked ? 4 : 6; s.borderSkipped = stacked ? 'middle' : 'start';
+        s.maxBarThickness = horiz ? 16 : (multi ? 22 : 34); s.categoryPercentage = multi ? .62 : .58; s.barPercentage = multi ? .86 : 1;
+      });
+      if (stacked) sets.forEach(s => { s.borderSkipped = false; s.borderWidth = 2; s.borderColor = C().surf; });
+      o._ccipPro = { track: false, labels: (data.labels || []).length <= 14 && !stacked && !multi ? 'top' : '' };
+    }
+    sets.forEach(s => {
+      if ((s.type || type) !== 'line') return;
+      s.tension = .38; s.cubicInterpolationMode = 'monotone';
+      s.borderWidth = 2.5; s.pointRadius = 0; s.pointHoverRadius = 5; s.pointHitRadius = 16; s.pointHoverBorderWidth = 2;
+      const base = typeof s.borderColor === 'string' ? s.borderColor : accent();
+      if (s.fill !== false) {
+        s.fill = 'origin';
+        s.backgroundColor = c => { const a = c.chart.chartArea; if (!a) return rgba(base, .1); const g = c.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, rgba(base, dark() ? .32 : .2)); g.addColorStop(1, rgba(base, 0)); return g; };
+      }
+      if (!o._ccipPro) o._ccipPro = { track: false, labels: '' };
+    });
+    if (o.plugins && o.plugins.tooltip) { o.plugins.tooltip.mode = horiz ? 'nearest' : 'index'; o.plugins.tooltip.intersect = false; }
+    o.interaction = { mode: horiz ? 'nearest' : 'index', intersect: false, axis: horiz ? 'y' : 'x' };
+    o._ccipPro && (o._ccipPro.pct = isPct(ch));
+  }
+
+  /* วาดรางพื้นหลัง + ตัวเลขบนแท่ง */
+  try {
+    Reg.register({
+      id: 'ccipPro',
+      resize(ch) { if (ch._ccipRz) return; ch._ccipRz = 1; requestAnimationFrame(() => { ch._ccipRz = 0; try { ch.update('none'); } catch (e) {} }); },
+      beforeDatasetsDraw(ch) {
+        const P = ch.config.options._ccipPro; if (!P || !P.track) return;
+        const { ctx, chartArea: a } = ch; const meta = ch.getDatasetMeta(0); if (!meta || meta.hidden) return;
+        ctx.save(); ctx.fillStyle = C().track;
+        meta.data.forEach(b => { const h = b.height || 14; const y = b.y - h / 2; const r = h / 2;
+          ctx.beginPath(); ctx.roundRect ? ctx.roundRect(a.left, y, a.right - a.left, h, r) : ctx.rect(a.left, y, a.right - a.left, h); ctx.fill(); });
+        ctx.restore();
+      },
+      afterDatasetsDraw(ch) {
+        const P = ch.config.options._ccipPro; if (!P || !P.labels) return;
+        const { ctx } = ch; const c = C();
+        ctx.save(); ctx.font = `600 11.5px ${FONT}`; ctx.fillStyle = c.ink;
+        ch.data.datasets.forEach((ds, di) => {
+          const meta = ch.getDatasetMeta(di); if (meta.hidden || ds._ccipTip || (ds.type || ch.config.type) !== 'bar') return;
+          meta.data.forEach((b, i) => {
+            const raw = ds.data[i]; const v = typeof raw === 'object' && raw ? (raw.x ?? raw.y) : raw; if (!(+v > 0)) return;
+            const txt = fmt(v) + (P.pct ? '%' : '');
+            if (P.labels === 'end') { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, b.x + 8, b.y); }
+            else { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillStyle = c.sub; ctx.fillText(txt, b.x, b.y - 5); }
+          });
+        });
+        ctx.restore();
+      }
+    });
+  } catch (e) { console.warn('[chart-pro] plugin', e); }
+
+  function ProChart(item, cfg) {
+    const ch = new Prev(item, cfg);
+    try { pro(ch); ch.update('none'); } catch (e) { console.warn('[chart-pro]', e); }
+    return ch;
+  }
+  Object.setPrototypeOf(ProChart, Prev);
+  ProChart.prototype = Prev.prototype;
+  window.Chart = ProChart;
+
+  /* เปิดหน้า → ปรับขนาดกราฟให้พอดีกรอบจริง (กราฟที่สร้างตอนหน้าซ่อนอยู่) */
+  const refit = () => { try { document.querySelectorAll('.page.active canvas').forEach(cv => { const ch = Reg.getChart ? Reg.getChart(cv) : null; if (ch) { ch.resize(); try { pro(ch); } catch (e) {} ch.update('none'); } }); } catch (e) {} };
+  if (typeof window.showPage === 'function') {
+    const sp = window.showPage;
+    window.showPage = function () { const r = sp.apply(this, arguments); setTimeout(refit, 140); setTimeout(refit, 700); return r; };
+  }
+  addEventListener('resize', () => { clearTimeout(refit._t); refit._t = setTimeout(refit, 200); });
+
+  /* สลับธีม → ปรับสีแกน/ตัวอักษรตามโหมด */
+  let t; new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => {
+    try { Object.values(Reg.instances || {}).forEach(ch => { try { pro(ch); ch.update('none'); } catch (e) {} }); } catch (e) {}
+  }, 60); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+})();
+</script>
+<style id="ccipChartProCss">
+html body:not(#_) #mainWrap :is(.chart-card,.exec-panel) .chart-wrap{position:relative}
+/* รายการอันดับ / แถบสัดส่วน (HTML) ให้หน้าตาเดียวกับกราฟแท่ง */
+html body:not(#_) #mainWrap .maker-bar{height:10px !important;border-radius:999px !important;background:rgba(15,23,42,.05) !important;overflow:hidden}
+html body.dark-theme:not(#_) #mainWrap .maker-bar{background:rgba(148,163,184,.10) !important}
+html body:not(#_) #mainWrap .maker-fill{border-radius:999px !important;background:var(--accent) !important}
+html body:not(#_) #mainWrap .maker-row{padding:9px 0 !important}
+html body:not(#_) #mainWrap .maker-row-name{font-weight:600}
+html body:not(#_) #mainWrap .maker-count{font-family:inherit !important;font-variant-numeric:tabular-nums;font-weight:600}
+html body:not(#_) #mainWrap #page-summary [style*="height:6px;background:var(--surface2)"]{height:10px !important;background:rgba(15,23,42,.05) !important}
+html body.dark-theme:not(#_) #mainWrap #page-summary [style*="height:6px;background:var(--surface2)"]{background:rgba(148,163,184,.10) !important}
+html body:not(#_) #mainWrap #page-summary [style*="font-family:var(--mono)"]{font-family:inherit !important;font-weight:600;font-variant-numeric:tabular-nums}
+</style>
 
 <script id="boot-end">(function(){function go(){setTimeout(function(){requestAnimationFrame(function(){window.__bootDone&&window.__bootDone();});},80);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script>
 </body>
