@@ -18768,11 +18768,12 @@ function wlLoadRememberedCreds() {
  const saved = localStorage.getItem(REMEMBER_KEY);
  if (!saved) return;
  const { id, password } = JSON.parse(saved);
+ if (password) localStorage.setItem(REMEMBER_KEY, JSON.stringify({ id }));
  const idInput = document.getElementById('wlUserId');
  const passInput = document.getElementById('wlPassword');
  const rememberCheckbox = document.getElementById('wlRemember');
  if (idInput) idInput.value = id || '';
- if (passInput) passInput.value = password || '';
+ if (passInput && id) setTimeout(() => { try { passInput.focus(); } catch (e) {} }, 50);
  if (rememberCheckbox) rememberCheckbox.checked = true;
  } catch (e) { /* ignore malformed saved data */ }
 }
@@ -18823,7 +18824,7 @@ function wlLogin() {
  wlClearError();
 
  if (rememberCheckbox && rememberCheckbox.checked) {
- localStorage.setItem(REMEMBER_KEY, JSON.stringify({ id: idVal, password: passVal }));
+ localStorage.setItem(REMEMBER_KEY, JSON.stringify({ id: idVal }));
  } else {
  localStorage.removeItem(REMEMBER_KEY);
  }
@@ -33888,6 +33889,63 @@ html[data-uiz] #sidebar{min-height:calc(100vh / var(--uiz))}
   var t; window.addEventListener('resize', function(e){ if (!e.isTrusted) return; clearTimeout(t); t = setTimeout(apply, 150); });
 })();
 </script>
+<style id="a11yPolish">
+/* ═══ A11Y POLISH — คอนทราสต์ / ขนาดตัวอักษรมือถือ / ขนาดปุ่มนิ้ว / toast ═══ */
+
+/* 1) โหมดมืด: ปุ่ม/แท็บที่พื้นเป็นสี accent สว่าง (#6D95FF) → ตัวหนังสือสีกรมเข้มแทนขาว (2.8:1 → 6.4:1) */
+html body.dark-theme:not(#_) :is(.btn-primary,.modal-foot .btn-primary,.cer-mode-btn.active,.tour-btn.primary,.view-toggle button.active,.page-btn.active,
+ .gx-btn.primary,.gx-pager button.on,.mk-tab.on,.gd-seg button.on,#page-costsaving .csx-seg button.on,
+ .pxo-tag,.pxo-msg button,.pxo-av-txt,.pxo-chat-form .pxo-send,.pu-qu-save,.spro-cat.on b,.pt-chip.on b,.step-badge,.sp-map-pin,.pdt-go,
+ #todoViewListBtn.active){color:#0B1430 !important}
+html body.dark-theme:not(#_) [style*="background:var(--accent)"][style*="color:#fff"]{color:#0B1430 !important}
+html body.dark-theme:not(#_) :is(.btn-primary,.cer-mode-btn.active,.pdt-go,.gx-btn.primary,.pu-qu-save) :is(svg,i,span,b,.cer-mode-n){color:inherit !important;stroke:currentColor}
+html body.dark-theme:not(#_) .cer-mode-btn.active .cer-mode-n{background:rgba(11,20,48,.16) !important}
+html body.dark-theme:not(#_) ::selection{color:#0B1430}
+
+/* 2) โหมดสว่าง: ตัวหนังสือสถานะที่จางเกินมาตรฐาน 4.5:1 */
+html body:not(.dark-theme):not(#_) .dsx-st.warn{color:#B45309}
+html body:not(.dark-theme):not(#_) .badge{color:#B91C1C}
+html body:not(.dark-theme):not(#_) .badge.badge-progress{color:#92400E}
+html body:not(.dark-theme):not(#_) .spro-cat.on{color:color-mix(in srgb,var(--accent) 82%,#000)}
+html body:not(#_) .pt-del{background:#C8323A !important}
+html body:not(#_) .sp-delbar button.danger{background:#C8323A !important}
+html body:not(.dark-theme):not(#_) #accountPopover button.danger{color:#B42318}
+
+/* 3) ตัวป้ายสถานะเล็กสุดไม่ต่ำกว่า 11px */
+html body:not(#_) :is(.badge,.dsx-st,.dsx-tag,.dsx-pill){font-size:max(11px,1em) !important}
+
+/* 4) มือถือ/แท็บเล็ต: ตัวอักษรฐานเดิม 11.8–12.3px เล็กเกินอ่าน → 14px, ช่องกรอก 16px (กัน iPhone ซูมเอง) */
+@media (max-width:1024px){
+ html{font-size:14px !important}
+ html body:not(#_) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){font-size:16px !important}
+}
+
+/* 5) จอสัมผัส: ปุ่ม/ชิป/ตัวเลือก สูงอย่างน้อย 40px ให้กดด้วยนิ้วได้ */
+@media (pointer:coarse){
+ html body:not(#_) #mainWrap :is(button,select,.btn,[role=button],[role=tab]):not(.toast-close):not(.pt-x):not(.ccd-fab):not(.leaflet-control *){min-height:40px}
+ html body:not(#_) #mainWrap :is(.mkm-plant,.mkm-band,.spro-cat,.todo-cat-btn,.cer-mode-btn,.pt-chip){min-height:40px;display:inline-flex;align-items:center}
+ html body:not(#_) :is(.toast-close,.pt-x){min-width:36px;min-height:36px}
+ html body:not(#_) .sync-pill{min-width:40px}
+}
+
+/* 6) Toast: แสดงไม่เกิน 2 อันพร้อมกัน, มือถือย้ายขึ้นด้านบน ไม่บังปุ่มแชท/เนื้อหา */
+html body:not(#_) .toast-container > .toast:nth-last-child(n+3){display:none}
+@media (max-width:640px){
+ html body:not(#_) .toast-container{top:calc(env(safe-area-inset-top,0px) + 64px);bottom:auto;left:10px;right:10px}
+ html body:not(#_) .toast-container > .toast{width:100%;max-width:none}
+}
+
+/* 7) วงโฟกัสคีย์บอร์ดชัดเจนทุกปุ่ม (บางจุดเดิมบางแค่ 1px) */
+html body:not(#_) :is(button,a,[role=button],[tabindex],input,select,textarea,.nav-item):focus-visible{outline:2px solid var(--accent) !important;outline-offset:2px !important}
+
+/* 8) แผนที่ Maker ตอนกำลังโหลดในโหมดมืด ไม่ให้เป็นพื้นขาวจ้า */
+html body.dark-theme:not(#_) #mkmMap{background:#111827 !important}
+html body.dark-theme:not(#_) #mkmMap .mkm-load{color:#94A3B8}
+</style>
+<style id="a11yPolish2">
+html body.dark-theme:not(#_) .mkm-mapbox{background:#111827 !important}
+@media (max-width:640px){ html body:not(#_) #topbarTitle{font-size:14.5px !important} }
+</style>
 
 <script id="boot-end">(function(){function go(){setTimeout(function(){requestAnimationFrame(function(){window.__bootDone&&window.__bootDone();});},80);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script>
 </body>
