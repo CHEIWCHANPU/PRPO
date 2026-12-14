@@ -33057,6 +33057,10 @@ html body:has(.pt-bulk.show) :is(.ccd-fab,.ccd-hint,.ccd-heads,.ccd-peek){opacit
 .spro-seg button{display:grid;place-items:center;width:32px;height:28px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer}
 .spro-seg button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .spro-seg button.on{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.spro-tl{font:600 .78rem var(--font);color:var(--muted);white-space:nowrap;margin-right:.1rem}
+html body:not(#_) .spro-cats{display:flex;align-items:center;gap:.5rem;flex-wrap:nowrap}
+.spro-typesel{appearance:none;-webkit-appearance:none;min-width:240px;max-width:100%;padding:.45rem 2rem .45rem .8rem;border-radius:10px;border:1px solid var(--border);background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%2364748B' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right .75rem center;color:var(--text);font:600 .82rem var(--font);cursor:pointer}
+.spro-typesel:hover,.spro-typesel:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
 .spro-cnt{font-size:.74rem;color:var(--muted);white-space:nowrap}
 .spro-cnt b{color:var(--text)}
 
@@ -33122,7 +33126,9 @@ html body:not(#_) #supplierGrid.spro-list [class*="sc-"]{display:none}
   let cat = '', sort = LS.get('spro_sort', 'default'), view = LS.get('spro_view', 'grid');
   const sup = () => { try { return suppliers || []; } catch (e) { return []; } };
   const prMap = () => { const m = {}; try { allData.forEach(r => { if (r.maker) m[r.maker] = (m[r.maker] || 0) + 1; }); } catch (e) {} return m; };
-  const catOf = s => String(s.category || '').trim() || T('ไม่ระบุหมวดหมู่', 'Uncategorised');
+  const UNC = '__none__';
+  const typesOf = s => String((s && s.category) || '').split(/\s*[,;|\n]\s*/).map(x => x.trim()).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
+  const typeLbl = k => k === UNC ? T('ไม่ระบุประเภทงาน', 'No job type') : k;
   const idOfCard = c => { const b = c.querySelector('button[onclick^="openSupplierModal("]'); const m = b && /openSupplierModal\('([^']*)'\)/.exec(b.getAttribute('onclick')); return m ? m[1] : null; };
 
   function ui() {
@@ -33137,10 +33143,10 @@ html body:not(#_) #supplierGrid.spro-list [class*="sc-"]{display:none}
         <select class="spro-sel" aria-label="เรียงลำดับ"></select>
         <div class="spro-seg" role="group"><button type="button" data-v="grid" title="การ์ด">${IC.grid}</button><button type="button" data-v="list" title="รายการ">${IC.list}</button></div></div>`;
       bar.addEventListener('click', e => {
-        const c = e.target.closest('.spro-cat'); if (c) { cat = c.dataset.c; apply(true); return; }
         const v = e.target.closest('[data-v]'); if (v) { view = v.dataset.v; LS.set('spro_view', view); apply(true); }
       });
       $('.spro-sel', bar).addEventListener('change', e => { sort = e.target.value; LS.set('spro_sort', sort); apply(true); });
+      bar.addEventListener('change', e => { if (e.target.classList.contains('spro-typesel')) { cat = e.target.value; apply(true); } });
     }
     return { pg, grid, ins, bar };
   }
@@ -33152,25 +33158,29 @@ html body:not(#_) #supplierGrid.spro-list [class*="sc-"]{display:none}
     const sig = [list.length, cards.length, cat, sort, view, en(), (document.getElementById('supplierSearch') || {}).value || ''].join('|');
     if (!force && sig === lastSig && !cards.some(c => !c.dataset.spro)) return;
     lastSig = sig;
+    const setH = (el, h) => { if (el && el._h !== h) { el.innerHTML = h; el._h = h; } };
     // แผงสรุป
     const withMap = list.filter(s => s.maplink).length, withPr = list.filter(s => pr[s.name]).length;
-    const cats = {}; list.forEach(s => { const k = catOf(s); cats[k] = (cats[k] || 0) + 1; });
-    const nCat = Object.keys(cats).filter(k => k !== T('ไม่ระบุหมวดหมู่', 'Uncategorised')).length;
+    const cats = {}; list.forEach(s => { const t = typesOf(s); (t.length ? t : [UNC]).forEach(k => { cats[k] = (cats[k] || 0) + 1; }); });
+    const nCat = Object.keys(cats).filter(k => k !== UNC).length;
     const pct = n => list.length ? `<em>${Math.round(n / list.length * 100)}%</em>` : '';
-    u.ins.innerHTML = [
+    setH(u.ins, [
       ['var(--accent)', IC.all, list.length, '', T('Supplier ทั้งหมด', 'Total suppliers')],
       ['#0EA5A4', IC.pin, withMap, pct(withMap), T('มีพิกัดแผนที่', 'With map location')],
       ['#EA8C00', IC.box, withPr, pct(withPr), T('มีรายการ PR/PO', 'With PR/PO items')],
-      ['#7C3AED', IC.tag, nCat, '', T('หมวดหมู่สินค้า', 'Categories')]
-    ].map(([c, i, n, p, l]) => `<div class="spro-k" style="--c:${c}"><i>${i}</i><div><b>${n.toLocaleString()}${p}</b><small>${l}</small></div></div>`).join('');
-    // ชิปหมวด
+      ['#7C3AED', IC.tag, nCat, '', T('ประเภทงาน', 'Job types')]
+    ].map(([c, i, n, p, l]) => `<div class="spro-k" style="--c:${c}"><i>${i}</i><div><b>${n.toLocaleString()}${p}</b><small>${l}</small></div></div>`).join(''));
+    // ตัวกรองประเภทงาน (dropdown)
     if (cat && !cats[cat]) cat = '';
-    const top = Object.entries(cats).sort((a, b) => b[1] - a[1]);
-    $('.spro-cats', u.bar).innerHTML = `<button type="button" class="spro-cat${cat ? '' : ' on'}" data-c="">${T('ทั้งหมด', 'All')}<b>${list.length}</b></button>` +
-      top.map(([k, n]) => `<button type="button" class="spro-cat${cat === k ? ' on' : ''}" data-c="${esc(k)}">${esc(k)}<b>${n}</b></button>`).join('');
+    const top = Object.entries(cats).filter(([k]) => k !== UNC).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const opt = (v, l, n) => `<option value="${esc(v)}">${esc(l)} (${n})</option>`;
+    setH($('.spro-cats', u.bar), `<label class="spro-tl" for="sproType">${T('ประเภทงาน', 'Job type')}</label><select id="sproType" class="spro-typesel" aria-label="${T('กรองตามประเภทงาน', 'Filter by job type')}">` +
+      opt('', T('ทั้งหมด', 'All'), list.length) + top.map(([k, n]) => opt(k, k, n)).join('') + (cats[UNC] ? opt(UNC, typeLbl(UNC), cats[UNC]) : '') + '</select>');
+    { const ts = $('#sproType', u.bar); if (ts && ts.value !== cat) ts.value = cat; }
     const sel = $('.spro-sel', u.bar);
-    sel.innerHTML = [['default', T('เรียง: ตามลำดับในชีต', 'Sort: sheet order')], ['az', T('เรียง: ชื่อ ก–ฮ / A–Z', 'Sort: name A–Z')], ['pr', T('เรียง: รายการ PR มากสุด', 'Sort: most PR items')], ['lead', T('เรียง: Lead Time สั้นสุด', 'Sort: shortest lead time')]]
-      .map(([v, l]) => `<option value="${v}"${v === sort ? ' selected' : ''}>${l}</option>`).join('');
+    setH(sel, [['default', T('เรียง: ตามลำดับในชีต', 'Sort: sheet order')], ['az', T('เรียง: ชื่อ ก–ฮ / A–Z', 'Sort: name A–Z')], ['pr', T('เรียง: รายการ PR มากสุด', 'Sort: most PR items')], ['lead', T('เรียง: Lead Time สั้นสุด', 'Sort: shortest lead time')]]
+      .map(([v, l]) => `<option value="${v}">${l}</option>`).join(''));
+    if (sel.value !== sort) sel.value = sort;
     $$('.spro-seg [data-v]', u.bar).forEach(b => b.classList.toggle('on', b.dataset.v === view));
     u.grid.classList.toggle('spro-list', view === 'list');
     // การ์ด: สีอวตาร · กรอง · เรียง
@@ -33182,7 +33192,7 @@ html body:not(#_) #supplierGrid.spro-list [class*="sc-"]{display:none}
         const lg = $('.sp-logo:not(.has-img)', c); if (lg) lg.style.removeProperty('--av');
         $$('.sp-stat b', c).forEach(b => b.classList.toggle('spro-zero', /^(0|-)$/.test(b.textContent.trim())));
       }
-      const vis = !cat || (s && catOf(s) === cat);
+      const vis = !cat || (s && (cat === UNC ? typesOf(s).length === 0 : typesOf(s).includes(cat)));
       c.style.display = vis ? '' : 'none'; if (vis) shown++;
       return { c, s, i };
     });
@@ -33190,7 +33200,7 @@ html body:not(#_) #supplierGrid.spro-list [class*="sc-"]{display:none}
     const f = key[sort] || key.default;
     const sorted = rows.slice().sort((a, b) => { const x = f(a), y = f(b); return x < y ? -1 : x > y ? 1 : a.i - b.i; });
     if (sorted.some((r, i) => r !== rows[i])) sorted.forEach(r => u.grid.appendChild(r.c));
-    $('.spro-cnt', u.bar).innerHTML = T(`แสดง <b>${shown}</b> จาก ${list.length}`, `Showing <b>${shown}</b> of ${list.length}`);
+    setH($('.spro-cnt', u.bar), T(`แสดง <b>${shown}</b> จาก ${list.length}`, `Showing <b>${shown}</b> of ${list.length}`));
   }
   function init() {
     const grid = document.getElementById('supplierGrid'); if (!grid) return;
@@ -34571,6 +34581,91 @@ html body:not(#_) #mainWrap{margin-left:208px !important}
 html body:not(#_) #sidebar.collapsed{width:0 !important;min-width:0 !important}
 html body:not(#_):has(#sidebar.collapsed) #mainWrap{margin-left:0 !important}
 </style>
+<style id="ccipJobType">
+/* ประเภทงานของ Maker — dropdown เลือกได้หลายอย่าง (เก็บในช่องหมวดหมู่เดิม คั่นด้วย ", ") */
+#supplierModalOverlay .jt{position:relative}
+#supplierModalOverlay .jt-btn{width:100%;min-height:40px;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;padding:.35rem 2rem .35rem .65rem;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:500 .85rem var(--font);text-align:left;cursor:pointer;position:relative}
+#supplierModalOverlay .jt-btn::after{content:"";position:absolute;right:.8rem;top:50%;width:7px;height:7px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:translateY(-70%) rotate(45deg);transition:transform .16s}
+#supplierModalOverlay .jt.open .jt-btn::after{transform:translateY(-30%) rotate(-135deg)}
+#supplierModalOverlay .jt-btn:hover,#supplierModalOverlay .jt.open .jt-btn{border-color:var(--accent)}
+#supplierModalOverlay .jt-ph{color:var(--muted)}
+#supplierModalOverlay .jt-tag{display:inline-flex;align-items:center;gap:.3rem;padding:.15rem .25rem .15rem .6rem;border-radius:99px;background:color-mix(in srgb,var(--accent) 11%,var(--surface));color:var(--accent);font:600 .75rem var(--font);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+#supplierModalOverlay .jt-tag i{font-style:normal;width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;line-height:1;cursor:pointer}
+#supplierModalOverlay .jt-tag i:hover{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+#supplierModalOverlay .jt-pan{display:none;margin-top:.4rem;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 10px 28px -14px rgba(15,23,42,.3);overflow:hidden}
+#supplierModalOverlay .jt.open .jt-pan{display:block}
+#supplierModalOverlay .jt-q{width:100%;box-sizing:border-box;padding:.55rem .75rem;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font:500 .85rem var(--font);outline:none}
+#supplierModalOverlay .jt-list{max-height:200px;overflow:auto;padding:.25rem}
+#supplierModalOverlay .jt-it{display:flex;align-items:center;gap:.55rem;padding:.45rem .55rem;border-radius:8px;cursor:pointer;font:500 .84rem var(--font);color:var(--text)}
+#supplierModalOverlay .jt-it:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+#supplierModalOverlay .jt-it input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+#supplierModalOverlay .jt-it small{margin-left:auto;color:var(--muted);font-size:.72rem}
+#supplierModalOverlay .jt-add{display:flex;gap:.4rem;padding:.45rem;border-top:1px solid var(--border)}
+#supplierModalOverlay .jt-add input{flex:1;min-width:0;padding:.4rem .6rem;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:500 .82rem var(--font)}
+#supplierModalOverlay .jt-add button{padding:.4rem .8rem;border-radius:8px;border:0;background:var(--accent);color:#fff;font:700 .78rem var(--font);cursor:pointer}
+body.dark-theme #supplierModalOverlay .jt-add button{color:#0B1430}
+#supplierModalOverlay .jt-empty{padding:.7rem;color:var(--muted);font-size:.8rem;text-align:center}
+</style>
+<script id="ccipJobTypeJs">
+(function () {
+  const LSK = 'ccip_job_types_custom';
+  const BASE = ['งาน M/C', 'งานทำสี/พ่นสี', 'งานขึ้นรูป', 'งานขัด', 'งานลวด', 'งานพับ', 'งาน Rubber'];
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const split = v => String(v || '').split(/\s*[,;|\n]\s*/).map(x => x.trim()).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
+  const custom = () => { try { return JSON.parse(localStorage.getItem(LSK) || '[]'); } catch (e) { return []; } };
+  const saveCustom = a => { try { localStorage.setItem(LSK, JSON.stringify(a)); } catch (e) {} };
+  const sups = () => { try { return suppliers || []; } catch (e) { return []; } };
+  function counts() { const m = {}; sups().forEach(s => split(s.category).forEach(t => { m[t] = (m[t] || 0) + 1; })); return m; }
+  function master() { const all = BASE.concat(custom(), Object.keys(counts())); return all.filter((x, i) => all.indexOf(x) === i); }
+
+  let root = null, input = null, sel = [];
+  function build() {
+    input = document.getElementById('s-category'); if (!input) return false;
+    if (root && root.isConnected) return true;
+    const grp = input.closest('.form-group'); if (!grp) return false;
+    grp.classList.add('full'); const lab = grp.querySelector('.form-label'); if (lab) lab.textContent = 'ประเภทงาน (เลือกได้หลายอย่าง)';
+    input.style.display = 'none'; input.setAttribute('aria-hidden', 'true'); input.tabIndex = -1;
+    root = document.createElement('div'); root.className = 'jt';
+    root.innerHTML = `<button type="button" class="jt-btn" aria-haspopup="listbox" aria-expanded="false"></button>
+      <div class="jt-pan" role="listbox" aria-multiselectable="true">
+        <input class="jt-q" type="search" placeholder="ค้นหาประเภทงาน…" aria-label="ค้นหาประเภทงาน">
+        <div class="jt-list"></div>
+        <div class="jt-add"><input class="jt-new" type="text" placeholder="เพิ่มประเภทงานใหม่" aria-label="เพิ่มประเภทงานใหม่"><button type="button" class="jt-addb">เพิ่ม</button></div>
+      </div>`;
+    grp.appendChild(root);
+    const btn = $('.jt-btn', root), q = $('.jt-q', root), list = $('.jt-list', root), nw = $('.jt-new', root);
+    const setOpen = o => { root.classList.toggle('open', o); btn.setAttribute('aria-expanded', o ? 'true' : 'false'); if (o) { q.value = ''; drawList(); setTimeout(() => q.focus(), 30); } };
+    btn.onclick = () => setOpen(!root.classList.contains('open'));
+    root.addEventListener('keydown', e => { if (e.key === 'Escape' && root.classList.contains('open')) { e.stopPropagation(); setOpen(false); btn.focus(); } });
+    q.oninput = drawList;
+    list.onchange = e => { const c = e.target.closest('input[type=checkbox]'); if (!c) return; const v = c.dataset.v; sel = c.checked ? sel.concat(v).filter((x, i, a) => a.indexOf(x) === i) : sel.filter(x => x !== v); commit(); };
+    const addNew = () => { const v = nw.value.trim(); if (!v) return; if (!master().some(x => x.toLowerCase() === v.toLowerCase())) { const c = custom(); c.push(v); saveCustom(c); } const real = master().find(x => x.toLowerCase() === v.toLowerCase()) || v; if (!sel.includes(real)) sel.push(real); nw.value = ''; commit(); drawList(); };
+    $('.jt-addb', root).onclick = addNew;
+    nw.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addNew(); } };
+    root.querySelector('.jt-btn').addEventListener('click', e => { const x = e.target.closest('.jt-tag i'); if (x) { e.stopPropagation(); sel = sel.filter(v => v !== x.dataset.v); commit(); } }, true);
+    document.addEventListener('click', e => { if (root.isConnected && !root.contains(e.target)) setOpen(false); });
+    function commit() { input.value = sel.join(', '); drawBtn(); }
+    function drawBtn() {
+      btn.innerHTML = sel.length ? sel.map(v => `<span class="jt-tag">${esc(v)}<i data-v="${esc(v)}" title="เอาออก" aria-label="เอา ${esc(v)} ออก">×</i></span>`).join('') : '<span class="jt-ph">เลือกประเภทงาน…</span>';
+    }
+    function drawList() {
+      const k = q.value.trim().toLowerCase(), c = counts();
+      const items = master().filter(x => !k || x.toLowerCase().includes(k)).sort((a, b) => (sel.includes(b) - sel.includes(a)) || (c[b] || 0) - (c[a] || 0) || a.localeCompare(b));
+      list.innerHTML = items.length ? items.map(x => `<label class="jt-it"><input type="checkbox" data-v="${esc(x)}"${sel.includes(x) ? ' checked' : ''}><span>${esc(x)}</span><small>${c[x] || 0}</small></label>`).join('') : '<div class="jt-empty">ไม่พบ — พิมพ์ชื่อด้านล่างแล้วกด "เพิ่ม"</div>';
+    }
+    root._sync = () => { sel = split(input.value); drawBtn(); setOpen(false); };
+    root._sync();
+    return true;
+  }
+  function refresh() { if (build() && root._sync) root._sync(); }
+  const prev = window.openSupplierModal;
+  if (typeof prev === 'function') window.openSupplierModal = function () { const r = prev.apply(this, arguments); setTimeout(refresh, 0); return r; };
+  const ov = document.getElementById('supplierModalOverlay');
+  if (ov) new MutationObserver(() => { if (ov.classList.contains('open')) refresh(); }).observe(ov, { attributes: true, attributeFilter: ['class'] });
+  window.CCIPJobTypes = { master, counts, split };
+})();
+</script>
 
 <script id="boot-end">(function(){function go(){setTimeout(function(){requestAnimationFrame(function(){window.__bootDone&&window.__bootDone();});},80);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script>
 </body>
