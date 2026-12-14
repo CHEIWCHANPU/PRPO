@@ -34492,6 +34492,85 @@ html body:not(#_) #mainWrap #page-summary [style*="height:6px;background:var(--s
 html body.dark-theme:not(#_) #mainWrap #page-summary [style*="height:6px;background:var(--surface2)"]{background:rgba(148,163,184,.10) !important}
 html body:not(#_) #mainWrap #page-summary [style*="font-family:var(--mono)"]{font-family:inherit !important;font-weight:600;font-variant-numeric:tabular-nums}
 </style>
+<style id="ccipEnterprise">
+/* ═══ ENTERPRISE SHELL — มาตรฐานองค์กรขนาดใหญ่ ═══
+   ชั้นนี้ทับทุกหน้าทีหลัง: แถบข้าง, แถบบน, หัวหน้า, การตั้งค่า, ตาราง, ป้าย
+   หลักคิด: ความหนาแน่นสม่ำเสมอ, ลำดับชั้นชัด, สีเดียวสำหรับการกระทำ, ไม่มีของตกแต่งที่ไม่ให้ข้อมูล */
+:root{
+  --ent-radius-s:8px; --ent-radius:10px; --ent-radius-l:14px;
+  --ent-space-1:4px; --ent-space-2:8px; --ent-space-3:12px; --ent-space-4:16px; --ent-space-5:24px;
+  --ent-t-xs:11.5px; --ent-t-s:12.5px; --ent-t-m:13.5px; --ent-t-l:15px; --ent-t-xl:20px; --ent-t-xxl:26px;
+  --ent-ink:#0F172A; --ent-ink-2:#334155; --ent-ink-3:#64748B; --ent-line:#E2E8F0; --ent-panel:#FFFFFF; --ent-bg:#F5F7FB;
+}
+body.dark-theme{
+  --ent-ink:#F1F5F9; --ent-ink-2:#CBD5E1; --ent-ink-3:#94A3B8; --ent-line:rgba(148,163,184,.16); --ent-panel:#111827; --ent-bg:#0B1220;
+}
+
+/* ── 1. แถบข้าง: หมวดหมู่ชัด, รายการอ่านง่าย, สถานะเลือกชัด ── */
+html body:not(#_) #sidebar .nav-group-title,html body:not(#_) #sidebar .nav-section-title{
+  font-size:var(--ent-t-xs) !important; font-weight:700 !important; letter-spacing:.02em !important; text-transform:none !important;
+  color:var(--ent-ink-3) !important; opacity:1 !important; padding:14px 14px 6px !important;
+}
+html body:not(#_) #sidebar .nav-item{font-size:var(--ent-t-m) !important;font-weight:600 !important;border-radius:var(--ent-radius-s) !important;min-height:38px}
+html body:not(#_) #sidebar .nav-item.active{box-shadow:inset 3px 0 0 var(--accent)}
+html body:not(#_) #sidebar .nav-item:focus-visible{outline:2px solid var(--accent) !important;outline-offset:-2px}
+
+/* ── 2. แถบบน: ความสูงและน้ำหนักเดียวกันทุกหน้า ── */
+html body:not(#_) .topbar,html body:not(#_) header.topbar{min-height:64px;border-bottom:1px solid var(--ent-line)}
+html body:not(#_) #topbarTitle{font-size:var(--ent-t-xl) !important;font-weight:700 !important;letter-spacing:-.01em;color:var(--ent-ink)}
+html body:not(#_) #tbDate{font-size:var(--ent-t-xs) !important;color:var(--ent-ink-3) !important}
+
+/* ── 3. หัวหน้า (page header): รูปแบบเดียวทุกหมวด ── */
+html body:not(#_) #mainWrap :is(.pu-ph,.page-head,.sp-head,.exec-hero,.dash-hero,.dsx-hero,.summary-head){
+  padding:var(--ent-space-4) var(--ent-space-5) !important;border-radius:var(--ent-radius-l) !important;
+}
+html body:not(#_) #mainWrap :is(.pu-ph h1,.pu-ph .pu-title,.page-title,.exec-hero-title,.dash-hero-title,.dsx-hero h1){
+  font-size:var(--ent-t-xl) !important;font-weight:700 !important;letter-spacing:-.015em;color:var(--ent-ink) !important;
+}
+html body:not(#_) #mainWrap :is(.pu-ph p,.pu-ph .pu-sub,.page-sub,.dsx-hero p){font-size:var(--ent-t-s) !important;color:var(--ent-ink-3) !important;line-height:1.5}
+html body:not(#_) #mainWrap :is(.pu-ph,.dash-hero,.exec-hero){background:var(--ent-panel) !important;border:1px solid var(--ent-line) !important;box-shadow:var(--ds-sh-1,none) !important}
+
+/* ── 4. ตาราง: หัวตารางเรียบ, แถวอ่านง่าย, ตัวเลขเรียงขวา ── */
+html body:not(#_) #mainWrap table thead th{font-size:var(--ent-t-xs) !important;font-weight:700 !important;color:var(--ent-ink-3) !important;background:color-mix(in srgb,var(--ent-bg) 60%,var(--ent-panel)) !important;border-bottom:1px solid var(--ent-line) !important;padding:10px 12px !important;white-space:nowrap}
+html body:not(#_) #mainWrap table tbody td{font-size:var(--ent-t-s) !important;color:var(--ent-ink-2);padding:10px 12px !important;border-bottom:1px solid var(--ent-line)}
+html body:not(#_) #mainWrap table tbody td.num,html body:not(#_) #mainWrap table td[data-num]{text-align:right;font-variant-numeric:tabular-nums}
+
+/* ── 5. การตั้งค่า / โปรไฟล์: ระยะและลำดับเดียวกัน ── */
+html body:not(#_) #accountPopover{border-radius:var(--ent-radius-l) !important;border:1px solid var(--ent-line) !important;box-shadow:0 18px 48px -18px rgba(15,23,42,.28) !important;overflow:hidden}
+html body:not(#_) #accountPopover :is(.pf-row,.pf-set,.pf-item){min-height:40px}
+html body:not(#_) #accountPopover :is(.pf-lbl,.pf-label){font-size:var(--ent-t-s) !important;font-weight:600 !important;color:var(--ent-ink-2) !important}
+html body:not(#_) #accountPopover button{font-size:var(--ent-t-s) !important}
+
+/* ── 6. ป้ายและสถานะ: ขนาดและน้ำหนักเดียวกัน ── */
+html body:not(#_) #mainWrap .badge{font-size:var(--ent-t-xs) !important;font-weight:700 !important;padding:2px 8px !important}
+
+/* ── 7. ข้อความว่าง / กำลังโหลด: ดูเป็นระบบ ── */
+html body:not(#_) #mainWrap :is(.empty-state,.ent-empty){padding:32px 16px;color:var(--ent-ink-3);font-size:var(--ent-t-s);text-align:center}
+
+/* ── 8. กราฟ: คำอธิบาย/หัวกราฟและ tooltip ── */
+html body:not(#_) #mainWrap .ccx-insight{font-size:var(--ent-t-s) !important;color:var(--ent-ink-3) !important}
+html body:not(#_) #mainWrap .chart-title,html body:not(#_) #mainWrap .exec-panel-title{color:var(--ent-ink) !important}
+
+/* ── 9. มือถือ: แถบบนไม่ซ้อน, หัวหน้าเล็กลง ── */
+@media (max-width:640px){
+  html body:not(#_) #topbarTitle{font-size:16px !important}
+  html body:not(#_) #mainWrap :is(.pu-ph,.dash-hero,.exec-hero){padding:12px 14px !important}
+}
+</style>
+<style id="ccipEnterprise2">
+/* แถบข้าง: ชื่อเมนูไม่ถูกตัด — ตัดด้วย … แทนการหายไปกลางคำ และเว้นที่ให้ป้ายจำนวน */
+html body:not(#_) #sidebar .nav-item{padding-right:12px !important}
+html body:not(#_) #sidebar .nav-item :is(.nav-label,span:not([class*=badge]):not([class*=count]):not([class*=icon])){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body:not(#_) #sidebar .nav-item .badge,html body:not(#_) #sidebar .nav-item [class*=count],html body:not(#_) #sidebar .nav-item [class*=badge]{flex-shrink:0;margin-left:auto}
+html body:not(#_) #sidebar .nav-group-items .nav-item{width:100%;box-sizing:border-box}
+</style>
+<style id="ccipEnterprise3">
+/* แถบข้างกว้างขึ้นเล็กน้อยให้ชื่อเมนูภาษาไทยอ่านได้ครบ (ที่ซูม 90%) */
+html body:not(#_) #sidebar{width:208px !important;min-width:208px}
+html body:not(#_) #mainWrap{margin-left:208px !important}
+html body:not(#_) #sidebar.collapsed{width:0 !important;min-width:0 !important}
+html body:not(#_):has(#sidebar.collapsed) #mainWrap{margin-left:0 !important}
+</style>
 
 <script id="boot-end">(function(){function go(){setTimeout(function(){requestAnimationFrame(function(){window.__bootDone&&window.__bootDone();});},80);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script>
 </body>
