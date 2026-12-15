@@ -34729,7 +34729,6 @@ body.dark-theme .rp-tab.on{color:#0B1430}body.dark-theme .rp-tab.on i{color:rgba
     const ov = document.createElement('div'); ov.className = 'rp-ov';
     ov.innerHTML = `<div class="rp" role="dialog" aria-modal="true" aria-labelledby="rpTitle">
       <div class="rp-h"><h3 id="rpTitle"></h3><button type="button" class="rp-x" aria-label="ปิด">×</button></div>
-      <div class="rp-tabs" role="tablist" aria-label="ประเภทงาน"></div>
       <div class="rp-s"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="ค้นหาชื่อ Maker หรือผู้ติดต่อ…" aria-label="ค้นหา Maker" autocomplete="off"></div>
       <div class="rp-l" role="listbox" aria-labelledby="rpTitle"></div>
       <div class="rp-f"><span class="rp-keys"><kbd>↑</kbd><kbd>↓</kbd> เลื่อน <kbd>Enter</kbd> เลือก <kbd>Esc</kbd> ปิด</span><button type="button" class="rp-m">+ เพิ่ม / แก้ไข Maker</button></div></div>`;
@@ -34762,11 +34761,11 @@ body.dark-theme .rp-tab.on{color:#0B1430}body.dark-theme .rp-tab.on i{color:rgba
     ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
     $('.rp-x').onclick = close;
     $('.rp-m').onclick = () => { close(); setTimeout(() => R.manageMakers(cat), 160); };
-    tabs.onclick = e => { const t = e.target.closest('.rp-tab'); if (!t) return; cat = t.dataset.k; act = 0; drawTabs(); drawList(); inp.focus(); };
+    if (tabs) tabs.onclick = e => { const t = e.target.closest('.rp-tab'); if (!t) return; cat = t.dataset.k; act = 0; drawTabs(); drawList(); inp.focus(); };
     list.onclick = e => { const b = e.target.closest('.rp-i'); if (b) pick(items[+b.dataset.i]); };
     list.onmousemove = e => { const b = e.target.closest('.rp-i'); if (b && +b.dataset.i !== act) { act = +b.dataset.i; list.querySelectorAll('.rp-i').forEach((x, i) => x.classList.toggle('act', i === act)); } };
     inp.oninput = () => { q = inp.value.trim().toLowerCase(); act = 0; drawList(); };
-    drawTabs(); drawList();
+    drawList();
     requestAnimationFrame(() => { ov.classList.add('in'); if (!matchMedia('(max-width:640px)').matches) inp.focus(); });
   }
   R.pick = function (key) { open(key); };
