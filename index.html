@@ -34669,6 +34669,109 @@ body.dark-theme #supplierModalOverlay .jt-add button{color:#0B1430}
   window.CCIPJobTypes = { master, counts, split };
 })();
 </script>
+<style id="ccipRfqPick">
+/* หน้าต่างเลือก Maker (RFQ) — ค้นหา, สลับประเภทงาน, ใช้คีย์บอร์ดได้ */
+.rp-ov{position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,.42);display:flex;align-items:flex-start;justify-content:center;padding:9vh 16px 16px;opacity:0;transition:opacity .14s}
+.rp-ov.in{opacity:1}
+.rp{width:min(560px,100%);max-height:78vh;display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--text,#0f172a);border:1px solid var(--border,#e2e8f0);border-radius:16px;box-shadow:0 24px 60px -20px rgba(15,23,42,.45);overflow:hidden;transform:translateY(6px);transition:transform .16s}
+.rp-ov.in .rp{transform:none}
+.rp-h,.rp-tabs,.rp-s,.rp-f{flex:none}
+.rp-h{display:flex;align-items:center;gap:.6rem;padding:.9rem 1rem .6rem}
+.rp-h h3{margin:0;font:700 1rem var(--font);flex:1;min-width:0}
+.rp-h h3 small{display:block;font:500 .74rem var(--font);color:var(--muted,#64748b);margin-top:.1rem}
+.rp-x{width:34px;height:34px;border-radius:10px;border:1px solid var(--border,#e2e8f0);background:transparent;color:var(--muted,#64748b);font-size:1.15rem;cursor:pointer;line-height:1}
+.rp-x:hover{color:var(--text);border-color:var(--accent)}
+.rp-tabs{display:flex;gap:.35rem;overflow-x:auto;padding:0 1rem .6rem;scrollbar-width:thin}
+.rp-tab{flex:none;min-height:32px;padding:.32rem .75rem;border-radius:999px;border:1px solid var(--border,#e2e8f0);background:transparent;color:var(--text);font:600 .76rem var(--font);cursor:pointer;white-space:nowrap}
+.rp-tab i{font-style:normal;margin-left:.35rem;color:var(--muted,#64748b);font-weight:600}
+.rp-tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.rp-tab.on i{color:rgba(255,255,255,.8)}
+body.dark-theme .rp-tab.on{color:#0B1430}body.dark-theme .rp-tab.on i{color:rgba(11,20,48,.7)}
+.rp-s{position:relative;margin:0 1rem .5rem}
+.rp-s svg{position:absolute;left:.75rem;top:50%;transform:translateY(-50%);width:16px;height:16px;stroke:var(--muted,#64748b);fill:none;stroke-width:2}
+.rp-s input{width:100%;box-sizing:border-box;padding:.62rem .8rem .62rem 2.2rem;border-radius:10px;border:1px solid var(--border,#e2e8f0);background:var(--bg,#f8fafc);color:var(--text);font:500 .9rem var(--font);outline:none}
+.rp-s input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.rp-l{flex:1;overflow:auto;padding:.25rem .5rem .5rem;border-top:1px solid var(--border,#e2e8f0)}
+.rp-i{display:flex;align-items:center;gap:.7rem;width:100%;padding:.55rem .6rem;border:0;border-radius:10px;background:transparent;color:var(--text);text-align:left;cursor:pointer;font:inherit}
+.rp-i:hover,.rp-i.act{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.rp-av{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font:700 .72rem var(--font);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.rp-t{flex:1;min-width:0}
+.rp-t b{display:block;font:700 .9rem var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rp-t span{display:block;font:500 .76rem var(--font);color:var(--muted,#64748b)}
+.rp-t mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.rp-ck{flex:none;font:700 .7rem var(--font);color:var(--accent);padding:.15rem .5rem;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.rp-e{padding:1.6rem 1rem;text-align:center;color:var(--muted,#64748b);font-size:.85rem}
+.rp-f{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.6rem 1rem;border-top:1px solid var(--border,#e2e8f0);font:500 .74rem var(--font);color:var(--muted,#64748b)}
+.rp-f kbd{font:600 .68rem var(--font);border:1px solid var(--border,#e2e8f0);border-radius:5px;padding:.05rem .35rem;margin:0 .15rem}
+.rp-m{border:1px dashed var(--accent);background:transparent;color:var(--accent);border-radius:9px;padding:.38rem .75rem;font:700 .76rem var(--font);cursor:pointer;white-space:nowrap}
+@media (max-width:640px){
+  .rp-ov{align-items:flex-end;padding:0}
+  .rp{width:100%;max-height:86vh;border-radius:18px 18px 0 0;border-bottom:0}
+  .rp-f .rp-keys{display:none}
+  .rp-s input{font-size:16px}
+  .rp-i{padding:.7rem .6rem}
+}
+@media (prefers-reduced-motion:reduce){.rp-ov,.rp{transition:none}}
+</style>
+<script id="ccipRfqPickJs">
+(function () {
+  if (typeof RFQ === 'undefined' && !window.RFQ) { try { window.RFQ = RFQ; } catch (e) {} }
+  let R; try { R = RFQ; } catch (e) { R = window.RFQ; } if (!R) return;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ini = s => { const t = String(s || '').replace(/[^A-Za-z0-9฀-๿]/g, ''); return (t.slice(0, 2) || '?').toUpperCase(); };
+  const hl = (s, q) => { s = String(s || ''); if (!q) return esc(s); const i = s.toLowerCase().indexOf(q); return i < 0 ? esc(s) : esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + q.length)) + '</mark>' + esc(s.slice(i + q.length)); };
+  function open(key) {
+    const w = R.frame && R.frame.contentWindow;
+    if (!w || !w.__rfq) { try { toast('แบบฟอร์มยังโหลดไม่เสร็จ ลองอีกครั้ง', 'info'); } catch (e) {} return; }
+    const data = R.makers || w.__rfq.makers || {};
+    let cat = key, q = '', act = 0, items = [];
+    const cur = () => { try { return String(w.__rfq.info().supplier || '').trim().toLowerCase(); } catch (e) { return ''; } };
+    const ov = document.createElement('div'); ov.className = 'rp-ov';
+    ov.innerHTML = `<div class="rp" role="dialog" aria-modal="true" aria-labelledby="rpTitle">
+      <div class="rp-h"><h3 id="rpTitle"></h3><button type="button" class="rp-x" aria-label="ปิด">×</button></div>
+      <div class="rp-tabs" role="tablist" aria-label="ประเภทงาน"></div>
+      <div class="rp-s"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="ค้นหาชื่อ Maker หรือผู้ติดต่อ…" aria-label="ค้นหา Maker" autocomplete="off"></div>
+      <div class="rp-l" role="listbox" aria-labelledby="rpTitle"></div>
+      <div class="rp-f"><span class="rp-keys"><kbd>↑</kbd><kbd>↓</kbd> เลื่อน <kbd>Enter</kbd> เลือก <kbd>Esc</kbd> ปิด</span><button type="button" class="rp-m">+ เพิ่ม / แก้ไข Maker</button></div></div>`;
+    document.body.appendChild(ov);
+    const $ = s => ov.querySelector(s), inp = $('.rp-s input'), list = $('.rp-l'), tabs = $('.rp-tabs');
+    const prevFocus = document.activeElement;
+    function close() { ov.classList.remove('in'); document.removeEventListener('keydown', onKey, true); setTimeout(() => ov.remove(), 150); try { prevFocus && prevFocus.focus(); } catch (e) {} }
+    function pick(m) { try { w.selectMaker({ code: m.code, attn: m.attn || '' }); } catch (e) {} close(); try { R.status(); } catch (e) {} try { toast('เลือก ' + m.code + (m.attn ? ' (' + m.attn + ')' : ''), 'success'); } catch (e) {} }
+    function drawTabs() {
+      tabs.innerHTML = R.CATS.map(([k, l]) => `<button type="button" role="tab" class="rp-tab${k === cat ? ' on' : ''}" aria-selected="${k === cat}" data-k="${k}">${esc(l)}<i>${(data[k] || []).length}</i></button>`).join('');
+      const on = tabs.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }
+    function drawList() {
+      const lbl = (R.CATS.find(c => c[0] === cat) || [, cat])[1], all = data[cat] || [], c = cur();
+      $('#rpTitle').innerHTML = `เลือก Maker<small>${esc(lbl)} · ${all.length} ราย</small>`;
+      items = all.filter(m => !q || (m.code + ' ' + (m.attn || '')).toLowerCase().includes(q));
+      if (act >= items.length) act = 0;
+      list.innerHTML = items.length ? items.map((m, i) => `<button type="button" role="option" class="rp-i${i === act ? ' act' : ''}" data-i="${i}" aria-selected="${i === act}">
+          <span class="rp-av">${esc(ini(m.code))}</span><span class="rp-t"><b>${hl(m.code, q)}</b><span>${m.attn ? hl(m.attn, q) : 'ไม่ระบุผู้ติดต่อ'}</span></span>${c && m.code.toLowerCase() === c ? '<span class="rp-ck">เลือกอยู่</span>' : ''}</button>`).join('')
+        : `<div class="rp-e">${all.length ? 'ไม่พบ Maker ที่ตรงกับ "' + esc(q) + '"' : 'ยังไม่มี Maker ในหมวดนี้ — กด "เพิ่ม / แก้ไข Maker" ด้านล่าง'}</div>`;
+    }
+    function move(d) { if (!items.length) return; act = (act + d + items.length) % items.length; list.querySelectorAll('.rp-i').forEach((b, i) => { b.classList.toggle('act', i === act); b.setAttribute('aria-selected', i === act); }); const a = list.querySelector('.rp-i.act'); if (a) a.scrollIntoView({ block: 'nearest' }); }
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+      else if (e.key === 'Enter' && document.activeElement === inp && items[act]) { e.preventDefault(); pick(items[act]); }
+    }
+    document.addEventListener('keydown', onKey, true);
+    ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
+    $('.rp-x').onclick = close;
+    $('.rp-m').onclick = () => { close(); setTimeout(() => R.manageMakers(cat), 160); };
+    tabs.onclick = e => { const t = e.target.closest('.rp-tab'); if (!t) return; cat = t.dataset.k; act = 0; drawTabs(); drawList(); inp.focus(); };
+    list.onclick = e => { const b = e.target.closest('.rp-i'); if (b) pick(items[+b.dataset.i]); };
+    list.onmousemove = e => { const b = e.target.closest('.rp-i'); if (b && +b.dataset.i !== act) { act = +b.dataset.i; list.querySelectorAll('.rp-i').forEach((x, i) => x.classList.toggle('act', i === act)); } };
+    inp.oninput = () => { q = inp.value.trim().toLowerCase(); act = 0; drawList(); };
+    drawTabs(); drawList();
+    requestAnimationFrame(() => { ov.classList.add('in'); if (!matchMedia('(max-width:640px)').matches) inp.focus(); });
+  }
+  R.pick = function (key) { open(key); };
+})();
+</script>
 
 <script id="boot-end">(function(){function go(){setTimeout(function(){requestAnimationFrame(function(){window.__bootDone&&window.__bootDone();});},80);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script>
 </body>
