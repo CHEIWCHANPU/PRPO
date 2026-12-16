@@ -34831,6 +34831,12 @@ body.dark-theme .rp-tab.on{color:#0B1430}body.dark-theme .rp-tab.on i{color:rgba
 .rs-b{flex:1;overflow:auto;padding:0 1.1rem .4rem}
 .rs-f{flex:none;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;padding:.75rem 1.1rem;border-top:1px solid var(--border)}
 .rs-f .rs-sum{font:500 .8rem var(--font);color:var(--muted)}
+.rs-date{position:relative}
+.rs-date input[type=date]::-webkit-datetime-edit{opacity:0}
+.rs-date input[type=date]{cursor:pointer}
+.rs-date .rs-dtxt{position:absolute;left:.8rem;top:50%;transform:translateY(-50%);pointer-events:none;font:500 .86rem var(--font);color:var(--text)}
+.rs-date .rs-dtxt.ph{color:var(--muted)}
+@supports not selector(::-webkit-datetime-edit){.rs-date .rs-dtxt{display:none}}
 .rs-f .rs-btns{display:flex;gap:.45rem;flex-wrap:wrap}
 .rs-f .rs-btns .gx-btn{border:1px solid transparent!important;box-shadow:none}
 .rs-f #rsDl{background:#DC2626!important;color:#fff!important}
@@ -34931,6 +34937,16 @@ body.dark-theme .rs-f #rsTest,body.dark-theme .rs-f #rsPrev{background:color-mix
 body.dark-theme #rfqTrack .tk-seg button.on{color:#0B1430}
 #rfqTrack .tk-seg button i{font-style:normal;margin-left:.3rem;opacity:.75}
 #rfqTrack .tk-wrap{overflow:auto;max-height:340px}
+#rfqTrack .tk-ck{width:2.2rem;padding-right:0}
+#rfqTrack .tk-ck input{width:17px;height:17px;accent-color:var(--accent);cursor:pointer;vertical-align:middle}
+#rfqTrack tr.sel td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+#rfqTrack .tk-selbar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.55rem 1rem;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--accent) 6%,var(--surface));font:600 .82rem var(--font)}
+#rfqTrack .tk-selbar[hidden]{display:none}
+#rfqTrack .tk-selbar span{margin-right:auto}
+#rfqTrack .tk-del{border:1px solid #DC2626;background:#DC2626;color:#fff;border-radius:8px;padding:.35rem .75rem;font:600 .8rem var(--font);cursor:pointer}
+#rfqTrack .tk-del.out{background:transparent;color:#DC2626}
+#rfqTrack .tk-del:disabled{opacity:.45;cursor:not-allowed}
+#rfqTrack .tk-clr{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:.35rem .75rem;font:600 .8rem var(--font);cursor:pointer}
 #rfqTrack table{width:100%;border-collapse:collapse;font:500 .82rem var(--font)}
 #rfqTrack th,#rfqTrack td{padding:.55rem .9rem;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
 #rfqTrack th{position:sticky;top:0;background:var(--surface);color:var(--muted);font:600 .72rem var(--font);z-index:1}
@@ -35013,7 +35029,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
   .rfq-tabs{width:100%;box-sizing:border-box;overflow-x:auto;scrollbar-width:none}.rfq-tabs button{flex:1 1 auto;min-width:0;justify-content:center;padding:.5rem .45rem;font-size:.78rem;white-space:normal;text-align:center;line-height:1.25}
   .rs-ov{align-items:flex-end;padding:0}.rs{width:100%;max-height:94vh;border-radius:18px 18px 0 0}
   .rs input,.rs select,.rs textarea{font-size:16px!important}
-  #rfqTrack th:nth-child(3),#rfqTrack td:nth-child(3),#rfqTrack th:nth-child(4),#rfqTrack td:nth-child(4){display:none}
+  #rfqTrack th:nth-child(4),#rfqTrack td:nth-child(4),#rfqTrack th:nth-child(5),#rfqTrack td:nth-child(5){display:none}
 }
 </style>
 <script id="ccipRfqSendJs">
@@ -35243,7 +35259,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
   })();
 
   /* ── ตารางติดตามใบเสนอราคา ── */
-  let flt = 'wait';
+  let flt = 'wait'; const TSEL = new Set();
   function ensurePanel() {
     let p = document.getElementById('rfqTrack'); if (p) return p;
     const host = document.getElementById('rfqFrameHost'); if (!host) return null;
@@ -35259,7 +35275,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     const sb = bar.querySelector('[onclick="RFQSend.open()"]');
     if (sb) { sb.classList.add('rfq-send-btn'); const sep = document.createElement('span'); sep.className = 'rfq-sep'; sb.parentNode.insertBefore(sep, sb); }
     setView(sessionStorage.getItem('ccip_rfq_view') || 'form');
-    p.addEventListener('click', onPanelClick);
+    p.addEventListener('click', onPanelClick); p.addEventListener('change', onPanelChange);
     return p;
   }
   function setView(v) {
@@ -35276,19 +35292,43 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     const wait = LOG.filter(r => r.status === 'wait'), late = wait.filter(isLate), done = LOG.filter(r => r.status === 'done');
     const sets = { wait: wait, late: late, done: done, all: LOG };
     const rows = (sets[flt] || LOG).slice().sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt))).slice(0, 100);
+    const vis = new Set(rows.map(r => String(r.id))); [...TSEL].forEach(id => { if (!vis.has(id)) TSEL.delete(id); }); const nSel = TSEL.size;
     const cnt = document.getElementById('rfqTrackCount'); if (cnt) cnt.textContent = wait.length ? wait.length : '';
     const seg = [['wait', 'รอตอบ', wait.length], ['late', 'เกินกำหนด', late.length], ['done', 'ได้รับแล้ว', done.length], ['all', 'ทั้งหมด', LOG.length]];
     p.innerHTML = `<div class="tk-h"><h3>ติดตามใบเสนอราคา<small>${wait.length ? 'รอตอบ ' + wait.length + ' ราย' + (late.length ? ' · เกินกำหนด ' + late.length : '') : 'ไม่มีรายการค้าง'}</small></h3>
-      <div class="tk-seg" role="group" aria-label="กรองสถานะ">${seg.map(([k, l, n]) => `<button type="button" data-f="${k}" class="${k === flt ? 'on' : ''}" aria-pressed="${k === flt}">${l}<i>${n}</i></button>`).join('')}<button type="button" data-act="reload" title="โหลดใหม่">↻</button></div><button type="button" class="gx-btn primary tk-send" onclick="RFQSend.open()">ส่ง RFQ ถึง Maker</button></div>
-      ${rows.length ? `<div class="tk-wrap"><table><thead><tr><th>ส่งเมื่อ</th><th>Maker</th><th>ประเภทงาน · Model</th><th>กำหนดส่ง</th><th>รอมา</th><th>สถานะ</th><th></th></tr></thead><tbody>${rows.map(r => {
+      <div class="tk-seg" role="group" aria-label="กรองสถานะ">${seg.map(([k, l, n]) => `<button type="button" data-f="${k}" class="${k === flt ? 'on' : ''}" aria-pressed="${k === flt}">${l}<i>${n}</i></button>`).join('')}<button type="button" data-act="reload" title="โหลดใหม่">↻</button></div>${rows.length ? `<button type="button" class="tk-del out" data-act="delall" title="ลบทุกรายการที่แสดงในตารางนี้">ลบทั้งหมด (${rows.length})</button>` : ''}<button type="button" class="gx-btn primary tk-send" onclick="RFQSend.open()">ส่ง RFQ ถึง Maker</button></div>
+      <div class="tk-selbar"${nSel ? '' : ' hidden'}><span>เลือก ${nSel} รายการ</span><button type="button" class="tk-clr" data-act="selnone">ยกเลิกการเลือก</button><button type="button" class="tk-del" data-act="delsel">ลบที่เลือก (${nSel})</button></div>
+      ${rows.length ? `<div class="tk-wrap"><table><thead><tr><th class="tk-ck"><input type="checkbox" data-ck="all" aria-label="เลือกทั้งหมด"${nSel && nSel === rows.length ? ' checked' : ''}></th><th>ส่งเมื่อ</th><th>Maker</th><th>ประเภทงาน · Model</th><th>กำหนดส่ง</th><th>รอมา</th><th>สถานะ</th><th></th></tr></thead><tbody>${rows.map(r => {
         const st = r.status === 'done' ? '<span class="st done">ได้รับแล้ว</span>' : r.status === 'cancel' ? '<span class="st cancel">ยกเลิก</span>' : isLate(r) ? `<span class="st late">เกินกำหนด ${dayDiff(r.due, new Date())} วัน</span>` : '<span class="st">รอตอบ</span>';
         const waited = r.status === 'wait' ? dayDiff(r.sentAt, new Date()) + ' วัน' : '—';
         const acts = r.status === 'wait' ? `<button type="button" data-act="remind" data-id="${esc(r.id)}" title="ส่งอีเมลทวงถึง ${esc(r.email)}">ทวง${r.chaseCount ? ' (' + r.chaseCount + ')' : ''}</button><button type="button" data-act="done" data-id="${esc(r.id)}">ได้รับแล้ว</button><button type="button" data-act="cancel" data-id="${esc(r.id)}" title="ยกเลิกรายการนี้">ยกเลิก</button>` : (r.status !== 'wait' ? `<button type="button" data-act="reopen" data-id="${esc(r.id)}">เปิดใหม่</button>` : '');
-        return `<tr><td>${dmy(r.sentAt)}</td><td class="mk"><b>${esc(r.maker)}</b><span>${esc(r.attn || '')}</span></td><td class="sub">${esc(r.catLabel || catLabel(r.cat))} · ${esc(r.model || '—')} · ${r.items || 0} รายการ</td><td>${dmy(r.due)}</td><td class="days">${waited}</td><td>${st}</td><td><div class="acts">${acts}</div></td></tr>`;
+        const on = TSEL.has(String(r.id));
+        return `<tr class="${on ? 'sel' : ''}"><td class="tk-ck"><input type="checkbox" data-ck="${esc(r.id)}" aria-label="เลือก ${esc(r.maker)}"${on ? ' checked' : ''}></td><td>${dmy(r.sentAt)}</td><td class="mk"><b>${esc(r.maker)}</b><span>${esc(r.attn || '')}</span></td><td class="sub">${esc(r.catLabel || catLabel(r.cat))} · ${esc(r.model || '—')} · ${r.items || 0} รายการ</td><td>${dmy(r.due)}</td><td class="days">${waited}</td><td>${st}</td><td><div class="acts">${acts}</div></td></tr>`;
       }).join('')}</tbody></table></div>` : `<div class="tk-empty">${LOG.length ? 'ไม่มีรายการในสถานะนี้' : 'ยังไม่มีการส่ง RFQ — กรอกแบบฟอร์ม แล้วกด "ส่ง RFQ ถึง Maker"'}</div>`}`;
   }
+  function visRows() { const w = LOG.filter(r => r.status === 'wait'); const sets = { wait: w, late: w.filter(isLate), done: LOG.filter(r => r.status === 'done'), all: LOG };
+    return (sets[flt] || LOG).slice().sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt))).slice(0, 100); }
+  function onPanelChange(e) {
+    const c = e.target.closest('[data-ck]'); if (!c) return;
+    if (c.dataset.ck === 'all') { const rs = visRows(); if (c.checked) rs.forEach(r => TSEL.add(String(r.id))); else TSEL.clear(); }
+    else c.checked ? TSEL.add(c.dataset.ck) : TSEL.delete(c.dataset.ck);
+    draw(); const a = document.querySelector('#rfqTrack [data-ck="all"]'); if (a) a.indeterminate = TSEL.size > 0 && !a.checked;
+  }
+  async function delLog(ids, title) {
+    if (!ids.length) return;
+    if (!await ask({ title, sub: 'ลบออกจากตารางและจากชีต RFQ LOG ถาวร กู้คืนไม่ได้ (อีเมลที่ส่งไปแล้วไม่ถูกยกเลิก)', ok: 'ลบ ' + ids.length + ' รายการ', no: 'กลับ', danger: true })) return;
+    try { await post({ action: 'deleteRfqLog', ids }); }
+    catch (err) { toast('ลบไม่สำเร็จ: ' + err.message, 'error'); return; }
+    const del = new Set(ids.map(String)); LOG = LOG.filter(r => !del.has(String(r.id))); ids.forEach(id => TSEL.delete(String(id)));
+    LS.set(K_LOG, LOG.slice(0, 300)); draw(); toast('ลบแล้ว ' + ids.length + ' รายการ', 'success');
+  }
   async function onPanelClick(e) {
-    const f = e.target.closest('[data-f]'); if (f) { flt = f.dataset.f; draw(); return; }
+    const f = e.target.closest('[data-f]'); if (f) { flt = f.dataset.f; TSEL.clear(); draw(); return; }
+    const da = e.target.closest('[data-act]');
+    if (da && da.dataset.act === 'selnone') { TSEL.clear(); draw(); return; }
+    if (da && da.dataset.act === 'delsel') { const ids = [...TSEL]; return delLog(ids, 'ลบรายการที่เลือก ' + ids.length + ' รายการ?'); }
+    if (da && da.dataset.act === 'delall') { const rs = visRows(), fl = { wait: 'รอตอบ', late: 'เกินกำหนด', done: 'ได้รับแล้ว', all: 'ทั้งหมด' }[flt] || '';
+      return delLog(rs.map(r => r.id), 'ลบทุกรายการในมุมมอง "' + fl + '" ' + rs.length + ' รายการ?'); }
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act, r = LOG.find(x => String(x.id) === String(b.dataset.id));
     if (act === 'reload') { b.disabled = true; await loadLog(); toast('โหลดรายการล่าสุดแล้ว', 'success'); return; }
@@ -35380,7 +35420,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
         <div class="rs-drop" id="rsDrop" tabindex="0" role="button" aria-label="เลือกไฟล์แนบ"><span>ลากไฟล์มาวาง หรือ <b>เลือกไฟล์</b></span><span>PDF, DWG, STEP, IGES, X_T, ZIP · ไฟล์ละไม่เกิน 30 MB</span></div>
         <input type="file" id="rsFile" multiple hidden>
         <div class="rs-files" id="rsFiles"></div>
-        <div class="rs-row"><div><label class="rs-lb" for="rsDue">กำหนดส่งใบเสนอราคา</label><input type="date" id="rsDue" value="${iso(due0)}"></div>
+        <div class="rs-row"><div><label class="rs-lb" for="rsDue">กำหนดส่งใบเสนอราคา</label><div class="rs-date"><input type="date" id="rsDue" value="${iso(due0)}"><span class="rs-dtxt" id="rsDueTxt" aria-hidden="true"></span></div></div>
           <div><label class="rs-lb" for="rsReply">อีเมลรับคำตอบ (Reply-To / CC)</label><input type="email" id="rsReply" placeholder="เช่น purchase@cci.co.th" value="${esc(LS.get(K_REPLY, ''))}"></div></div>
         <div class="rs-row"><div><label class="rs-lb" for="rsTestTo">อีเมลสำหรับส่งทดสอบ (ส่งถึงคุณเองเท่านั้น)</label><input type="email" id="rsTestTo" placeholder="อีเมลของคุณ" value="${esc(LS.get(K_TEST, '') || LS.get(K_REPLY, ''))}"></div></div>
         <div class="rs-tpl">
@@ -35490,6 +35530,9 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       const pb = e.target.closest('[data-pv]');
       if (pb) { e.preventDefault(); e.stopPropagation(); const m = (data[cat] || []).find(x => x.code === pb.dataset.pv); if (m) showPdf(m, fi, pb); return; }
       if (e.target.closest('[data-addmail]')) { e.preventDefault(); close(); setTimeout(() => R.manageMakers(cat), 160); } };
+    { const d = $('#rsDue', ov), t = $('#rsDueTxt', ov), show = () => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.value); t.textContent = m ? m[3] + '/' + m[2] + '/' + m[1] : 'วว/ดด/ปปปป'; t.classList.toggle('ph', !m); };
+      show(); d.addEventListener('input', show); d.addEventListener('change', show);
+      d.addEventListener('click', () => { try { d.showPicker && d.showPicker(); } catch (e) {} }); }
     ['#rsDue', '#rsReply', '#rsSubj', '#rsBody'].forEach(s => $(s, ov).addEventListener('input', () => { $('#rsAck', ov).checked = false; checks(); }));
     $('#rsAck', ov).onchange = gate;
     const tplSel = $('#rsTpl', ov), sj = $('#rsSubj', ov), bd = $('#rsBody', ov);
