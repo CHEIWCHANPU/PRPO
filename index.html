@@ -34887,6 +34887,13 @@ body.dark-theme .rs-f #rsTest,body.dark-theme .rs-f #rsPrev{background:color-mix
 .rs-sig-pv{margin-top:.45rem;padding:.55rem .7rem;border-radius:9px;background:#fff;color:#222;font:400 14px/1.5 Tahoma,'Leelawadee UI','Segoe UI',Arial,sans-serif;max-height:220px;overflow:auto;border:1px solid var(--border)}
 .rs-sig-pv.off{opacity:.45}
 .rs-sig-ed{margin-top:.5rem}
+.rs-sigsel{display:flex;gap:.5rem;align-items:center;margin-top:.45rem}
+.rs-sigsel[hidden]{display:none}
+.rs-sigsel label{font:600 .78rem var(--font);color:var(--muted);white-space:nowrap}
+.rs .rs-sigsel select{flex:1 1 auto;width:auto}
+.rs-signame{display:flex;gap:.45rem;align-items:center;margin-bottom:.45rem;flex-wrap:wrap}
+.rs .rs-signame input{flex:1 1 200px;width:auto}
+.rs-sigdel{border:1px solid #DC2626!important;color:#DC2626!important;background:transparent!important}
 .rs-sig-ed textarea{min-height:150px}
 .rs-sig-img{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin:.45rem 0}
 .rs-sig-img .th{display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:46px;border:1px dashed var(--border);border-radius:8px;background:#fff;font:500 .72rem var(--font);color:#888;padding:2px}
@@ -35436,12 +35443,14 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
         <div class="rs-fmt" role="toolbar" aria-label="รูปแบบข้อความ"><select id="rsFont" aria-label="ฟอนต์">${FONTS.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('')}</select><select id="rsSize" aria-label="ขนาดตัวอักษร">${SIZES.map(z => `<option value="${z}">${z} px</option>`).join('')}</select><button type="button" class="hl" id="rsHl" title="ไฮไลท์สีเหลือง"><span>ไฮไลท์</span></button><button type="button" id="rsBold" title="ตัวหนา"><b>B</b> ตัวหนา</button><button type="button" id="rsClr" title="ล้างไฮไลท์/ตัวหนาในส่วนที่เลือก">ล้างรูปแบบ</button><span class="hint">ลากเลือกข้อความแล้วกดปุ่ม · ดูผลจริงที่ "ตัวอย่างอีเมล"</span></div>
         <textarea id="rsBody" readonly>${esc(tpl.body)}</textarea>
         <div class="rs-sig">
-          <div class="rs-sig-h"><label class="rs-ack" style="margin:0"><input type="checkbox" id="rsSigOn"><span><b>ใส่ลายเซ็นท้ายอีเมล</b> (ของฉัน)</span></label><span class="rs-sig-st" id="rsSigSt" aria-live="polite"></span><button type="button" id="rsSigEdit">แก้ลายเซ็น</button></div>
+          <div class="rs-sig-h"><label class="rs-ack" style="margin:0"><input type="checkbox" id="rsSigOn"><span><b>ใส่ลายเซ็นท้ายอีเมล</b></span></label><span class="rs-sig-st" id="rsSigSt" aria-live="polite"></span><button type="button" id="rsSigEdit">แก้ลายเซ็น</button></div>
+          <div class="rs-sigsel" id="rsSigSelRow" hidden><label for="rsSigSel">ลายเซ็นของ</label><select id="rsSigSel"></select></div>
           <div class="rs-sig-pv" id="rsSigPv"></div>
           <div class="rs-sig-ed" id="rsSigEd" hidden>
+            <div class="rs-signame"><input type="text" id="rsSigName" maxlength="40" placeholder="ชื่อลายเซ็น เช่น ปิยวัฒน์ (ใช้แสดงในช่องเลือก)" aria-label="ชื่อลายเซ็น"><button type="button" class="gx-btn ghost rs-sigdel" id="rsSigRm">ลบลายเซ็นนี้</button></div>
             <textarea id="rsSigText" rows="8" aria-label="ข้อความลายเซ็น"></textarea>
             <div class="rs-sig-img"><span class="th" id="rsSigTh"></span><button type="button" class="gx-btn ghost" id="rsSigLogo">ใช้โลโก้บริษัท</button><button type="button" class="gx-btn ghost" id="rsSigPick">เลือกรูป…</button><button type="button" class="gx-btn ghost" id="rsSigDel">ไม่ใส่รูป</button><input type="file" id="rsSigFile" accept="image/*" hidden></div>
-            <p class="rs-note">บรรทัดที่เขียนว่า <b>[โลโก้]</b> คือตำแหน่งรูป · {ผู้ส่ง} = ชื่อคนที่ล็อกอิน · ลายเซ็นบันทึกในเครื่องนี้ของคุณเอง</p>
+            <p class="rs-note">บรรทัดที่เขียนว่า <b>[โลโก้]</b> คือตำแหน่งรูป · {ผู้ส่ง} = ชื่อคนที่ล็อกอิน · แก้แล้วบันทึกลงชีตให้อัตโนมัติ ทุกคนเลือกใช้ได้จากช่อง "ลายเซ็นของ"</p>
             <button type="button" class="gx-btn ghost" id="rsSigReset">กลับเป็นลายเซ็นตั้งต้น</button>
           </div>
         </div>
@@ -35586,13 +35595,41 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       const pv = $('#rsSigPv', ov); pv.innerHTML = sigHtml(sigFilled(), SIG.img) || '<i>ยังไม่มีลายเซ็น</i>'; pv.classList.toggle('off', !SIG.on);
       $('#rsSigTh', ov).innerHTML = SIG.img ? `<img src="${SIG.img}" alt="">` : 'ไม่มีรูป';
     };
-    // ลายเซ็น + ฟอนต์ เก็บในเครื่อง และซิงก์ลงชีต "RFQ SIGNATURES" (แยกตามผู้ใช้ ใช้ได้ทุกเครื่อง)
-    let sigTimer = 0;
-    const sigSt = t => { const el = $('#rsSigSt', ov); if (el) el.textContent = t; };
-    const pushSig = () => { clearTimeout(sigTimer); sigSt('กำลังบันทึก…'); sigTimer = setTimeout(async () => {
-      try { await post({ action: 'saveRfqSig', on: !!SIG.on, text: SIG.text, img: SIG.img || '', font: FMT.font, size: FMT.size }); sigSt('บันทึกลงชีตแล้ว'); }
-      catch (err) { sigSt(/ยังไม่รองรับ|Web App URL/.test(err.message) ? 'บันทึกเฉพาะเครื่องนี้' : 'บันทึกลงชีตไม่สำเร็จ'); } }, 1200); };
+    // ลายเซ็นหลายคน: เก็บในชีต "RFQ SIGNATURES" (1 แถว = 1 ลายเซ็น) ทุกคนเลือกใช้ได้ · ลายเซ็นที่เลือกจำไว้ในเครื่อง
+    const K_SIGS = 'ccip_rfq_sigs', selKey = () => sigKey().replace('_sig_', '_sigsel_');
+    let SIGS = LS.get(K_SIGS, []), sigShared = null, sigTimer = 0, sigChain = Promise.resolve(), sigErrShown = false;
+    if (!SIG.name) SIG.name = meName();
+    const sigSt = (t, tip) => { const el = $('#rsSigSt', ov); if (el) { el.textContent = t; el.title = tip || ''; } };
+    const drawSigSel = () => {
+      const row = $('#rsSigSelRow', ov), sel = $('#rsSigSel', ov); row.hidden = sigShared !== true;
+      const opts = SIGS.map(p => `<option value="${esc(p.id)}"${p.id === SIG.id ? ' selected' : ''}>${esc(p.name || p.id)}</option>`);
+      if (!SIG.id) opts.push(`<option value="" selected>${esc(SIG.name || 'ลายเซ็นใหม่')} (ยังไม่บันทึก)</option>`);
+      opts.push('<option value="__new">+ เพิ่มลายเซ็นคนใหม่…</option>');
+      sel.innerHTML = opts.join('');
+      $('#rsSigName', ov).value = SIG.name || ''; $('#rsSigRm', ov).hidden = !SIG.id;
+    };
+    const doPush = async () => {
+      if (!(SIG.name || '').trim()) { sigSt('ตั้งชื่อลายเซ็นก่อน จึงจะบันทึกลงชีต'); return; }
+      const snap = { id: SIG.id || '', name: SIG.name.trim(), text: SIG.text, img: SIG.img || '', font: FMT.font, size: FMT.size };
+      try {
+        const j = await post(Object.assign({ action: 'saveRfqSig' }, snap)), d = (j && j.data) || {};
+        sigShared = true;
+        if (d.id) { if (!SIG.id) { SIG.id = d.id; setSig(SIG); LS.set(selKey(), d.id); }
+          const p = Object.assign({}, snap, { id: d.id, at: d.at }); SIGS = SIGS.filter(x => x.id !== d.id).concat([p]); LS.set(K_SIGS, SIGS); }
+        sigSt('บันทึกลงชีตแล้ว'); drawSigSel();
+      } catch (err) {
+        if (/ยังไม่รองรับ|Web App URL/.test(err.message)) { sigShared = false; sigSt('บันทึกเฉพาะเครื่องนี้', err.message); drawSigSel(); return; }
+        sigSt('บันทึกลงชีตไม่สำเร็จ (ชี้เพื่อดูสาเหตุ)', err.message);
+        if (!sigErrShown) { sigErrShown = true; toast('บันทึกลายเซ็นลงชีตไม่สำเร็จ: ' + err.message, 'error'); }
+      }
+    };
+    const pushSig = () => { clearTimeout(sigTimer); if (sigShared === false) return; sigSt('กำลังบันทึก…'); sigTimer = setTimeout(() => { sigChain = sigChain.then(doPush); }, 1200); };
     const saveSig = () => { SIG.at = Date.now(); setSig(SIG); drawSig(); pushSig(); };
+    const useProfile = p => {
+      SIG = { on: SIG.on, id: p.id, name: p.name || '', text: p.text || DEF_SIG, img: p.img || '', at: Date.parse(p.at) || Date.now() }; setSig(SIG); LS.set(selKey(), p.id);
+      if (p.font) FMT.font = p.font; if (p.size) FMT.size = +p.size; LS.set(fmtKey(), FMT); FMT = getFmt();
+      $('#rsSigText', ov).value = SIG.text; drawSig(); applyFmt(); drawSigSel();
+    };
     // รูปแบบข้อความ (ฟอนต์/ขนาด จำแยกตามผู้ใช้)
     let FMT = getFmt();
     const applyFmt = () => { $('#rsFont', ov).value = FMT.font; $('#rsSize', ov).value = String(FMT.size);
@@ -35614,7 +35651,25 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     $('#rsHl', ov).onclick = () => wrapSel('==');
     $('#rsBold', ov).onclick = () => wrapSel('**');
     $('#rsClr', ov).onclick = () => wrapSel('');
-    $('#rsSigOn', ov).onchange = e => { SIG.on = e.target.checked; saveSig(); };
+    $('#rsSigOn', ov).onchange = e => { SIG.on = e.target.checked; setSig(SIG); drawSig(); };
+    $('#rsSigSel', ov).onchange = e => {
+      const v = e.target.value;
+      if (v === '__new') {
+        clearTimeout(sigTimer); const img = SIG.img;
+        SIG = { on: SIG.on, id: '', name: '', text: DEF_SIG, img, at: Date.now() }; setSig(SIG); drawSig(); drawSigSel();
+        const ed = $('#rsSigEd', ov); ed.hidden = false; $('#rsSigEdit', ov).textContent = 'เสร็จ'; $('#rsSigText', ov).value = SIG.text; $('#rsSigName', ov).focus();
+        sigSt('ตั้งชื่อลายเซ็น แล้วแก้ข้อความได้เลย'); return;
+      }
+      const p = SIGS.find(x => x.id === v); if (p) { clearTimeout(sigTimer); useProfile(p); sigSt(''); }
+    };
+    $('#rsSigName', ov).oninput = e => { SIG.name = e.target.value; saveSig(); const op = $('#rsSigSel option[value=""]', ov); if (op) op.textContent = (SIG.name || 'ลายเซ็นใหม่') + ' (ยังไม่บันทึก)'; };
+    $('#rsSigRm', ov).onclick = async () => {
+      if (!SIG.id) return;
+      if (!await ask({ title: 'ลบลายเซ็น "' + (SIG.name || SIG.id) + '"?', sub: 'ลบออกจากชีต ทุกคนจะเลือกลายเซ็นนี้ไม่ได้อีก', ok: 'ลบลายเซ็น', no: 'กลับ', danger: true })) return;
+      try { await post({ action: 'deleteRfqSig', id: SIG.id }); } catch (err) { toast('ลบไม่สำเร็จ: ' + err.message, 'error'); return; }
+      SIGS = SIGS.filter(x => x.id !== SIG.id); LS.set(K_SIGS, SIGS); toast('ลบลายเซ็นแล้ว', 'success');
+      if (SIGS.length) useProfile(SIGS[0]); else { SIG = { on: SIG.on, id: '', name: meName(), text: DEF_SIG, img: SIG.img, at: Date.now() }; setSig(SIG); drawSig(); drawSigSel(); }
+    };
     $('#rsSigEdit', ov).onclick = e => { const ed = $('#rsSigEd', ov); ed.hidden = !ed.hidden; e.currentTarget.textContent = ed.hidden ? 'แก้ลายเซ็น' : 'เสร็จ'; if (!ed.hidden) { $('#rsSigText', ov).value = SIG.text; $('#rsSigText', ov).focus(); } };
     $('#rsSigText', ov).oninput = e => { SIG.text = e.target.value; saveSig(); };
     $('#rsSigReset', ov).onclick = () => { SIG.text = DEF_SIG; $('#rsSigText', ov).value = DEF_SIG; saveSig(); };
@@ -35633,19 +35688,27 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     };
     if (!SIG.img && !LS.get(sigKey(), null)) { const w = frame(), im = w && w.document.querySelector('img[src^="data:image"]'); if (im) fitImg(im.src, 140).then(u => { SIG.img = u; if (ov.isConnected) drawSig(); }).catch(() => {}); }
     drawSig(); applyFmt();
-    // โหลดลายเซ็นจากชีต: ใช้ฉบับที่แก้ล่าสุด (ชีต หรือ เครื่องนี้)
+    // โหลดรายการลายเซ็นจากชีต แล้วเลือกของเดิมที่เครื่องนี้ใช้อยู่ (ถ้าในเครื่องแก้ใหม่กว่า → ส่งขึ้นชีต)
+    drawSigSel();
     (async () => {
       if (!wurl()) return;
       try {
-        const j = await post({ action: 'getRfqSig' }), d = j && j.data;
+        const j = await post({ action: 'getRfqSigs' });
         if (!ov.isConnected) return;
-        const localAt = (LS.get(sigKey(), null) || {}).at || 0;
-        if (d && d.at && Date.parse(d.at) >= localAt) {
-          SIG = { on: d.on !== false, text: d.text || DEF_SIG, img: d.img || '', at: Date.parse(d.at) }; setSig(SIG);
-          if (d.font) FMT.font = d.font; if (d.size) FMT.size = +d.size; LS.set(fmtKey(), FMT); FMT = getFmt();
-          $('#rsSigText', ov).value = SIG.text; drawSig(); applyFmt(); sigSt('โหลดจากชีตแล้ว');
-        } else if (localAt) pushSig();     // ในเครื่องใหม่กว่า / ยังไม่เคยเก็บในชีต → ส่งขึ้นชีต
-      } catch (err) { if (/ยังไม่รองรับ|Web App URL/.test(err.message)) sigSt('บันทึกเฉพาะเครื่องนี้'); }
+        sigShared = true; SIGS = Array.isArray(j.data) ? j.data : []; LS.set(K_SIGS, SIGS);
+        const hadLocal = !!LS.get(sigKey(), null), want = LS.get(selKey(), '') || SIG.id || '';
+        let uid = ''; try { const a = CCIPAuth.get(); uid = (a && a.user && a.user.id) || ''; } catch (e) {}
+        const p = SIGS.find(x => x.id === want) || (!want && SIGS.find(x => x.id === uid)) || (!hadLocal && SIGS.find(x => x.name === meName()));
+        if (p) {
+          if (hadLocal && SIG.id === p.id && (SIG.at || 0) > (Date.parse(p.at) || 0)) { drawSigSel(); pushSig(); }
+          else { useProfile(p); sigSt('โหลดจากชีตแล้ว'); }
+        } else if (hadLocal) { SIG.id = ''; drawSigSel(); pushSig(); }     // ลายเซ็นในเครื่องยังไม่เคยขึ้นชีต
+        else drawSigSel();
+      } catch (err) {
+        if (/ยังไม่รองรับ|Web App URL/.test(err.message)) { sigShared = false; sigSt('บันทึกเฉพาะเครื่องนี้', err.message); }
+        else sigSt('โหลดลายเซ็นจากชีตไม่สำเร็จ', err.message);
+        drawSigSel();
+      }
     })();
     const sigPayload = (m, c0) => Object.assign({ font: FMT.font, size: FMT.size }, SIG.on ? { sig: fill(SIG.text, m, c0), sigImg: SIG.img ? SIG.img.slice(SIG.img.indexOf(',') + 1) : '' } : { sig: '', sigImg: '' });
     const saveTpl = () => { const rp = rpNorm($('#rsReply', ov).value); if (!rp || repOk(rp)) LS.set(K_REPLY, rp); };
