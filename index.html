@@ -32773,7 +32773,7 @@ html body:has(.pt-bulk.show) :is(.ccd-fab,.ccd-hint,.ccd-heads,.ccd-peek){opacit
   };
 
   /* ══ 1) เครื่องมือตาราง ทุกหมวด ══ */
-  const SKIP = '#page-office, #rfqTrack, .modal-overlay, .detail-overlay, .pt-pop, #page-platingcalc, #page-costcalc';
+  const SKIP = '#page-office, #rfqTrack, #rfqMk, .modal-overlay, .detail-overlay, .pt-pop, #page-platingcalc, #page-costcalc';
   function headCells(t) { const tr = t.tHead && t.tHead.rows[t.tHead.rows.length - 1]; return tr ? Array.from(tr.cells) : []; }
   function simpleHead(t) { return t.tHead && t.tHead.rows.length === 1 && !headCells(t).some(c => c.colSpan > 1); }
   function bodyRows(t) { return Array.from(t.tBodies).flatMap(b => Array.from(b.rows)).filter(r => r.cells.length > 2 && !r.querySelector('td.empty,.spinner') && r.offsetParent !== null); }
@@ -34974,6 +34974,34 @@ body.dark-theme .rfq-tabs button[aria-selected="true"]{color:#0B1430}
 #page-rfq .rfq-makers{display:none!important}
 .rs-mng{border:0;background:none;color:var(--accent);font:700 .76rem var(--font);cursor:pointer;padding:0;margin-left:.4rem}
 #page-rfq.rfq-view-track .rfq-bar,#page-rfq.rfq-view-track #rfqFrameHost,#page-rfq.rfq-view-track .rfq-note{display:none!important}
+#page-rfq.rfq-view-mk .rfq-bar,#page-rfq.rfq-view-mk #rfqFrameHost,#page-rfq.rfq-view-mk .rfq-note,#page-rfq.rfq-view-mk #rfqTrack{display:none!important}
+#page-rfq:not(.rfq-view-mk) #rfqMk{display:none}
+#rfqMk{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin:0 0 1rem;overflow:hidden}
+#rfqMk .mk-h{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;padding:.75rem 1rem;border-bottom:1px solid var(--border)}
+#rfqMk .mk-h h3{margin:0 auto 0 0;font:700 .95rem var(--font)}
+#rfqMk .mk-h h3 small{font:500 .76rem var(--font);color:var(--muted);margin-left:.4rem}
+#rfqMk select,#rfqMk input{box-sizing:border-box;padding:.45rem .65rem;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:500 .84rem var(--font);min-height:36px}
+#rfqMk .mk-h select{width:auto;max-width:240px}
+#rfqMk .mk-h input[type=search]{width:200px}
+#rfqMk input:focus,#rfqMk select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+#rfqMk .mk-wrap{max-height:62vh;overflow:auto}
+#rfqMk table{width:100%;border-collapse:collapse;font:500 .84rem var(--font)}
+#rfqMk th,#rfqMk td{padding:.4rem .6rem;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle}
+#rfqMk th{position:sticky;top:0;background:var(--surface);color:var(--muted);font:600 .74rem var(--font);z-index:1}
+#rfqMk td.n{width:2.5rem;color:var(--muted);text-align:right}
+#rfqMk td input{width:100%}
+#rfqMk td.cat{white-space:nowrap;color:var(--muted);font-size:.78rem}
+#rfqMk tr.nomail td input[data-f=email]{border-style:dashed}
+#rfqMk tr.new td{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+#rfqMk .mk-del{border:0;background:none;color:var(--muted);font-size:1.1rem;cursor:pointer;width:32px;height:32px;border-radius:8px}
+#rfqMk .mk-del:hover{color:#DC2626;background:color-mix(in srgb,#DC2626 10%,transparent)}
+#rfqMk .mk-f{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;padding:.7rem 1rem;border-top:1px solid var(--border)}
+#rfqMk .mk-st{font:500 .8rem var(--font);color:var(--muted)}
+#rfqMk .mk-st.dirty{color:var(--accent);font-weight:700}
+#rfqMk .mk-err{color:#DC2626;font:600 .8rem var(--font);margin:0;padding:0 1rem}
+#rfqMk .mk-err:empty{display:none}
+#rfqMk .mk-empty{padding:2rem 1rem;text-align:center;color:var(--muted)}
+@media (max-width:700px){#rfqMk .mk-h input[type=search],#rfqMk .mk-h select{width:100%;max-width:none}#rfqMk td.n{display:none}#rfqMk table{min-width:560px}}
 #page-rfq:not(.rfq-view-track) #rfqTrack{display:none}
 #page-rfq .rfq-actions .rfq-send-btn{margin-left:auto}
 html body:not(#_) #page-rfq .rfq-pdf-btn{background:#DC2626;border-color:#DC2626;color:#fff}
@@ -34982,7 +35010,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
 #rfqTrack .tk-h .tk-seg{margin-left:auto}
 #rfqTrack .tk-wrap{max-height:none}
 @media (max-width:640px){
-  .rfq-tabs{width:100%}.rfq-tabs button{flex:1;justify-content:center;padding:.5rem .5rem}
+  .rfq-tabs{width:100%;box-sizing:border-box;overflow-x:auto;scrollbar-width:none}.rfq-tabs button{flex:1 1 auto;min-width:0;justify-content:center;padding:.5rem .45rem;font-size:.78rem;white-space:normal;text-align:center;line-height:1.25}
   .rs-ov{align-items:flex-end;padding:0}.rs{width:100%;max-height:94vh;border-radius:18px 18px 0 0}
   .rs input,.rs select,.rs textarea{font-size:16px!important}
   #rfqTrack th:nth-child(3),#rfqTrack td:nth-child(3),#rfqTrack th:nth-child(4),#rfqTrack td:nth-child(4){display:none}
@@ -35081,7 +35109,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
   async function pdfFor(m) {
     const w = frame(); if (!w) throw new Error('แบบฟอร์มยังโหลดไม่เสร็จ');
     const pg = document.getElementById('page-rfq');
-    if (pg && pg.classList.contains('rfq-view-track')) { setView('form'); await new Promise(r => setTimeout(r, 150)); }   // ฟอร์มต้องแสดงอยู่จึงจะสร้าง PDF ได้
+    if (pg && (pg.classList.contains('rfq-view-track') || pg.classList.contains('rfq-view-mk'))) { setView('form'); await new Promise(r => setTimeout(r, 150)); }   // ฟอร์มต้องแสดงอยู่จึงจะสร้าง PDF ได้
     w.selectMaker({ code: m.code, attn: m.attn || '' });
     try { R.stampDates && R.stampDates(); } catch (e) {}
     await new Promise(r => setTimeout(r, 120));
@@ -35134,6 +35162,86 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
   }
   const isLate = r => r.status === 'wait' && r.due && dayDiff(r.due, new Date()) > 0;
 
+  /* ── แท็บรายชื่อ Maker: แก้ชื่อบริษัท ผู้ติดต่อ อีเมล ได้ในหน้าเดียว ── */
+  const MK = (() => {
+    let draft = null, dirty = false, cat = '', q = '', added = new Set();
+    const copy = () => { const src = R.makers || {}, d = {}; R.CATS.forEach(([k]) => { d[k] = (src[k] || []).map(m => ({ code: m.code || '', attn: m.attn || '', email: m.email || '' })); }); return d; };
+    const lbl = k => (R.CATS.find(c => c[0] === k) || [k, k])[1];
+    const panel = () => document.getElementById('rfqMk');
+    const setSt = () => { const p = panel(); if (!p) return; const st = $('.mk-st', p), sv = $('#mkSaveT', p), rv = $('#mkUndoT', p);
+      if (st) { st.textContent = dirty ? 'มีการแก้ไขที่ยังไม่บันทึก' : (R.shared === false ? 'บันทึกเฉพาะเครื่องนี้ (เซิร์ฟเวอร์ยังไม่รองรับ)' : 'ข้อมูลตรงกับที่บันทึกไว้ · ใช้ร่วมกันทั้งแผนก'); st.classList.toggle('dirty', dirty); }
+      if (sv) sv.disabled = !dirty; if (rv) rv.disabled = !dirty; };
+    function rows() {
+      const p = panel(), tb = $('tbody', p), all = cat === '*', ql = q.toLowerCase();
+      const list = [];
+      (all ? R.CATS.map(c => c[0]) : [cat]).forEach(k => (draft[k] || []).forEach((m, i) => { if (!ql || (m.code + ' ' + m.attn + ' ' + m.email).toLowerCase().includes(ql)) list.push([k, i, m]); }));
+      $('thead', p).innerHTML = `<tr><th class="n">#</th>${all ? '<th>ประเภทงาน</th>' : ''}<th>ชื่อบริษัท (Maker)</th><th>ผู้ติดต่อ</th><th>อีเมล</th><th aria-label="ลบ"></th></tr>`;
+      tb.innerHTML = list.map(([k, i, m], n) => `<tr data-k="${k}" data-i="${i}" class="${m.email ? '' : 'nomail'}${added.has(k + ':' + i) ? ' new' : ''}"><td class="n">${n + 1}</td>${all ? `<td class="cat">${esc(lbl(k))}</td>` : ''}
+        <td><input data-f="code" value="${esc(m.code)}" aria-label="ชื่อบริษัท" placeholder="ชื่อบริษัท"></td>
+        <td><input data-f="attn" value="${esc(m.attn)}" aria-label="ผู้ติดต่อ" placeholder="เช่น K.สมชาย"></td>
+        <td><input data-f="email" value="${esc(m.email)}" type="text" inputmode="email" aria-label="อีเมล" placeholder="ยังไม่มีอีเมล (หลายอีเมลคั่นด้วย , )" title="${esc(m.email)}"></td>
+        <td><button type="button" class="mk-del" data-del aria-label="ลบ ${esc(m.code)}" title="ลบ">×</button></td></tr>`).join('');
+      $('.mk-empty', p).hidden = list.length > 0;
+      $('.mk-empty', p).textContent = q ? 'ไม่พบ Maker ที่ตรงกับ "' + q + '"' : 'ยังไม่มี Maker ในหมวดนี้ — กด "+ เพิ่ม Maker"';
+      const opt = $('#mkCat', p); opt.innerHTML = `<option value="*"${all ? ' selected' : ''}>ทุกประเภทงาน (${R.CATS.reduce((a, [k]) => a + (draft[k] || []).length, 0)} ราย)</option>` + R.CATS.map(([k, l]) => `<option value="${k}"${k === cat ? ' selected' : ''}>${esc(l)} (${(draft[k] || []).length})</option>`).join('');
+      $('#mkAddT', p).disabled = all; $('#mkAddT', p).title = all ? 'เลือกประเภทงานก่อน' : '';
+      setSt();
+    }
+    function draw() {
+      const p = panel(); if (!p) return;
+      if (!draft || !dirty) { draft = copy(); added = new Set(); }
+      if (!cat) cat = R.CATS[0][0];
+      if (!p.dataset.ready) {
+        p.dataset.ready = '1';
+        p.innerHTML = `<div class="mk-h"><h3>รายชื่อ Maker<small>ชื่อบริษัท ผู้ติดต่อ และอีเมล ที่ใช้ส่ง RFQ</small></h3>
+          <select id="mkCat" aria-label="ประเภทงาน"></select><input type="search" id="mkQ" placeholder="ค้นหาชื่อ / ผู้ติดต่อ / อีเมล" aria-label="ค้นหา Maker">
+          <button type="button" class="gx-btn ghost" id="mkAddT">+ เพิ่ม Maker</button></div>
+          <p class="mk-err" id="mkErrT" role="alert"></p>
+          <div class="mk-wrap"><table><thead></thead><tbody></tbody></table><div class="mk-empty" hidden></div></div>
+          <div class="mk-f"><span class="mk-st" aria-live="polite"></span><div style="display:flex;gap:.45rem"><button type="button" class="gx-btn ghost" id="mkUndoT">ยกเลิกการแก้ไข</button><button type="button" class="gx-btn primary" id="mkSaveT">บันทึก</button></div></div>`;
+        $('#mkCat', p).onchange = e => { cat = e.target.value; rows(); };
+        $('#mkQ', p).oninput = e => { q = e.target.value.trim(); rows(); };
+        $('#mkAddT', p).onclick = () => { if (cat === '*') return; q = ''; $('#mkQ', p).value = ''; draft[cat].push({ code: '', attn: '', email: '' }); added.add(cat + ':' + (draft[cat].length - 1)); dirty = true; rows();
+          const last = $$('tbody tr', p).pop(); if (last) { last.scrollIntoView({ block: 'nearest' }); $('input', last).focus(); } };
+        $('tbody', p).addEventListener('input', e => { const tr = e.target.closest('tr'); if (!tr || !e.target.dataset.f) return;
+          const m = draft[tr.dataset.k][+tr.dataset.i]; m[e.target.dataset.f] = e.target.value; dirty = true;
+          if (e.target.dataset.f === 'email') tr.classList.toggle('nomail', !e.target.value.trim()); $('#mkErrT', p).textContent = ''; setSt(); });
+        $('tbody', p).addEventListener('click', e => { if (!e.target.closest('[data-del]')) return; const tr = e.target.closest('tr');
+          draft[tr.dataset.k].splice(+tr.dataset.i, 1); added = new Set(); dirty = true; rows(); toast('ลบแล้ว (ยังไม่บันทึก กด "ยกเลิกการแก้ไข" เพื่อเอาคืน)', 'info'); });
+        $('#mkUndoT', p).onclick = () => { dirty = false; draft = copy(); added = new Set(); $('#mkErrT', p).textContent = ''; rows(); };
+        $('#mkSaveT', p).onclick = save;
+      }
+      rows();
+    }
+    async function save() {
+      const p = panel(), err = $('#mkErrT', p), out = {};
+      for (const [k, l] of R.CATS) {
+        const seen = new Set(); out[k] = [];
+        for (const m of draft[k] || []) {
+          const code = String(m.code || '').trim(), attn = String(m.attn || '').trim(), ems = String(m.email || '').split(/[\s,;]+/).filter(Boolean);
+          if (!code) { if (attn || ems.length) { cat = k; rows(); err.textContent = l + ': มีแถวที่ยังไม่ได้ใส่ชื่อบริษัท'; return; } continue; }
+          if (seen.has(code.toLowerCase())) { cat = k; rows(); err.textContent = l + ': มี ' + code + ' ซ้ำกัน'; return; }
+          const bad = ems.find(x => !EMAIL_RE.test(x));
+          if (bad) { cat = k; q = ''; rows(); err.textContent = l + ' · ' + code + ': รูปแบบอีเมลไม่ถูกต้อง "' + bad + '"'; return; }
+          if (ems.length > 10) { cat = k; rows(); err.textContent = l + ' · ' + code + ': ใส่อีเมลได้ไม่เกิน 10 อีเมล'; return; }
+          seen.add(code.toLowerCase()); out[k].push({ code, attn, email: ems.join(', ') });
+        }
+      }
+      Object.keys(R.makers || {}).forEach(k => { if (!(k in out)) out[k] = R.makers[k]; });
+      const btn = $('#mkSaveT', p); btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
+      try { localStorage.setItem(R.MK_KEY, JSON.stringify({ data: out, at: Date.now() })); } catch (e) {}
+      R.applyMakers(out);
+      let msg = 'บันทึกรายชื่อ Maker แล้ว', bad = false;
+      if (wurl() && R.shared !== false) {
+        try { await post({ action: 'saveRfqMakers', data: out }); R.shared = true; msg += ' (ใช้ร่วมกันทั้งแผนก)'; }
+        catch (e) { if (/ยังไม่รองรับ|unknown/i.test(e.message)) R.shared = false; else bad = true; msg += ' เฉพาะเครื่องนี้' + (bad ? ' — บันทึกลงชีตไม่สำเร็จ' : ''); }
+      } else msg += ' เฉพาะเครื่องนี้';
+      dirty = false; draft = null; btn.textContent = 'บันทึก'; draw();
+      toast(msg, bad ? 'error' : 'success');
+    }
+    return { draw, isDirty: () => dirty };
+  })();
+
   /* ── ตารางติดตามใบเสนอราคา ── */
   let flt = 'wait';
   function ensurePanel() {
@@ -35142,10 +35250,12 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     p = document.createElement('section'); p.id = 'rfqTrack'; p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-label', 'ติดตามใบเสนอราคา');
     const bar = host.parentNode.querySelector('.rfq-bar') || host;
     const tabs = document.createElement('div'); tabs.className = 'rfq-tabs'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'มุมมอง RFQ');
-    tabs.innerHTML = '<button type="button" role="tab" data-view="form" aria-selected="true">แบบฟอร์ม RFQ</button><button type="button" role="tab" data-view="track" aria-selected="false">ติดตามใบเสนอราคา<i id="rfqTrackCount"></i></button>';
+    tabs.innerHTML = '<button type="button" role="tab" data-view="form" aria-selected="true">แบบฟอร์ม RFQ</button><button type="button" role="tab" data-view="track" aria-selected="false">ติดตามใบเสนอราคา<i id="rfqTrackCount"></i></button><button type="button" role="tab" data-view="mk" aria-selected="false">รายชื่อ Maker</button>';
     tabs.addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
     bar.parentNode.insertBefore(tabs, bar);
     bar.parentNode.insertBefore(p, bar);
+    const mkp = document.createElement('section'); mkp.id = 'rfqMk'; mkp.setAttribute('role', 'tabpanel'); mkp.setAttribute('aria-label', 'รายชื่อ Maker');
+    bar.parentNode.insertBefore(mkp, bar);
     const sb = bar.querySelector('[onclick="RFQSend.open()"]');
     if (sb) { sb.classList.add('rfq-send-btn'); const sep = document.createElement('span'); sep.className = 'rfq-sep'; sb.parentNode.insertBefore(sep, sb); }
     setView(sessionStorage.getItem('ccip_rfq_view') || 'form');
@@ -35154,8 +35264,9 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
   }
   function setView(v) {
     const pg = document.getElementById('page-rfq'); if (!pg) return;
-    v = v === 'track' ? 'track' : 'form';
-    pg.classList.toggle('rfq-view-track', v === 'track');
+    v = v === 'track' || v === 'mk' ? v : 'form';
+    pg.classList.toggle('rfq-view-track', v === 'track'); pg.classList.toggle('rfq-view-mk', v === 'mk');
+    if (v === 'mk') MK.draw();
     $$('.rfq-tabs [data-view]', pg).forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
     try { sessionStorage.setItem('ccip_rfq_view', v); } catch (e) {}
     if (v === 'track' && loaded) draw();
