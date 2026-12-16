@@ -34860,10 +34860,16 @@ body.dark-theme .rp-tab.on{color:#0B1430}body.dark-theme .rp-tab.on i{color:rgba
 .rs-pdf iframe{flex:1;border:0;width:100%;background:#525659}
 .rs-selbar{display:flex;align-items:center;gap:.8rem;margin:-.1rem 0 .35rem;font:600 .78rem var(--font);color:var(--muted)}
 .rs-selbar span{flex:1}.rs-selbar button{border:0;background:none;color:var(--accent);font:700 .78rem var(--font);cursor:pointer;padding:.15rem 0}
+.rs-fmt{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;margin:0 0 .4rem}
+.rs .rs-fmt select{width:auto;flex:0 1 auto;padding:.35rem .55rem;font-size:.8rem}
+.rs-fmt button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:.33rem .6rem;font:600 .8rem var(--font);cursor:pointer;min-height:32px}
+.rs-fmt button:hover{border-color:var(--accent)}
+.rs-fmt .hl span{background:#FFFF00;color:#222;padding:0 .2rem;border-radius:2px}
+.rs-fmt .hint{font-size:.74rem;color:var(--muted,#6b7280);flex:1 1 200px}
 .rs-sig{border:1px solid var(--border);border-radius:12px;padding:.6rem .75rem;margin:.6rem 0 .3rem}
 .rs-sig-h{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 .rs-sig-h button{border:0;background:none;color:var(--accent);font:700 .78rem var(--font);cursor:pointer}
-.rs-sig-pv{margin-top:.45rem;padding:.55rem .7rem;border-radius:9px;background:#fff;color:#222;font:400 13px/1.5 Arial,Tahoma,sans-serif;max-height:220px;overflow:auto;border:1px solid var(--border)}
+.rs-sig-pv{margin-top:.45rem;padding:.55rem .7rem;border-radius:9px;background:#fff;color:#222;font:400 14px/1.5 Tahoma,'Leelawadee UI','Segoe UI',Arial,sans-serif;max-height:220px;overflow:auto;border:1px solid var(--border)}
 .rs-sig-pv.off{opacity:.45}
 .rs-sig-ed{margin-top:.5rem}
 .rs-sig-ed textarea{min-height:150px}
@@ -34871,7 +34877,7 @@ body.dark-theme .rp-tab.on{color:#0B1430}body.dark-theme .rp-tab.on i{color:rgba
 .rs-sig-img .th{display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:46px;border:1px dashed var(--border);border-radius:8px;background:#fff;font:500 .72rem var(--font);color:#888;padding:2px}
 .rs-sig-img .th img{max-height:40px;max-width:120px}
 .rs .rs-sig .gx-btn{padding:.42rem .7rem;font-size:.78rem}
-.rs-mail .bd.html{white-space:normal;font:400 13px/1.55 Arial,Tahoma,sans-serif;background:#fff;color:#222}
+.rs-mail .bd.html{white-space:normal;font:400 14px/1.5 Tahoma,'Leelawadee UI','Segoe UI',Arial,sans-serif;background:#fff;color:#222}
 .rs-empty{padding:1rem;text-align:center;color:var(--muted);font-size:.84rem}
 .rs-chk{border:1px solid var(--border);border-radius:12px;margin:.2rem 0 .7rem;overflow:hidden}
 .rs-chk h4{margin:0;padding:.5rem .8rem;display:flex;justify-content:space-between;gap:.5rem;font:700 .78rem var(--font);background:color-mix(in srgb,var(--accent) 4%,var(--surface));border-bottom:1px solid var(--border)}
@@ -35196,9 +35202,18 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/png')); };
       im.onerror = () => rej(new Error('เปิดรูปไม่ได้')); im.src = src; });
   }
-  const escH = t => esc(t).replace(/\n/g, '<br>');
+  /* รูปแบบข้อความ: ==ไฮไลท์เหลือง==  **ตัวหนา**  (ฝั่งเซิร์ฟเวอร์แปลงแบบเดียวกัน) */
+  const FONTS = [['tahoma', 'Tahoma', "Tahoma,'Leelawadee UI','Segoe UI',Arial,sans-serif"], ['leelawadee', 'Leelawadee UI', "'Leelawadee UI',Tahoma,'Segoe UI',sans-serif"],
+    ['arial', 'Arial', "Arial,Tahoma,sans-serif"], ['calibri', 'Calibri', "Calibri,'Leelawadee UI',Tahoma,sans-serif"],
+    ['sarabun', 'TH Sarabun New', "'TH Sarabun New','TH SarabunPSK',Tahoma,sans-serif"], ['angsana', 'Angsana New', "'Angsana New',Tahoma,serif"], ['cordia', 'Cordia New', "'Cordia New',Tahoma,sans-serif"]];
+  const SIZES = [12, 14, 16, 18, 20, 22];
+  const fmtKey = () => sigKey().replace('_sig_', '_fmt_');
+  const getFmt = () => { const f = Object.assign({ font: 'tahoma', size: 14 }, LS.get(fmtKey(), {})); if (!FONTS.some(x => x[0] === f.font)) f.font = 'tahoma'; if (!SIZES.includes(+f.size)) f.size = 14; return f; };
+  const fontCss = k => (FONTS.find(x => x[0] === k) || FONTS[0])[2];
+  const mk = h => h.replace(/==(.+?)==/g, '<span style="background:#FFFF00">$1</span>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const escH = t => String(t || '').split('\n').map(l => mk(esc(l))).join('<br>');
   function sigHtml(text, img) {   // ใช้ทั้งตัวอย่างบนเว็บ (img = dataURL)
-    return String(text || '').split('\n').map(l => l.trim() === LOGO_TAG ? (img ? `<img src="${img}" alt="logo" style="height:70px;display:block;margin:6px 0">` : '') : esc(l) + '<br>').join('');
+    return String(text || '').split('\n').map(l => l.trim() === LOGO_TAG ? (img ? `<img src="${img}" alt="logo" style="height:70px;display:block;margin:6px 0">` : '') : mk(esc(l)) + '<br>').join('');
   }
 
   /* ── ฟอร์มข้อความที่บันทึกไว้ (ชีต RFQ TEMPLATES ใช้ร่วมกันทั้งแผนก) ── */
@@ -35253,7 +35268,9 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
           <p class="rs-note" id="rsTplNote"></p>
         </div>
         <label class="rs-lb" for="rsSubj">หัวเรื่อง</label><input type="text" id="rsSubj" value="${esc(tpl.subject)}" readonly style="margin-bottom:.6rem">
-        <label class="rs-lb" for="rsBody">ข้อความ</label><textarea id="rsBody" readonly>${esc(tpl.body)}</textarea>
+        <label class="rs-lb" for="rsBody">ข้อความ</label>
+        <div class="rs-fmt" role="toolbar" aria-label="รูปแบบข้อความ"><select id="rsFont" aria-label="ฟอนต์">${FONTS.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('')}</select><select id="rsSize" aria-label="ขนาดตัวอักษร">${SIZES.map(z => `<option value="${z}">${z} px</option>`).join('')}</select><button type="button" class="hl" id="rsHl" title="ไฮไลท์สีเหลือง"><span>ไฮไลท์</span></button><button type="button" id="rsBold" title="ตัวหนา"><b>B</b> ตัวหนา</button><button type="button" id="rsClr" title="ล้างไฮไลท์/ตัวหนาในส่วนที่เลือก">ล้างรูปแบบ</button><span class="hint">ลากเลือกข้อความแล้วกดปุ่ม · ดูผลจริงที่ "ตัวอย่างอีเมล"</span></div>
+        <textarea id="rsBody" readonly>${esc(tpl.body)}</textarea>
         <div class="rs-sig">
           <div class="rs-sig-h"><label class="rs-ack" style="margin:0"><input type="checkbox" id="rsSigOn"><span><b>ใส่ลายเซ็นท้ายอีเมล</b> (ของฉัน)</span></label><button type="button" id="rsSigEdit">แก้ลายเซ็น</button></div>
           <div class="rs-sig-pv" id="rsSigPv"></div>
@@ -35402,6 +35419,27 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       $('#rsSigTh', ov).innerHTML = SIG.img ? `<img src="${SIG.img}" alt="">` : 'ไม่มีรูป';
     };
     const saveSig = () => { setSig(SIG); drawSig(); };
+    // รูปแบบข้อความ (ฟอนต์/ขนาด จำแยกตามผู้ใช้)
+    let FMT = getFmt();
+    const applyFmt = () => { $('#rsFont', ov).value = FMT.font; $('#rsSize', ov).value = String(FMT.size);
+      [bd, $('#rsSigPv', ov)].forEach(el => { el.style.setProperty('font-family', fontCss(FMT.font), 'important'); el.style.setProperty('font-size', FMT.size + 'px', 'important'); }); };
+    $('#rsFont', ov).onchange = e => { FMT.font = e.target.value; LS.set(fmtKey(), FMT); applyFmt(); };
+    $('#rsSize', ov).onchange = e => { FMT.size = +e.target.value; LS.set(fmtKey(), FMT); applyFmt(); };
+    const wrapSel = mark => {
+      let a = bd.selectionStart, b = bd.selectionEnd, v = bd.value;
+      if (a === b) { toast('ลากเลือกข้อความที่ต้องการก่อน', 'info'); bd.focus(); return; }
+      if (bd.readOnly) editing(true);
+      while (a < b && /\s/.test(v[a])) a++; while (b > a && /\s/.test(v[b - 1])) b--;
+      const lines = v.slice(a, b).split('\n');
+      const clean = t => t.replace(/==(.+?)==/g, '$1').replace(/\*\*(.+?)\*\*/g, '$1').replace(/==|\*\*/g, '');
+      const out = lines.map(l => { const c = clean(l); return !mark || !c.trim() ? c : mark + c + mark; }).join('\n');
+      bd.value = v.slice(0, a) + out + v.slice(b); bd.focus(); bd.setSelectionRange(a, a + out.length);
+      bd.dispatchEvent(new Event('input'));
+    };
+    $('#rsHl', ov).onmousedown = $('#rsBold', ov).onmousedown = $('#rsClr', ov).onmousedown = e => e.preventDefault();
+    $('#rsHl', ov).onclick = () => wrapSel('==');
+    $('#rsBold', ov).onclick = () => wrapSel('**');
+    $('#rsClr', ov).onclick = () => wrapSel('');
     $('#rsSigOn', ov).onchange = e => { SIG.on = e.target.checked; saveSig(); };
     $('#rsSigEdit', ov).onclick = e => { const ed = $('#rsSigEd', ov); ed.hidden = !ed.hidden; e.currentTarget.textContent = ed.hidden ? 'แก้ลายเซ็น' : 'เสร็จ'; if (!ed.hidden) { $('#rsSigText', ov).value = SIG.text; $('#rsSigText', ov).focus(); } };
     $('#rsSigText', ov).oninput = e => { SIG.text = e.target.value; saveSig(); };
@@ -35420,8 +35458,8 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       try { SIG.img = await fitImg(im.src, 140); saveSig(); } catch (err) { toast('ใส่โลโก้ไม่สำเร็จ', 'error'); }
     };
     if (!SIG.img && !LS.get(sigKey(), null)) { const w = frame(), im = w && w.document.querySelector('img[src^="data:image"]'); if (im) fitImg(im.src, 140).then(u => { SIG.img = u; if (ov.isConnected) drawSig(); }).catch(() => {}); }
-    drawSig();
-    const sigPayload = (m, c0) => SIG.on ? { sig: fill(SIG.text, m, c0), sigImg: SIG.img ? SIG.img.slice(SIG.img.indexOf(',') + 1) : '' } : { sig: '', sigImg: '' };
+    drawSig(); applyFmt();
+    const sigPayload = (m, c0) => Object.assign({ font: FMT.font, size: FMT.size }, SIG.on ? { sig: fill(SIG.text, m, c0), sigImg: SIG.img ? SIG.img.slice(SIG.img.indexOf(',') + 1) : '' } : { sig: '', sigImg: '' });
     const saveTpl = () => { const rp = $('#rsReply', ov).value.trim(); if (!rp || EMAIL_RE.test(rp)) LS.set(K_REPLY, rp); };
     const previewAtts = () => { let used = 0; return readyFiles().map(f => { used += f.size; const ln = used > DIRECT_MAX; return `<div class="rs-att${ln ? ' ln' : ''}" data-ext="${esc(extOf(f.name))}">${esc(f.name)}</div>`; }).join(''); };
     // ตัวอย่างอีเมล
@@ -35430,7 +35468,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       const pv = document.createElement('div'); pv.className = 'rs-ov pv in';
       pv.innerHTML = `<div class="rs" role="dialog" aria-modal="true" aria-label="ตัวอย่างอีเมล"><div class="rs-h"><h3>ตัวอย่างอีเมล<small>สิ่งที่ ${esc(m.code)} จะได้รับ</small></h3><button type="button" class="rs-x" aria-label="ปิด">×</button></div>
         <div class="rs-b"><div class="rs-mail"><div class="hd"><b>จาก</b> บัญชี Google ที่ Deploy Apps Script<br><b>ถึง</b> ${esc(m.attn || '')} &lt;${esc(mails(m.email).join(', ') || '—')}&gt;${rp ? `<br><b>ตอบกลับ</b> ${esc(rp)}<br><b>CC</b> ${esc(rp)}` : ''}<br><b>หัวเรื่อง</b> ${esc(fill($('#rsSubj', ov).value, m, c))}</div>
-        <div class="bd html">${escH(fill($('#rsBody', ov).value, m, c))}${SIG.on ? '<br><br>' + sigHtml(fill(SIG.text, m, c), SIG.img) : ''}</div><div class="rs-atts"><div class="rs-att" data-ext="PDF">${esc(fileName(fi.model, m.code))}</div>${previewAtts()}</div></div></div>
+        <div class="bd html" style="font-family:${fontCss(FMT.font)};font-size:${FMT.size}px">${escH(fill($('#rsBody', ov).value, m, c))}${SIG.on ? '<br><br>' + sigHtml(fill(SIG.text, m, c), SIG.img) : ''}</div><div class="rs-atts"><div class="rs-att" data-ext="PDF">${esc(fileName(fi.model, m.code))}</div>${previewAtts()}</div></div></div>
         <div class="rs-f"><span class="rs-sum">ตัวอย่างเท่านั้น ยังไม่ได้ส่ง</span><button type="button" class="gx-btn primary">กลับไปแก้ไข</button></div></div>`;
       document.body.appendChild(pv);
       const x = () => pv.remove(); $$('button', pv).forEach(b => b.onclick = x); pv.onmousedown = e => { if (e.target === pv) x(); };
