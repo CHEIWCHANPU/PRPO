@@ -9585,6 +9585,7 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
         <button class="rfq-chip" data-cat="rubber" onclick="RFQ.pick('rubber','งาน Rubber')">งาน Rubber<i></i></button>
         <button class="rfq-chip" data-cat="forging" onclick="RFQ.pick('forging','งานขึ้นรูปร้อน')">งานขึ้นรูปร้อน<i></i></button>
         <button class="rfq-chip" data-cat="heat" onclick="RFQ.pick('heat','งานชุบแข็ง')">งานชุบแข็ง<i></i></button>
+        <button class="rfq-chip" data-cat="nut" onclick="RFQ.pick('nut','NUT&amp;BOLT')">NUT&amp;BOLT<i></i></button>
         <button class="rfq-chip rfq-manage" onclick="RFQ.manageMakers()" title="เพิ่ม แก้ไข หรือลบรายชื่อ Maker"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เพิ่ม / แก้ไข Maker</button>
       </div>
       <div class="rfq-actions">
@@ -23367,7 +23368,7 @@ function endTour() {
     print() { const a = this.api(); if (a) a.print(); },
     pdf() { const a = this.api(); if (a) { toast('กำลังสร้างไฟล์ PDF…', 'info'); a.pdf(); } },
     /* ── รายชื่อ Maker ต่อประเภทงาน: เพิ่ม / แก้ไข / ลบ ── */
-    CATS: [['mc', 'งาน M/C'], ['zinc', 'ชุบซิงค์'], ['edp', 'ชุบ EDP'], ['form', 'งานขึ้นรูป'], ['polish', 'งานขัด'], ['wire', 'งานลวด'], ['fold', 'งานพับ'], ['rubber', 'งาน Rubber'], ['forging', 'งานขึ้นรูปร้อน'], ['heat', 'งานชุบแข็ง']],
+    CATS: [['mc', 'งาน M/C'], ['zinc', 'ชุบซิงค์'], ['edp', 'ชุบ EDP'], ['form', 'งานขึ้นรูป'], ['polish', 'งานขัด'], ['wire', 'งานลวด'], ['fold', 'งานพับ'], ['rubber', 'งาน Rubber'], ['forging', 'งานขึ้นรูปร้อน'], ['heat', 'งานชุบแข็ง'], ['nut', 'NUT&BOLT']],
     MK_KEY: 'ccip_rfq_makers',
     makers: null, shared: null,
     localMakers() { try { const c = JSON.parse(localStorage.getItem(this.MK_KEY) || 'null'); return c && c.data ? c.data : null; } catch (e) { return null; } },
@@ -34618,7 +34619,7 @@ html body:not(#_) .sp-jt.none{--h:#94A3B8;font-weight:600;border-style:dashed}
 <script id="ccipJobTypeJs">
 (function () {
   const LSK = 'ccip_job_types_custom';
-  const BASE = ['งาน M/C', 'ชุบซิงค์', 'ชุบ EDP', 'งานขึ้นรูป', 'งานขัด', 'งานลวด', 'งานพับ', 'งาน Rubber', 'งานขึ้นรูปร้อน', 'งานชุบแข็ง'];
+  const BASE = ['งาน M/C', 'ชุบซิงค์', 'ชุบ EDP', 'งานขึ้นรูป', 'งานขัด', 'งานลวด', 'งานพับ', 'งาน Rubber', 'งานขึ้นรูปร้อน', 'งานชุบแข็ง', 'NUT&BOLT'];
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const split = v => String(v || '').split(/\s*[,;|\n]\s*/).map(x => x.trim()).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
