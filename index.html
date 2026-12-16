@@ -26879,9 +26879,9 @@ body.dark-theme #page-home.dsx-home,body.dark-theme #briefingPanel.dsx{ --dx-red
                 <tr><td class="lb">VOLUME</td><td style="padding:0"><div class="pcs-vol"><div class="u">${F('volume', '', 'text-align:right')}<span class="un">PCS</span></div><div class="sl">/</div><div class="u yr">${F('years', '', 'text-align:right')}${UB('yUnit')}</div></div></td><td colspan="4" style="background:#FAFAFA"></td></tr>
               </table></div>
             <div id="pcsRow" style="display:flex;gap:24px;justify-content:space-between;margin-top:10px;align-items:stretch">
-            <div style="flex:0 0 340px"><table class="pcs-pt pcs-ptc"><colgroup><col style="width:150px"><col><col style="width:22px"><col style="width:112px"></colgroup>
+            <div style="flex:0 0 380px"><table class="pcs-pt pcs-ptc"><colgroup><col style="width:150px"><col><col style="width:22px"><col style="width:112px"></colgroup>
               <tr><td class="lb cu">ราคาที่เสนอลูกค้า :</td><td class="cu">${F('custCode','c')}</td><td class="c cu">=</td><td class="pc r cu"><div class="u">${F('custPrice')}<span>THB</span></div></td></tr>
-            </table><table class="pcs-pt pcs-ptm"><colgroup><col style="width:112px"><col><col style="width:22px"><col style="width:112px"></colgroup>
+            </table><table class="pcs-pt pcs-ptm"><colgroup><col style="width:112px"><col><col style="width:22px"><col style="width:96px"></colgroup>
               ${d.makers.map((m, i) => `<tr class="pcs-mk" data-mi="${i}"><td class="${i ? 'nl' : 'lb mk'}">${i ? '' : 'ราคาของ MAKER'}</td><td class="mv" style="position:relative">${F('makers.' + i + '.name', 'c')}${i ? `<button class="pcs-rm" data-rm="${i}" title="ลบแถวนี้">×</button>` : ''}</td><td class="c mv">=</td><td class="pc r mv"><div class="u">${F('makers.' + i + '.price')}<span>THB</span></div></td></tr>`).join('')}
             </table>${d.makers.length < MROWS ? '<button class="pcs-add" id="pcsAddMk">+ เพิ่ม MAKER</button>' : ''}</div>
             </div>
@@ -26984,7 +26984,7 @@ body.dark-theme #page-home.dsx-home,body.dark-theme #briefingPanel.dsx{ --dx-red
         if (Array.isArray(self.d.notes)) { self.d.notes.forEach(n => create(n, 'พิมพ์ข้อความ...')); return; }
         /* ยังไม่เคยแก้กล่อง → วาง REMARK เริ่มต้นไว้ตำแหน่งเดิม (ขวาของตารางราคา MAKER) */
         const row = $('#pcsRow'), sr = sheet.getBoundingClientRect(), rr = row ? row.getBoundingClientRect() : sr;
-        create({x:Math.round(rr.right - sr.left) - 306, y:Math.round(rr.top - sr.top) + 8 - base(), w:300, h:Math.max(72, Math.round(rr.height) - 8), t:self.d.remark || '', s:0, f:19, b:1},
+        create({x:Math.round(rr.right - sr.left) - 256, y:Math.round(rr.top - sr.top) + 8 - base(), w:250, h:Math.max(72, Math.round(rr.height) - 8), t:self.d.remark || '', s:0, f:19, b:1},
           'REMARK · พิมพ์หมายเหตุ เช่น งาน Prototype / เงื่อนไขพิเศษ ...');
       });
       this._addNote = () => ready(() => {
@@ -34866,7 +34866,16 @@ body.dark-theme .rp-tab.on{color:#0B1430}body.dark-theme .rp-tab.on i{color:rgba
 .rs-mail .hd b{display:inline-block;min-width:72px;color:var(--muted);font-weight:600}
 .rs-mail .bd{padding:.85rem;white-space:pre-wrap;line-height:1.65}
 .rs-att{display:inline-flex;align-items:center;gap:.45rem;margin:0 .85rem .85rem;border:1px solid var(--border);border-radius:9px;padding:.35rem .65rem;font:600 .78rem var(--font)}
-.rs-att::before{content:"PDF";font:800 .6rem var(--font);color:#fff;background:var(--accent);padding:.12rem .32rem;border-radius:4px}
+.rs-att::before{content:attr(data-ext);font:800 .6rem var(--font);color:#fff;background:var(--accent);padding:.12rem .32rem;border-radius:4px}
+.rs [hidden]{display:none!important}
+.rs-tpl{margin:.2rem 0 .5rem}
+.rs-tplrow,.rs-tplsave{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap}
+.rs-tplrow select{flex:1 1 220px;width:auto}
+.rs-tplsave{margin-top:.5rem;padding:.6rem;border:1px dashed var(--accent);border-radius:12px}
+.rs-tplsave input{flex:1 1 200px;width:auto}
+.rs .rs-tpl .gx-btn{padding:.5rem .8rem;font-size:.8rem;white-space:nowrap}
+.rs-tpl .rs-note{margin:.35rem 0 0}
+.rs input[readonly],.rs textarea[readonly]{background:color-mix(in srgb,var(--text) 4%,var(--surface));color:var(--text);cursor:default}
 .rs-note{font:500 .76rem var(--font);color:var(--muted);margin:.1rem 0 .6rem;line-height:1.5}
 .rs-undo{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:10060;display:flex;align-items:center;gap:1rem;background:#0F172A;color:#fff;border-radius:14px;padding:.75rem 1rem;box-shadow:0 14px 34px rgba(0,0,0,.35);font:600 .86rem var(--font);max-width:94vw;overflow:hidden}
 .rs-undo b{font-variant-numeric:tabular-nums}
@@ -34898,6 +34907,22 @@ body.dark-theme #rfqTrack .st.late{color:#0B1430}
 #rfqTrack .acts button{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:8px;padding:.25rem .6rem;font:600 .74rem var(--font);cursor:pointer}
 #rfqTrack .acts button:hover{border-color:var(--accent);color:var(--accent)}
 #rfqTrack .tk-empty{padding:1rem;color:var(--muted);font:500 .82rem var(--font);text-align:center}
+/* ไฟล์แนบเพิ่ม (Drawing / CAD 3D) */
+.rs-drop{display:flex;align-items:center;justify-content:center;gap:.5rem;flex-wrap:wrap;text-align:center;border:1.5px dashed var(--border);border-radius:12px;padding:.8rem;font:500 .82rem var(--font);color:var(--muted);cursor:pointer;margin-bottom:.45rem}
+.rs-drop b{color:var(--accent);font-weight:700}
+.rs-drop:hover,.rs-drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 5%,transparent)}
+.rs-drop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rs-files{display:flex;flex-direction:column;gap:.35rem;margin-bottom:.7rem}
+.rs-f1{display:flex;align-items:center;gap:.6rem;border:1px solid var(--border);border-radius:10px;padding:.42rem .6rem;font:500 .82rem var(--font)}
+.rs-f1 .ext{flex:none;min-width:38px;text-align:center;font:800 .62rem var(--font);color:#fff;background:var(--accent);padding:.18rem .3rem;border-radius:5px}
+.rs-f1 .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs-f1 .sz{color:var(--muted);font-size:.76rem;white-space:nowrap}
+.rs-f1 .stt{font-size:.76rem;font-weight:700;color:var(--accent);white-space:nowrap}
+.rs-f1.up .stt{color:var(--muted)}.rs-f1.err{border-color:var(--text)}.rs-f1.err .stt{color:var(--text)}
+.rs-f1 button{border:0;background:none;color:var(--muted);font-size:1.05rem;cursor:pointer;padding:0 .2rem;line-height:1}
+.rs-f1 button:hover{color:var(--text)}
+.rs-atts{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 .85rem .85rem}.rs-atts .rs-att{margin:0}
+.rs-att.ln::before{content:"ลิงก์"}
 /* แท็บ แบบฟอร์ม / ติดตาม */
 .rfq-tabs{display:flex;gap:.25rem;padding:.25rem;margin:0 0 1rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;width:max-content;max-width:100%}
 .rfq-tabs button{display:inline-flex;white-space:nowrap;align-items:center;gap:.45rem;border:0;background:transparent;color:var(--muted);border-radius:9px;padding:.5rem 1rem;font:600 .86rem var(--font);cursor:pointer}
@@ -34953,6 +34978,35 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     if (j && j.success === undefined && !j.error) throw new Error('เซิร์ฟเวอร์ยังไม่รองรับการส่ง RFQ — ต้องติดตั้งไฟล์ CCIP_RfqSend.gs และ Deploy เวอร์ชันใหม่');
     if (!j.success) throw new Error(j.error || 'ทำรายการไม่สำเร็จ');
     return j;
+  }
+
+  /* ── ไฟล์แนบเพิ่ม: อัปโหลดไป Google Drive ครั้งเดียว แล้วเซิร์ฟเวอร์แนบให้ทุก Maker ── */
+  const MAX_FILE = 30 * 1024 * 1024, DIRECT_MAX = 18 * 1024 * 1024;
+  const CAD_RE = /\.(stp|step|igs|iges|x_t|x_b|sldprt|sldasm|prt|catpart|catproduct|ipt|iam|3dm|stl|jt|sat|par|asm|zip|rar|7z)$/i;
+  const fmtSize = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const extOf = n => ((String(n).match(/\.([a-z0-9_]+)$/i) || [])[1] || 'ไฟล์').toUpperCase().slice(0, 6);
+  let ATT = [];   // { key, name, size, status: up|ok|err, id, err }
+  let onAttChange = null;
+  const readB64 = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const u = String(r.result); res(u.slice(u.indexOf(',') + 1)); }; r.onerror = () => rej(new Error('อ่านไฟล์ไม่ได้')); r.readAsDataURL(f); });
+  async function addFiles(list) {
+    for (const f of Array.from(list || [])) {
+      if (ATT.some(a => a.name === f.name && a.size === f.size && a.status !== 'err')) continue;
+      const a = { key: Date.now() + '_' + Math.random().toString(36).slice(2, 7), name: f.name, size: f.size, status: 'up' };
+      if (f.size > MAX_FILE) { a.status = 'err'; a.err = 'ใหญ่เกิน 30 MB — บีบอัดเป็น .zip หรือแบ่งไฟล์'; ATT.push(a); onAttChange && onAttChange(); continue; }
+      ATT.push(a); onAttChange && onAttChange();
+      try {
+        const data = await readB64(f);
+        const j = await post({ action: 'uploadRfqFile', name: f.name, mime: f.type || 'application/octet-stream', data });
+        a.id = j.data.id; a.status = 'ok';
+      } catch (err) { a.status = 'err'; a.err = err.message; }
+      onAttChange && onAttChange();
+    }
+  }
+  const readyFiles = () => ATT.filter(a => a.status === 'ok').map(a => ({ id: a.id, name: a.name, size: a.size }));
+  function formBoxes(w) {
+    const out = { drawing: false, cad: false };
+    try { w.document.querySelectorAll('.chk-line').forEach(l => { const c = l.querySelector('input[type=checkbox]'), t = l.textContent || ''; if (!c) return; if (/DRAWING/i.test(t)) out.drawing = c.checked; if (/CAD\s*3D/i.test(t)) out.cad = c.checked; }); } catch (e) {}
+    return out;
   }
 
   /* ── ข้อมูลจากฟอร์ม RFQ ── */
@@ -35074,6 +35128,23 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
   /* ── หน้าต่างส่ง RFQ ── */
   const DEF_SUBJ = '[RFQ] ขอใบเสนอราคา – Model {Model} – {ประเภทงาน}';
   const DEF_BODY = 'เรียน {ผู้ติดต่อ} ({Maker})\n\nบริษัท เชี่ยวชาญอินดัสทรี (1989) จำกัด ขอใบเสนอราคาสำหรับ Model {Model} จำนวน {จำนวน} รายการ ตามเอกสาร RFQ ที่แนบมา\nรบกวนส่งใบเสนอราคากลับภายในวันที่ {กำหนดส่ง}\n\nขอบคุณครับ\n{ผู้ส่ง}\nแผนกจัดซื้อ';
+  /* ── ฟอร์มข้อความที่บันทึกไว้ (ชีต RFQ TEMPLATES ใช้ร่วมกันทั้งแผนก) ── */
+  const K_TPLS = 'ccip_rfq_tpls', K_TPLSEL = 'ccip_rfq_tplsel', STD = { id: 'std', name: 'ข้อความมาตรฐาน', subject: DEF_SUBJ, body: DEF_BODY, std: true };
+  let TPLS = LS.get(K_TPLS, []);
+  const allTpls = () => [STD].concat(TPLS);
+  async function loadTpls() {
+    if (!wurl()) return;
+    try { const r = await fetch(wurl() + '?action=getRfqTemplates&_ts=' + Date.now()); const j = await r.json();
+      if (j && j.success && Array.isArray(j.data)) { TPLS = j.data.concat(TPLS.filter(t => String(t.id).startsWith('L-'))); LS.set(K_TPLS, TPLS); } } catch (e) {}
+  }
+  async function saveTplServer(t) {
+    try { const j = await post(Object.assign({ action: 'saveRfqTemplate' }, t)); return { t: j.data, shared: true }; }
+    catch (err) {
+      if (!/ยังไม่รองรับ|Web App URL/.test(err.message)) throw err;
+      const loc = Object.assign({}, t, { id: t.id && String(t.id).startsWith('L-') ? t.id : 'L-' + Date.now() });   // เซิร์ฟเวอร์ยังไม่อัปเดต → เก็บในเครื่องนี้ก่อน
+      return { t: loc, shared: false };
+    }
+  }
   function fill(t, m, ctx) {
     return String(t || '').replace(/\{ผู้ติดต่อ\}/g, m.attn || 'ผู้เกี่ยวข้อง').replace(/\{Maker\}/g, m.code).replace(/\{Model\}/g, ctx.model || '—')
       .replace(/\{จำนวน\}/g, ctx.parts).replace(/\{กำหนดส่ง\}/g, dmy(ctx.due)).replace(/\{ประเภทงาน\}/g, catLabel(ctx.cat)).replace(/\{ผู้ส่ง\}/g, ctx.by || '');
@@ -35084,7 +35155,8 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     const withMail = k => (data[k] || []).filter(m => EMAIL_RE.test(String(m.email || '').trim())).length;
     let cat = lastCat && data[lastCat] ? lastCat : (R.CATS.find(([k]) => withMail(k)) || R.CATS[0])[0];
     const sel = new Set();
-    const tpl = LS.get(K_TPL, null) || { subject: DEF_SUBJ, body: DEF_BODY };
+    const tpl = { subject: DEF_SUBJ, body: DEF_BODY };   // ข้อความมาตรฐาน (ล็อกไว้ ทุกเครื่องเหมือนกัน)
+    try { localStorage.removeItem(K_TPL); } catch (e) {}
     const due0 = new Date(); due0.setDate(due0.getDate() + 7);
     const ov = document.createElement('div'); ov.className = 'rs-ov';
     ov.innerHTML = `<div class="rs" role="dialog" aria-modal="true" aria-labelledby="rsTitle">
@@ -35093,12 +35165,21 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
         <div class="rs-row"><div><label class="rs-lb" for="rsCat">ประเภทงาน</label><select id="rsCat">${R.CATS.map(([k, l]) => `<option value="${k}"${k === cat ? ' selected' : ''}>${esc(l)} (${(data[k] || []).length} ราย · มีอีเมล ${withMail(k)})</option>`).join('')}</select></div>
           <div><label class="rs-lb" for="rsQ">ค้นหา Maker</label><input type="search" id="rsQ" placeholder="ชื่อ Maker หรือผู้ติดต่อ…" autocomplete="off"></div></div>
         <div class="rs-list" id="rsList" role="group" aria-label="เลือกผู้รับ"></div>
+        <label class="rs-lb">ไฟล์แนบเพิ่ม (Drawing, CAD 3D) — แนบให้ทุก Maker ที่เลือก</label>
+        <div class="rs-drop" id="rsDrop" tabindex="0" role="button" aria-label="เลือกไฟล์แนบ"><span>ลากไฟล์มาวาง หรือ <b>เลือกไฟล์</b></span><span>PDF, DWG, STEP, IGES, X_T, ZIP · ไฟล์ละไม่เกิน 30 MB</span></div>
+        <input type="file" id="rsFile" multiple hidden>
+        <div class="rs-files" id="rsFiles"></div>
         <div class="rs-row"><div><label class="rs-lb" for="rsDue">กำหนดส่งใบเสนอราคา</label><input type="date" id="rsDue" value="${iso(due0)}"></div>
           <div><label class="rs-lb" for="rsReply">อีเมลรับคำตอบ (Reply-To / CC)</label><input type="email" id="rsReply" placeholder="เช่น purchase@cci.co.th" value="${esc(LS.get(K_REPLY, ''))}"></div></div>
         <div class="rs-row"><div><label class="rs-lb" for="rsTestTo">อีเมลสำหรับส่งทดสอบ (ส่งถึงคุณเองเท่านั้น)</label><input type="email" id="rsTestTo" placeholder="อีเมลของคุณ" value="${esc(LS.get(K_TEST, '') || LS.get(K_REPLY, ''))}"></div></div>
-        <label class="rs-lb" for="rsSubj">หัวเรื่อง</label><input type="text" id="rsSubj" value="${esc(tpl.subject)}" style="margin-bottom:.6rem">
-        <label class="rs-lb" for="rsBody">ข้อความ</label><textarea id="rsBody">${esc(tpl.body)}</textarea>
-        <p class="rs-note">คำในวงเล็บปีกกา เช่น {ผู้ติดต่อ} {Maker} {Model} {กำหนดส่ง} จะถูกแทนด้วยข้อมูลของแต่ละรายอัตโนมัติ</p>
+        <div class="rs-tpl">
+          <label class="rs-lb" for="rsTpl">ฟอร์มข้อความ</label>
+          <div class="rs-tplrow"><select id="rsTpl"></select><button type="button" class="gx-btn ghost" id="rsEdit">แก้ไขข้อความ</button><button type="button" class="gx-btn ghost" id="rsDel" hidden>ลบฟอร์มนี้</button></div>
+          <div class="rs-tplsave" id="rsTplSave" hidden><input type="text" id="rsTplName" maxlength="60" placeholder="ชื่อฟอร์ม เช่น ฟอร์ม 1 – งานด่วน"><button type="button" class="gx-btn primary" id="rsSaveNew">บันทึกเป็นฟอร์มใหม่</button><button type="button" class="gx-btn ghost" id="rsSaveOver" hidden>บันทึกทับฟอร์มนี้</button><button type="button" class="gx-btn ghost" id="rsCancelEdit">ยกเลิกการแก้</button></div>
+          <p class="rs-note" id="rsTplNote"></p>
+        </div>
+        <label class="rs-lb" for="rsSubj">หัวเรื่อง</label><input type="text" id="rsSubj" value="${esc(tpl.subject)}" readonly style="margin-bottom:.6rem">
+        <label class="rs-lb" for="rsBody">ข้อความ</label><textarea id="rsBody" readonly>${esc(tpl.body)}</textarea>
         <div class="rs-chk"><h4><span>ตรวจก่อนส่ง</span><span id="rsChkSum"></span></h4><div id="rsChk"></div></div>
         <label class="rs-ack"><input type="checkbox" id="rsAck"><span id="rsAckTxt"></span></label>
       </div>
@@ -35113,6 +35194,10 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     $$('[data-close]', ov).forEach(b => b.onclick = close);
     const ctx = () => ({ cat, model: fi.model, parts: fi.parts, due: $('#rsDue', ov).value, by: meName() });
     const chosen = () => (data[cat] || []).filter(m => sel.has(m.code));
+    function drawFiles() {
+      const box = $('#rsFiles', ov); if (!box) return;
+      box.innerHTML = ATT.map(a => `<div class="rs-f1 ${a.status}" data-k="${a.key}"><span class="ext">${esc(extOf(a.name))}</span><span class="nm" title="${esc(a.name)}">${esc(a.name)}</span><span class="sz">${fmtSize(a.size)}</span><span class="stt">${a.status === 'up' ? 'กำลังอัปโหลด…' : a.status === 'ok' ? 'พร้อมแนบ' : esc(a.err || 'ผิดพลาด')}</span><button type="button" data-rm aria-label="เอาไฟล์ ${esc(a.name)} ออก">×</button></div>`).join('');
+    }
     function drawList() {
       const k = q.value.trim().toLowerCase(), arr = (data[cat] || []).filter(m => !k || (m.code + ' ' + (m.attn || '') + ' ' + (m.email || '')).toLowerCase().includes(k));
       list.innerHTML = arr.length ? arr.map(m => { const ok = EMAIL_RE.test(String(m.email || '').trim());
@@ -35136,6 +35221,15 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       const rep = $('#rsReply', ov).value.trim();
       L.push(!rep ? ['warn', 'ยังไม่ได้ใส่อีเมลรับคำตอบ', 'Maker ที่กดตอบกลับจะตอบไปที่บัญชีที่ใช้ส่ง'] : EMAIL_RE.test(rep) ? ['ok', 'คำตอบจะส่งกลับไปที่ ' + rep, ''] : ['bad', 'รูปแบบอีเมลรับคำตอบไม่ถูกต้อง', '']);
       if (!$('#rsSubj', ov).value.trim()) L.push(['bad', 'ยังไม่มีหัวเรื่องอีเมล', '']);
+      const bx = formBoxes(fi.w), rf = readyFiles(), upN = ATT.filter(a => a.status === 'up').length, errN = ATT.filter(a => a.status === 'err').length;
+      if (upN) L.push(['bad', 'ไฟล์แนบยังอัปโหลดไม่เสร็จ ' + upN + ' ไฟล์', 'รอสักครู่ แล้วค่อยกดส่ง']);
+      if (errN) L.push(['bad', 'มีไฟล์แนบที่อัปโหลดไม่สำเร็จ ' + errN + ' ไฟล์', 'กด × เอาไฟล์นั้นออก แล้วลองเลือกใหม่']);
+      const hasCad = rf.some(f => CAD_RE.test(f.name));
+      if (bx.cad && !hasCad) L.push(['warn', 'ในฟอร์มติ๊ก "CAD 3D" แต่ยังไม่ได้แนบไฟล์ 3D', 'แนบไฟล์ .step / .igs / .x_t หรือ .zip หรือเอาติ๊กออกในฟอร์ม']);
+      if (!bx.cad && hasCad) L.push(['warn', 'แนบไฟล์ 3D แล้ว แต่ในฟอร์มยังไม่ได้ติ๊ก "CAD 3D"', 'ติ๊กในช่องเอกสารที่แนบมาพร้อม เพื่อให้ใบ RFQ ตรงกับไฟล์']);
+      if (bx.drawing && !rf.length) L.push(['warn', 'ในฟอร์มติ๊ก "DRAWING" แต่ยังไม่ได้แนบไฟล์แบบ', 'อีเมลจะมีแค่ใบ RFQ ถ้าจะส่ง Drawing ให้แนบไฟล์ด้านบน']);
+      if (rf.length) { const tot = rf.reduce((n, f) => n + f.size, 0);
+        L.push(tot > DIRECT_MAX ? ['warn', 'ไฟล์แนบรวม ' + fmtSize(tot) + ' เกิน 18 MB', 'ไฟล์ที่ใส่ไม่พอในอีเมล จะส่งเป็นลิงก์ดาวน์โหลดจาก Google Drive แทน (ใครมีลิงก์ก็เปิดได้)'] : ['ok', 'แนบไฟล์เพิ่ม ' + rf.length + ' ไฟล์ (' + fmtSize(tot) + ')', rf.map(f => f.name).join(', ')]); }
       $('#rsChk', ov).innerHTML = L.map(([t, a, b]) => `<div class="rs-c ${t}"><i>${t === 'ok' ? '✓' : t === 'warn' ? '!' : '×'}</i><span>${esc(a)}${b ? '<small>' + esc(b) + '</small>' : ''}</span></div>`).join('');
       const bad = L.filter(x => x[0] === 'bad').length, warn = L.filter(x => x[0] === 'warn').length;
       $('#rsChkSum', ov).textContent = bad ? 'ต้องแก้ ' + bad + ' ข้อก่อนส่ง' : warn ? 'ผ่าน · มีข้อสังเกต ' + warn + ' ข้อ' : 'ผ่านทั้งหมด';
@@ -35151,14 +35245,57 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     list.onclick = e => { if (e.target.closest('[data-addmail]')) { e.preventDefault(); close(); setTimeout(() => R.manageMakers(cat), 160); } };
     ['#rsDue', '#rsReply', '#rsSubj', '#rsBody'].forEach(s => $(s, ov).addEventListener('input', () => { $('#rsAck', ov).checked = false; checks(); }));
     $('#rsAck', ov).onchange = gate;
-    const saveTpl = () => { LS.set(K_TPL, { subject: $('#rsSubj', ov).value, body: $('#rsBody', ov).value }); const rp = $('#rsReply', ov).value.trim(); if (!rp || EMAIL_RE.test(rp)) LS.set(K_REPLY, rp); };
+    const tplSel = $('#rsTpl', ov), sj = $('#rsSubj', ov), bd = $('#rsBody', ov);
+    let curTpl = LS.get(K_TPLSEL, 'std');
+    const drawTplSel = () => { if (!allTpls().some(t => t.id === curTpl)) curTpl = 'std'; tplSel.innerHTML = allTpls().map(t => `<option value="${esc(t.id)}"${t.id === curTpl ? ' selected' : ''}>${esc(t.name)}${String(t.id).startsWith('L-') ? ' (เฉพาะเครื่องนี้)' : ''}</option>`).join(''); };
+    const editing = on => {
+      sj.readOnly = bd.readOnly = !on; $('#rsTplSave', ov).hidden = !on; $('#rsEdit', ov).hidden = on;
+      const t = allTpls().find(x => x.id === curTpl) || STD;
+      $('#rsDel', ov).hidden = on || !!t.std; $('#rsSaveOver', ov).hidden = !!t.std;
+      $('#rsSaveOver', ov).textContent = 'บันทึกทับ "' + t.name + '"';
+      $('#rsTplNote', ov).textContent = on ? 'แก้แล้วส่งได้เลย (ใช้เฉพาะครั้งนี้) หรือบันทึกเป็นฟอร์มไว้ใช้ครั้งหน้า · คำใน {…} ระบบแทนด้วยข้อมูลของแต่ละรายให้เอง'
+        : (t.std ? 'ข้อความมาตรฐานของระบบ' : 'บันทึกโดย ' + (t.by || '—') + (t.at ? ' · ' + dmy(t.at) : ''));
+      if (on) { $('#rsTplName', ov).value = t.std ? '' : t.name; bd.focus(); }
+    };
+    const applyTpl = id => { curTpl = id; const t = allTpls().find(x => x.id === id) || STD; sj.value = t.subject; bd.value = t.body; LS.set(K_TPLSEL, t.id); drawTplSel(); editing(false); $('#rsAck', ov).checked = false; checks(); };
+    tplSel.onchange = () => applyTpl(tplSel.value);
+    $('#rsEdit', ov).onclick = () => editing(true);
+    $('#rsCancelEdit', ov).onclick = () => applyTpl(curTpl);
+    const doSave = async over => {
+      const name = $('#rsTplName', ov).value.trim();
+      if (!name) { toast('ตั้งชื่อฟอร์มก่อน เช่น ฟอร์ม 1', 'error'); $('#rsTplName', ov).focus(); return; }
+      if (!sj.value.trim() || !bd.value.trim()) { toast('หัวเรื่องและข้อความต้องไม่ว่าง', 'error'); return; }
+      if (!over && TPLS.some(t => t.name === name)) { toast('มีฟอร์มชื่อ "' + name + '" แล้ว ใช้ "บันทึกทับ" หรือเปลี่ยนชื่อ', 'error'); return; }
+      const btn = $(over ? '#rsSaveOver' : '#rsSaveNew', ov); btn.disabled = true;
+      try {
+        const r = await saveTplServer({ id: over ? curTpl : '', name, subject: sj.value, body: bd.value });
+        const t = Object.assign({ by: meName(), at: new Date().toISOString() }, r.t);
+        TPLS = TPLS.filter(x => x.id !== t.id && !(over && x.id === curTpl)).concat([t]); LS.set(K_TPLS, TPLS);
+        applyTpl(t.id);
+        toast(r.shared ? 'บันทึกฟอร์ม "' + name + '" แล้ว ทุกคนในแผนกเลือกใช้ได้' : 'บันทึกฟอร์ม "' + name + '" ไว้ในเครื่องนี้ (อัปเดต Apps Script เพื่อใช้ร่วมกันทั้งแผนก)', 'success');
+      } catch (err) { toast('บันทึกฟอร์มไม่สำเร็จ: ' + err.message, 'error'); }
+      finally { btn.disabled = false; }
+    };
+    $('#rsSaveNew', ov).onclick = () => doSave(false);
+    $('#rsSaveOver', ov).onclick = () => doSave(true);
+    $('#rsDel', ov).onclick = async () => {
+      const t = TPLS.find(x => x.id === curTpl); if (!t) return;
+      if (!await ask({ title: 'ลบฟอร์มข้อความ "' + t.name + '"?', sub: 'ทุกคนในแผนกจะเลือกฟอร์มนี้ไม่ได้อีก', danger: true, ok: 'ลบฟอร์ม' })) return;
+      try { if (!String(t.id).startsWith('L-')) await post({ action: 'deleteRfqTemplate', id: t.id }); }
+      catch (err) { toast('ลบไม่สำเร็จ: ' + err.message, 'error'); return; }
+      TPLS = TPLS.filter(x => x.id !== t.id); LS.set(K_TPLS, TPLS); applyTpl('std'); toast('ลบฟอร์ม "' + t.name + '" แล้ว', 'success');
+    };
+    applyTpl(curTpl);
+    loadTpls().then(() => { if (ov.isConnected && sj.readOnly) applyTpl(curTpl); });
+    const saveTpl = () => { const rp = $('#rsReply', ov).value.trim(); if (!rp || EMAIL_RE.test(rp)) LS.set(K_REPLY, rp); };
+    const previewAtts = () => { let used = 0; return readyFiles().map(f => { used += f.size; const ln = used > DIRECT_MAX; return `<div class="rs-att${ln ? ' ln' : ''}" data-ext="${esc(extOf(f.name))}">${esc(f.name)}</div>`; }).join(''); };
     // ตัวอย่างอีเมล
     $('#rsPrev', ov).onclick = () => {
       const m = chosen()[0] || (data[cat] || [])[0] || { code: 'MAKER', attn: 'K.ผู้ติดต่อ', email: '' }, c = ctx(), rp = $('#rsReply', ov).value.trim();
       const pv = document.createElement('div'); pv.className = 'rs-ov pv in';
       pv.innerHTML = `<div class="rs" role="dialog" aria-modal="true" aria-label="ตัวอย่างอีเมล"><div class="rs-h"><h3>ตัวอย่างอีเมล<small>สิ่งที่ ${esc(m.code)} จะได้รับ</small></h3><button type="button" class="rs-x" aria-label="ปิด">×</button></div>
         <div class="rs-b"><div class="rs-mail"><div class="hd"><b>จาก</b> บัญชี Google ที่ Deploy Apps Script<br><b>ถึง</b> ${esc(m.attn || '')} &lt;${esc(m.email || '—')}&gt;${rp ? `<br><b>ตอบกลับ</b> ${esc(rp)}<br><b>CC</b> ${esc(rp)}` : ''}<br><b>หัวเรื่อง</b> ${esc(fill($('#rsSubj', ov).value, m, c))}</div>
-        <div class="bd">${esc(fill($('#rsBody', ov).value, m, c))}</div><div class="rs-att">${esc(fileName(fi.model, m.code))}</div></div></div>
+        <div class="bd">${esc(fill($('#rsBody', ov).value, m, c))}</div><div class="rs-atts"><div class="rs-att" data-ext="PDF">${esc(fileName(fi.model, m.code))}</div>${previewAtts()}</div></div></div>
         <div class="rs-f"><span class="rs-sum">ตัวอย่างเท่านั้น ยังไม่ได้ส่ง</span><button type="button" class="gx-btn primary">กลับไปแก้ไข</button></div></div>`;
       document.body.appendChild(pv);
       const x = () => pv.remove(); $$('button', pv).forEach(b => b.onclick = x); pv.onmousedown = e => { if (e.target === pv) x(); };
@@ -35173,7 +35310,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       const c = ctx();
       try {
         const pdf = await pdfFor(m);
-        await post({ action: 'sendRfq', test: true, testTo: to, replyTo: $('#rsReply', ov).value.trim(), item: { maker: m.code, attn: m.attn || '', email: m.email || '', subject: '[ทดสอบ] ' + fill($('#rsSubj', ov).value, m, c), body: fill($('#rsBody', ov).value, m, c), fileName: fileName(fi.model, m.code), pdf, cat, catLabel: catLabel(cat), model: fi.model, items: fi.parts, due: c.due } });
+        await post({ action: 'sendRfq', test: true, testTo: to, replyTo: $('#rsReply', ov).value.trim(), item: { maker: m.code, attn: m.attn || '', email: m.email || '', subject: '[ทดสอบ] ' + fill($('#rsSubj', ov).value, m, c), body: fill($('#rsBody', ov).value, m, c), fileName: fileName(fi.model, m.code), pdf, cat, catLabel: catLabel(cat), model: fi.model, items: fi.parts, due: c.due, files: readyFiles() } });
         toast('ส่งอีเมลทดสอบไปที่ ' + to + ' แล้ว (ไม่ได้ส่งถึง Maker)', 'success');
       } catch (err) { toast('ส่งทดสอบไม่สำเร็จ: ' + err.message, 'error'); }
       finally { restoreForm(fi); btn.disabled = false; btn.textContent = 'ส่งทดสอบเข้าอีเมลฉัน'; }
@@ -35182,10 +35319,20 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     $('#rsGo', ov).onclick = () => {
       if ($('#rsGo', ov).disabled) return;
       saveTpl();
-      const c = ctx(), rp = $('#rsReply', ov).value.trim(), subj = $('#rsSubj', ov).value, body = $('#rsBody', ov).value, list2 = chosen().slice();
+      const c = ctx(), rp = $('#rsReply', ov).value.trim(), subj = $('#rsSubj', ov).value, body = $('#rsBody', ov).value, list2 = chosen().slice(), files = readyFiles();
       close();
-      undoThenSend(list2, () => sendAll(list2, { c, rp, subj, body, fi }));
+      undoThenSend(list2, () => sendAll(list2, { c, rp, subj, body, fi, files }));
     };
+    const drop = $('#rsDrop', ov), fin = $('#rsFile', ov);
+    drop.onclick = () => fin.click();
+    drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fin.click(); } };
+    fin.onchange = () => { addFiles(fin.files); fin.value = ''; };
+    ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', e => addFiles(e.dataTransfer && e.dataTransfer.files));
+    $('#rsFiles', ov).onclick = e => { const b = e.target.closest('[data-rm]'); if (!b) return; const k = b.closest('[data-k]').dataset.k; ATT = ATT.filter(a => a.key !== k); drawFiles(); $('#rsAck', ov).checked = false; checks(); };
+    onAttChange = () => { if (!ov.isConnected) return; drawFiles(); $('#rsAck', ov).checked = false; checks(); };
+    drawFiles();
     drawList();
     setTimeout(() => q.focus(), 60);
   }
@@ -35211,13 +35358,14 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
         toast(`กำลังส่ง ${i + 1}/${list.length}: ${m.code}…`, 'info');
         try {
           const pdf = await pdfFor(m);
-          const j = await post({ action: 'sendRfq', replyTo: o.rp, item: { maker: m.code, attn: m.attn || '', email: m.email, subject: fill(o.subj, m, o.c), body: fill(o.body, m, o.c), fileName: fileName(o.fi.model, m.code), pdf, cat: o.c.cat, catLabel: catLabel(o.c.cat), model: o.fi.model, items: o.fi.parts, due: o.c.due } });
+          const j = await post({ action: 'sendRfq', replyTo: o.rp, item: { maker: m.code, attn: m.attn || '', email: m.email, subject: fill(o.subj, m, o.c), body: fill(o.body, m, o.c), fileName: fileName(o.fi.model, m.code), pdf, cat: o.c.cat, catLabel: catLabel(o.c.cat), model: o.fi.model, items: o.fi.parts, due: o.c.due, files: o.files } });
           if (j.data) LOG.unshift(j.data);
           ok.push(m.code);
         } catch (err) { fail.push(m.code + ' (' + err.message + ')'); if (/Web App URL|เข้าสู่ระบบ|ยังไม่รองรับ|โควต้า/.test(err.message)) { list.slice(i + 1).forEach(x => fail.push(x.code + ' (ยังไม่ได้ส่ง)')); break; } }
       }
     } finally { restoreForm(o.fi); sending = false; }
     LS.set(K_LOG, LOG.slice(0, 300)); flt = 'wait'; draw(); if (ok.length) setView('track');
+    if (ok.length && !fail.length) ATT = [];   // ส่งครบแล้ว → ล้างไฟล์แนบ (ส่งรอบหน้าเลือกใหม่)
     if (ok.length && !fail.length) toast('ส่ง RFQ แล้ว ' + ok.length + ' ราย: ' + ok.join(', '), 'success');
     else if (ok.length) toast('ส่งแล้ว ' + ok.length + ' ราย · ไม่สำเร็จ ' + fail.length + ' ราย: ' + fail.join(' · '), 'error');
     else toast('ส่งไม่สำเร็จ: ' + fail.join(' · '), 'error');
@@ -35226,6 +35374,25 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
   window.RFQSend = { open, reload: loadLog, view: setView, _capture: capturePdf };
   const prevOpen = R.open;
   R.open = function () { const r = prevOpen.apply(this, arguments); ensurePanel(); if (!loaded) loadLog(); else draw(); return r; };
+})();
+</script>
+<script id="ccipPcsFit">
+/* E-FORM สรุปราคา: ชื่อ MAKER / รหัสลูกค้า ยาวเกินช่อง → ย่อตัวอักษรลงให้พอดี (ต่ำสุด 8px) แทนการถูกตัด */
+(function () {
+  const SEL = '#pcSheet tr.pcs-mk input[data-k$=".name"], #pcSheet input[data-k="custCode"]';
+  function fit(el) {
+    if (!el || !el.isConnected) return;
+    el.style.removeProperty('font-size');
+    const base = parseFloat(getComputedStyle(el).fontSize) || 13;
+    let f = base;
+    while (el.scrollWidth > el.clientWidth + 1 && f > 8) { f -= 0.5; el.style.setProperty('font-size', f + 'px', 'important'); }
+    el.title = el.value || '';
+  }
+  const all = () => document.querySelectorAll(SEL).forEach(fit);
+  document.addEventListener('input', e => { if (e.target.matches && e.target.matches(SEL)) fit(e.target); }, true);
+  const pg = document.getElementById('page-pcmp');
+  if (pg) new MutationObserver(() => requestAnimationFrame(all)).observe(pg, { childList: true, subtree: true });
+  window.CCIPPcsFit = all;
 })();
 </script>
 
