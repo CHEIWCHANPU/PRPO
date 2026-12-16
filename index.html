@@ -9595,7 +9595,7 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
         <button class="gx-btn ghost" onclick="RFQ.addNote()" title="เพิ่มกล่องข้อความ (โน้ต) แล้วลากไปวางในช่องที่ต้องการ">เพิ่มกล่องข้อความ</button>
         <button class="gx-btn ghost" onclick="RFQ.addImage()" title="เพิ่มกล่องรูปภาพ แล้วกด Ctrl+V วางรูป (หรือกด Ctrl+V ได้เลยโดยไม่ต้องเพิ่มกล่อง)">เพิ่มกล่องรูปภาพ</button>
         <button class="gx-btn ghost" onclick="RFQ.clear()">ล้างรายการ</button>
-        <button class="gx-btn ghost" onclick="RFQ.pdf()">ดาวน์โหลด PDF</button>
+        <button class="gx-btn rfq-pdf-btn" onclick="RFQ.pdf()">ดาวน์โหลด PDF</button>
         <button class="gx-btn primary" onclick="RFQSend.open()">ส่ง RFQ ถึง Maker</button>
       </div>
     </div>
@@ -34910,6 +34910,8 @@ body.dark-theme .rfq-tabs button[aria-selected="true"]{color:#0B1430}
 #page-rfq.rfq-view-track .rfq-bar,#page-rfq.rfq-view-track #rfqFrameHost,#page-rfq.rfq-view-track .rfq-note{display:none!important}
 #page-rfq:not(.rfq-view-track) #rfqTrack{display:none}
 #page-rfq .rfq-actions .rfq-send-btn{margin-left:auto}
+html body:not(#_) #page-rfq .rfq-pdf-btn{background:#DC2626;border-color:#DC2626;color:#fff}
+html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#B91C1C;color:#fff}
 #page-rfq .rfq-actions .rfq-sep{flex:1 1 auto;min-width:.5rem}
 #rfqTrack .tk-h .tk-seg{margin-left:auto}
 #rfqTrack .tk-wrap{max-height:none}
