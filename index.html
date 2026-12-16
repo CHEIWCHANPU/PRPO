@@ -17677,7 +17677,7 @@ function renderSuppliers() {
           ${s.nameEn ? `<div class="sp-name-en">${spEsc(s.nameEn)}</div>` : ''}
           <div class="sp-chips">
             ${s.abbr ? `<span class="sp-chip abbr">${spEsc(s.abbr)}</span>` : ''}
-            <span class="sp-chip">${spEsc(s.category || 'ไม่ระบุหมวดหมู่')}</span>
+            ${window.CCIPJobTag ? window.CCIPJobTag(s.category) : `<span class="sp-chip">${spEsc(s.category || 'ไม่ระบุหมวดหมู่')}</span>`}
           </div>
         </div>
         <div class="sp-actions">
@@ -34608,6 +34608,12 @@ html body:not(#_):has(#sidebar.collapsed) #mainWrap{margin-left:0 !important}
 #supplierModalOverlay .jt-add button{padding:.4rem .8rem;border-radius:8px;border:0;background:var(--accent);color:#fff;font:700 .78rem var(--font);cursor:pointer}
 body.dark-theme #supplierModalOverlay .jt-add button{color:#0B1430}
 #supplierModalOverlay .jt-empty{padding:.7rem;color:var(--muted);font-size:.8rem;text-align:center}
+
+/* ป้ายประเภทงานบนการ์ด Maker — สีประจำแต่ละประเภท */
+html body:not(#_) .sp-jt{--h:var(--accent);display:inline-flex;align-items:center;gap:.35rem;padding:.24rem .7rem .24rem .55rem;border-radius:999px;font:700 .8rem var(--font);line-height:1.3;color:color-mix(in srgb,var(--h) 78%,#0f172a);background:color-mix(in srgb,var(--h) 13%,var(--surface));border:1px solid color-mix(in srgb,var(--h) 34%,transparent);white-space:nowrap}
+html body:not(#_) .sp-jt::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--h);flex:none}
+html body.dark-theme:not(#_) .sp-jt{color:color-mix(in srgb,var(--h) 62%,#fff);background:color-mix(in srgb,var(--h) 22%,var(--surface));color:color-mix(in srgb,var(--h) 50%,#fff)}
+html body:not(#_) .sp-jt.none{--h:#94A3B8;font-weight:600;border-style:dashed}
 </style>
 <script id="ccipJobTypeJs">
 (function () {
@@ -34667,6 +34673,13 @@ body.dark-theme #supplierModalOverlay .jt-add button{color:#0B1430}
   const ov = document.getElementById('supplierModalOverlay');
   if (ov) new MutationObserver(() => { if (ov.classList.contains('open')) refresh(); }).observe(ov, { attributes: true, attributeFilter: ['class'] });
   window.CCIPJobTypes = { master, counts, split };
+  // ป้ายประเภทงานบนการ์ด (สีคงที่ต่อประเภท — ประเภทใหม่ได้สีจากชื่อ)
+  const HUE = { 'งาน M/C': '#1E56F0', 'ชุบซิงค์': '#0EA5A0', 'ชุบ EDP': '#0891B2', 'งานขึ้นรูป': '#E0961A', 'งานขัด': '#8B5CF6', 'งานลวด': '#DB2777', 'งานพับ': '#65A30D', 'งาน Rubber': '#475569', 'งานขึ้นรูปร้อน': '#EA580C', 'งานชุบแข็ง': '#B91C1C' };
+  const POOL = ['#1E56F0', '#0EA5A0', '#E0961A', '#8B5CF6', '#DB2777', '#65A30D', '#0891B2', '#EA580C'];
+  const hueOf = t => HUE[t] || POOL[[...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % POOL.length];
+  window.CCIPJobTag = cat => { const t = split(cat); return t.length ? t.map(x => `<span class="sp-jt">${esc(x)}</span>`).join('') : '<span class="sp-jt none">ไม่ระบุประเภทงาน</span>'; };
+  try { if (typeof renderSuppliers === 'function') renderSuppliers(); } catch (e) {}
+
 })();
 </script>
 <style id="ccipRfqPick">
