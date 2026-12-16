@@ -34846,7 +34846,7 @@ body.dark-theme .rp-tab.on{color:#0B1430}body.dark-theme .rp-tab.on i{color:rgba
 .rs-it b{min-width:70px;font-weight:700}
 .rs-it span{color:var(--muted);font-size:.78rem}
 .rs-it em{margin-left:auto;font-style:normal;color:var(--muted);font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
-.rs-it.off{cursor:default;opacity:.75}
+.rs-it.off{opacity:.85}
 .rs-it.off em{color:var(--text);font-weight:600}
 .rs-it.off em button{border:0;background:none;color:var(--accent);font:700 .78rem var(--font);cursor:pointer;padding:0;margin-left:.3rem}
 .rs-pv{flex:none;border:1px solid var(--border);background:var(--surface);color:var(--accent);border-radius:8px;padding:.22rem .55rem;font:700 .74rem var(--font);cursor:pointer;white-space:nowrap}
@@ -34858,6 +34858,8 @@ body.dark-theme .rp-tab.on{color:#0B1430}body.dark-theme .rp-tab.on i{color:rgba
 .rs-pdf .hd span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rs-pdf .hd small{font-weight:500;color:var(--muted);margin-left:.4rem}
 .rs-pdf iframe{flex:1;border:0;width:100%;background:#525659}
+.rs-selbar{display:flex;align-items:center;gap:.8rem;margin:-.1rem 0 .35rem;font:600 .78rem var(--font);color:var(--muted)}
+.rs-selbar span{flex:1}.rs-selbar button{border:0;background:none;color:var(--accent);font:700 .78rem var(--font);cursor:pointer;padding:.15rem 0}
 .rs-empty{padding:1rem;text-align:center;color:var(--muted);font-size:.84rem}
 .rs-chk{border:1px solid var(--border);border-radius:12px;margin:.2rem 0 .7rem;overflow:hidden}
 .rs-chk h4{margin:0;padding:.5rem .8rem;display:flex;justify-content:space-between;gap:.5rem;font:700 .78rem var(--font);background:color-mix(in srgb,var(--accent) 4%,var(--surface));border-bottom:1px solid var(--border)}
@@ -35062,6 +35064,15 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
   }
   const fileName = (model, code) => ('RFQ_' + (model || 'NoModel') + '_' + code + '_' + iso(new Date())).replace(/[\\/:*?"<>|\s]+/g, '-').replace(/-+/g, '-') + '.pdf';
 
+  /* ── ดาวน์โหลดหลายไฟล์ (แยกไฟล์ละ Maker ชื่อไฟล์ตาม Supplier + ผู้ติดต่อ) ── */
+  const dlName = (model, m) => ('RFQ_' + m.code + (m.attn ? '_' + m.attn : '') + (model ? '_' + model : '') + '_' + iso(new Date())).replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
+  function saveB64(b64, name) {
+    const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' })), a = document.createElement('a');
+    a.href = url; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.parentNode.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
   /* ── ดู PDF ของ Maker รายเดียว (สร้างจริงแบบเดียวกับที่จะแนบ แต่ไม่ส่ง ไม่ดาวน์โหลด) ── */
   async function showPdf(m, fi, btn) {
     if (sending) { toast('กำลังส่งอยู่ รอสักครู่', 'info'); return; }
@@ -35196,7 +35207,8 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       <div class="rs-b">
         <div class="rs-row"><div><label class="rs-lb" for="rsCat">ประเภทงาน</label><select id="rsCat">${R.CATS.map(([k, l]) => `<option value="${k}"${k === cat ? ' selected' : ''}>${esc(l)} (${(data[k] || []).length} ราย · มีอีเมล ${withMail(k)})</option>`).join('')}</select></div>
           <div><label class="rs-lb" for="rsQ">ค้นหา Maker</label><input type="search" id="rsQ" placeholder="ชื่อ Maker หรือผู้ติดต่อ…" autocomplete="off"></div></div>
-        <div class="rs-list" id="rsList" role="group" aria-label="เลือกผู้รับ"></div>
+        <div class="rs-selbar"><span id="rsSelN">ยังไม่ได้เลือก</span><button type="button" id="rsAll">เลือกทั้งหมด</button><button type="button" id="rsNone">ล้างที่เลือก</button></div>
+        <div class="rs-list" id="rsList" role="group" aria-label="เลือก Maker"></div>
         <label class="rs-lb">ไฟล์แนบเพิ่ม (Drawing, CAD 3D) — แนบให้ทุก Maker ที่เลือก</label>
         <div class="rs-drop" id="rsDrop" tabindex="0" role="button" aria-label="เลือกไฟล์แนบ"><span>ลากไฟล์มาวาง หรือ <b>เลือกไฟล์</b></span><span>PDF, DWG, STEP, IGES, X_T, ZIP · ไฟล์ละไม่เกิน 30 MB</span></div>
         <input type="file" id="rsFile" multiple hidden>
@@ -35215,7 +35227,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
         <div class="rs-chk"><h4><span>ตรวจก่อนส่ง</span><span id="rsChkSum"></span></h4><div id="rsChk"></div></div>
         <label class="rs-ack"><input type="checkbox" id="rsAck"><span id="rsAckTxt"></span></label>
       </div>
-      <div class="rs-f"><span class="rs-sum" id="rsSum"></span><div class="rs-btns"><button type="button" class="gx-btn ghost" id="rsTest">ส่งทดสอบเข้าอีเมลฉัน</button><button type="button" class="gx-btn ghost" id="rsPrev">ดูตัวอย่างอีเมล</button><button type="button" class="gx-btn primary" id="rsGo" disabled>ส่ง</button></div></div></div>`;
+      <div class="rs-f"><span class="rs-sum" id="rsSum"></span><div class="rs-btns"><button type="button" class="gx-btn ghost" id="rsDl" disabled>ดาวน์โหลด PDF</button><button type="button" class="gx-btn ghost" id="rsTest">ส่งทดสอบเข้าอีเมลฉัน</button><button type="button" class="gx-btn ghost" id="rsPrev">ดูตัวอย่างอีเมล</button><button type="button" class="gx-btn primary" id="rsGo" disabled>ส่ง</button></div></div></div>`;
     document.body.appendChild(ov);
     requestAnimationFrame(() => ov.classList.add('in'));
     const list = $('#rsList', ov), q = $('#rsQ', ov);
@@ -35234,7 +35246,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       const k = q.value.trim().toLowerCase(), arr = (data[cat] || []).filter(m => !k || (m.code + ' ' + (m.attn || '') + ' ' + (m.email || '')).toLowerCase().includes(k));
       list.innerHTML = arr.length ? arr.map(m => { const ok = mailsOk(m.email), ml = mails(m.email);
         return ok ? `<label class="rs-it"><input type="checkbox" value="${esc(m.code)}"${sel.has(m.code) ? ' checked' : ''}><b>${esc(m.code)}</b><span>${esc(m.attn || '')}</span><em title="${esc(ml.join(', '))}">${esc(ml[0])}${ml.length > 1 ? ' +' + (ml.length - 1) : ''}</em><button type="button" class="rs-pv" data-pv="${esc(m.code)}" title="ดู PDF ที่ ${esc(m.code)} จะได้รับ">ดู PDF</button></label>`
-          : `<div class="rs-it off"><input type="checkbox" disabled aria-label="${esc(m.code)} ยังไม่มีอีเมล"><b>${esc(m.code)}</b><span>${esc(m.attn || '')}</span><em>${m.email ? 'อีเมลไม่ถูกต้อง' : 'ยังไม่มีอีเมล'}<button type="button" data-addmail>เพิ่ม</button></em><button type="button" class="rs-pv" data-pv="${esc(m.code)}" title="ดู PDF ของ ${esc(m.code)}">ดู PDF</button></div>`; }).join('')
+          : `<label class="rs-it off"><input type="checkbox" value="${esc(m.code)}"${sel.has(m.code) ? ' checked' : ''} aria-label="${esc(m.code)} (ยังไม่มีอีเมล ดาวน์โหลด PDF ได้ แต่ส่งอีเมลไม่ได้)"><b>${esc(m.code)}</b><span>${esc(m.attn || '')}</span><em>${m.email ? 'อีเมลไม่ถูกต้อง' : 'ยังไม่มีอีเมล'}<button type="button" data-addmail>เพิ่ม</button></em><button type="button" class="rs-pv" data-pv="${esc(m.code)}" title="ดู PDF ของ ${esc(m.code)}">ดู PDF</button></label>`; }).join('')
         : `<div class="rs-empty">${(data[cat] || []).length ? 'ไม่พบ Maker ที่ค้นหา' : 'ยังไม่มี Maker ในหมวดนี้'}</div>`;
       checks();
     }
@@ -35245,7 +35257,9 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       L.push(fi.parts ? ['ok', 'มีรายการ Part ' + fi.parts + ' รายการ', ''] : ['bad', 'ยังไม่มีรายการ Part ในฟอร์ม', 'กรอก Part No. อย่างน้อย 1 แถว']);
       if (fi.noName.length) L.push(['warn', 'มี ' + fi.noName.length + ' แถวที่ไม่มี Part Name', 'แถวที่ ' + fi.noName.join(', ') + ' · ส่งได้ แต่ Maker อาจถามกลับ']);
       L.push(fi.model ? ['ok', 'ระบุ Model แล้ว (' + fi.model + ')', ''] : ['warn', 'ยังไม่ได้ระบุ Model', 'หัวเรื่องและชื่อไฟล์จะไม่มี Model']);
-      L.push(ch.length ? (ch.length > MAX_PER_SEND ? ['bad', 'เลือกไว้ ' + ch.length + ' ราย เกิน ' + MAX_PER_SEND + ' รายต่อครั้ง', 'แบ่งส่งเป็นหลายรอบ กันเลือกผิดทั้งหมด'] : ['ok', 'ผู้รับ ' + ch.length + ' ราย อยู่ในหมวด "' + catLabel(cat) + '" และมีอีเมลครบ', '']) : ['bad', 'ยังไม่ได้เลือก Maker', '']);
+      const noMail = ch.filter(m => !mailsOk(m.email));
+      if (noMail.length) L.push(['bad', 'เลือก Maker ที่ยังไม่มีอีเมล ' + noMail.length + ' ราย: ' + noMail.map(m => m.code).join(', '), 'ดาวน์โหลด PDF ได้ แต่ส่งอีเมลไม่ได้ — เอาติ๊กออก หรือกด "เพิ่ม" เพื่อใส่อีเมล']);
+      else L.push(ch.length ? (ch.length > MAX_PER_SEND ? ['bad', 'เลือกไว้ ' + ch.length + ' ราย เกิน ' + MAX_PER_SEND + ' รายต่อครั้ง', 'แบ่งส่งเป็นหลายรอบ กันเลือกผิดทั้งหมด'] : ['ok', 'ผู้รับ ' + ch.length + ' ราย อยู่ในหมวด "' + catLabel(cat) + '" และมีอีเมลครบ', '']) : ['bad', 'ยังไม่ได้เลือก Maker', '']);
       const dup = ch.filter(m => LOG.some(r => r.status === 'wait' && r.maker === m.code && (r.model || '') === (fi.model || '') && dayDiff(r.sentAt, new Date()) <= 7));
       if (dup.length) L.push(['warn', 'เคยส่ง Model นี้ให้ ' + dup.map(m => m.code).join(', ') + ' ภายใน 7 วัน และยังรอตอบ', 'ถ้าไม่ได้ตั้งใจส่งซ้ำ ให้เอาติ๊กออก หรือใช้ปุ่ม "ทวง" แทน']);
       const dd = c.due ? dayDiff(new Date(), c.due) : -1;
@@ -35266,13 +35280,31 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       const bad = L.filter(x => x[0] === 'bad').length, warn = L.filter(x => x[0] === 'warn').length;
       $('#rsChkSum', ov).textContent = bad ? 'ต้องแก้ ' + bad + ' ข้อก่อนส่ง' : warn ? 'ผ่าน · มีข้อสังเกต ' + warn + ' ข้อ' : 'ผ่านทั้งหมด';
       $('#rsAckTxt', ov).innerHTML = `ตรวจแล้วว่าจะส่ง <b>${ch.length} ราย</b> · ${esc(catLabel(cat))} · Model ${esc(fi.model || '—')} · กำหนดส่ง ${dmy(c.due)} ถูกต้อง`;
-      $('#rsSum', ov).textContent = ch.length ? 'จะส่ง ' + ch.length + ' ราย: ' + ch.map(m => m.code).join(', ') : 'ยังไม่ได้เลือก Maker';
+      $('#rsSum', ov).textContent = ch.length ? 'เลือก ' + ch.length + ' ราย: ' + ch.map(m => m.code).join(', ') : 'ยังไม่ได้เลือก Maker';
+      $('#rsSelN', ov).textContent = ch.length ? 'เลือกแล้ว ' + ch.length + ' จาก ' + (data[cat] || []).length + ' ราย' : 'ติ๊กเลือก Maker (ดาวน์โหลด PDF หรือส่งอีเมล)';
+      const dl = $('#rsDl', ov); if (!dl.dataset.busy) { dl.disabled = !ch.length; dl.textContent = ch.length ? 'ดาวน์โหลด PDF ' + ch.length + ' ไฟล์' : 'ดาวน์โหลด PDF'; }
       const go = $('#rsGo', ov); go.textContent = ch.length ? 'ส่ง ' + ch.length + ' ราย' : 'ส่ง';
       ov._bad = bad; gate();
     }
     const gate = () => { const ack = $('#rsAck', ov); if (ov._bad) ack.checked = false; ack.disabled = !!ov._bad; $('#rsGo', ov).disabled = !!ov._bad || !ack.checked; };
     $('#rsCat', ov).onchange = e => { cat = e.target.value; sel.clear(); $('#rsAck', ov).checked = false; drawList(); };
     q.oninput = drawList;
+    $('#rsAll', ov).onclick = () => { $$('#rsList input[type=checkbox]', ov).forEach(c => sel.add(c.value)); $('#rsAck', ov).checked = false; drawList(); };
+    $('#rsNone', ov).onclick = () => { sel.clear(); $('#rsAck', ov).checked = false; drawList(); };
+    $('#rsDl', ov).onclick = async () => {
+      const list3 = chosen().slice(), dl = $('#rsDl', ov); if (!list3.length || dl.dataset.busy) return;
+      if (sending) { toast('กำลังส่งอยู่ รอสักครู่', 'info'); return; }
+      dl.dataset.busy = '1'; dl.disabled = true; let n = 0; const bad = [];
+      try {
+        for (const m of list3) {
+          dl.textContent = 'กำลังสร้าง ' + (n + 1) + '/' + list3.length + '…';
+          try { const b64 = await pdfFor(m); saveB64(b64, dlName(fi.model, m)); n++; await new Promise(r => setTimeout(r, 350)); }
+          catch (err) { bad.push(m.code + ' (' + err.message + ')'); }
+        }
+      } finally { restoreForm(fi); delete dl.dataset.busy; checks(); }
+      if (n) toast('ดาวน์โหลด PDF แล้ว ' + n + ' ไฟล์' + (n > 1 ? ' (ถ้าเบราว์เซอร์ถาม "ดาวน์โหลดหลายไฟล์" ให้กดอนุญาต)' : ''), 'success');
+      if (bad.length) toast('สร้าง PDF ไม่สำเร็จ: ' + bad.join(' · '), 'error');
+    };
     list.onchange = e => { const c = e.target.closest('input[type=checkbox]'); if (!c) return; c.checked ? sel.add(c.value) : sel.delete(c.value); $('#rsAck', ov).checked = false; checks(); };
     list.onclick = e => {
       const pb = e.target.closest('[data-pv]');
