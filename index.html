@@ -34860,6 +34860,18 @@ body.dark-theme .rp-tab.on{color:#0B1430}body.dark-theme .rp-tab.on i{color:rgba
 .rs-pdf iframe{flex:1;border:0;width:100%;background:#525659}
 .rs-selbar{display:flex;align-items:center;gap:.8rem;margin:-.1rem 0 .35rem;font:600 .78rem var(--font);color:var(--muted)}
 .rs-selbar span{flex:1}.rs-selbar button{border:0;background:none;color:var(--accent);font:700 .78rem var(--font);cursor:pointer;padding:.15rem 0}
+.rs-sig{border:1px solid var(--border);border-radius:12px;padding:.6rem .75rem;margin:.6rem 0 .3rem}
+.rs-sig-h{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.rs-sig-h button{border:0;background:none;color:var(--accent);font:700 .78rem var(--font);cursor:pointer}
+.rs-sig-pv{margin-top:.45rem;padding:.55rem .7rem;border-radius:9px;background:#fff;color:#222;font:400 13px/1.5 Arial,Tahoma,sans-serif;max-height:220px;overflow:auto;border:1px solid var(--border)}
+.rs-sig-pv.off{opacity:.45}
+.rs-sig-ed{margin-top:.5rem}
+.rs-sig-ed textarea{min-height:150px}
+.rs-sig-img{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin:.45rem 0}
+.rs-sig-img .th{display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:46px;border:1px dashed var(--border);border-radius:8px;background:#fff;font:500 .72rem var(--font);color:#888;padding:2px}
+.rs-sig-img .th img{max-height:40px;max-width:120px}
+.rs .rs-sig .gx-btn{padding:.42rem .7rem;font-size:.78rem}
+.rs-mail .bd.html{white-space:normal;font:400 13px/1.55 Arial,Tahoma,sans-serif;background:#fff;color:#222}
 .rs-empty{padding:1rem;text-align:center;color:var(--muted);font-size:.84rem}
 .rs-chk{border:1px solid var(--border);border-radius:12px;margin:.2rem 0 .7rem;overflow:hidden}
 .rs-chk h4{margin:0;padding:.5rem .8rem;display:flex;justify-content:space-between;gap:.5rem;font:700 .78rem var(--font);background:color-mix(in srgb,var(--accent) 4%,var(--surface));border-bottom:1px solid var(--border)}
@@ -35170,7 +35182,25 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
 
   /* ── หน้าต่างส่ง RFQ ── */
   const DEF_SUBJ = '[RFQ] ขอใบเสนอราคา – Model {Model} – {ประเภทงาน}';
-  const DEF_BODY = 'เรียน {ผู้ติดต่อ} ({Maker})\n\nบริษัท เชี่ยวชาญอินดัสทรี (1989) จำกัด ขอใบเสนอราคาสำหรับ Model {Model} จำนวน {จำนวน} รายการ ตามเอกสาร RFQ ที่แนบมา\nรบกวนส่งใบเสนอราคากลับภายในวันที่ {กำหนดส่ง}\n\nขอบคุณครับ\n{ผู้ส่ง}\nแผนกจัดซื้อ';
+  const DEF_BODY = 'เรียน {ผู้ติดต่อ} ({Maker})\n\nบริษัท เชี่ยวชาญอินดัสทรี (1989) จำกัด ขอใบเสนอราคาสำหรับ Model {Model} จำนวน {จำนวน} รายการ ตามเอกสาร RFQ ที่แนบมา\nรบกวนส่งใบเสนอราคากลับภายในวันที่ {กำหนดส่ง}\n\nขอบคุณครับ';
+  /* ── ลายเซ็นอีเมล (ของแต่ละคน เก็บในเครื่อง) : บรรทัด [โลโก้] = ตำแหน่งรูป ── */
+  const LOGO_TAG = '[โลโก้]';
+  const DEF_SIG = 'Best Regards,\n\n' + LOGO_TAG + '\n{ผู้ส่ง}\nPurchasing engineer\nChiew Chan Industry (1989) Co.,Ltd.\nTel 084-911-0005\nE-mail: purchase_en@cci.co.th';
+  const sigKey = () => { let id = ''; try { const a = CCIPAuth.get(); id = (a && a.user && a.user.id) || ''; } catch (e) {} return 'ccip_rfq_sig_' + (id || 'me'); };
+  const getSig = () => Object.assign({ on: true, text: DEF_SIG, img: '' }, LS.get(sigKey(), {}));
+  const setSig = v => LS.set(sigKey(), v);
+  function fitImg(src, maxH) {
+    return new Promise((res, rej) => { const im = new Image(); im.onload = () => {
+      const sc = Math.min(1, maxH / im.naturalHeight), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.naturalWidth * sc)); c.height = Math.max(1, Math.round(im.naturalHeight * sc));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/png')); };
+      im.onerror = () => rej(new Error('เปิดรูปไม่ได้')); im.src = src; });
+  }
+  const escH = t => esc(t).replace(/\n/g, '<br>');
+  function sigHtml(text, img) {   // ใช้ทั้งตัวอย่างบนเว็บ (img = dataURL)
+    return String(text || '').split('\n').map(l => l.trim() === LOGO_TAG ? (img ? `<img src="${img}" alt="logo" style="height:70px;display:block;margin:6px 0">` : '') : esc(l) + '<br>').join('');
+  }
+
   /* ── ฟอร์มข้อความที่บันทึกไว้ (ชีต RFQ TEMPLATES ใช้ร่วมกันทั้งแผนก) ── */
   const K_TPLS = 'ccip_rfq_tpls', K_TPLSEL = 'ccip_rfq_tplsel', STD = { id: 'std', name: 'ข้อความมาตรฐาน', subject: DEF_SUBJ, body: DEF_BODY, std: true };
   let TPLS = LS.get(K_TPLS, []);
@@ -35224,6 +35254,16 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
         </div>
         <label class="rs-lb" for="rsSubj">หัวเรื่อง</label><input type="text" id="rsSubj" value="${esc(tpl.subject)}" readonly style="margin-bottom:.6rem">
         <label class="rs-lb" for="rsBody">ข้อความ</label><textarea id="rsBody" readonly>${esc(tpl.body)}</textarea>
+        <div class="rs-sig">
+          <div class="rs-sig-h"><label class="rs-ack" style="margin:0"><input type="checkbox" id="rsSigOn"><span><b>ใส่ลายเซ็นท้ายอีเมล</b> (ของฉัน)</span></label><button type="button" id="rsSigEdit">แก้ลายเซ็น</button></div>
+          <div class="rs-sig-pv" id="rsSigPv"></div>
+          <div class="rs-sig-ed" id="rsSigEd" hidden>
+            <textarea id="rsSigText" rows="8" aria-label="ข้อความลายเซ็น"></textarea>
+            <div class="rs-sig-img"><span class="th" id="rsSigTh"></span><button type="button" class="gx-btn ghost" id="rsSigLogo">ใช้โลโก้บริษัท</button><button type="button" class="gx-btn ghost" id="rsSigPick">เลือกรูป…</button><button type="button" class="gx-btn ghost" id="rsSigDel">ไม่ใส่รูป</button><input type="file" id="rsSigFile" accept="image/*" hidden></div>
+            <p class="rs-note">บรรทัดที่เขียนว่า <b>[โลโก้]</b> คือตำแหน่งรูป · {ผู้ส่ง} = ชื่อคนที่ล็อกอิน · ลายเซ็นบันทึกในเครื่องนี้ของคุณเอง</p>
+            <button type="button" class="gx-btn ghost" id="rsSigReset">กลับเป็นลายเซ็นตั้งต้น</button>
+          </div>
+        </div>
         <div class="rs-chk"><h4><span>ตรวจก่อนส่ง</span><span id="rsChkSum"></span></h4><div id="rsChk"></div></div>
         <label class="rs-ack"><input type="checkbox" id="rsAck"><span id="rsAckTxt"></span></label>
       </div>
@@ -35354,6 +35394,34 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     };
     applyTpl(curTpl);
     loadTpls().then(() => { if (ov.isConnected && sj.readOnly) applyTpl(curTpl); });
+    let SIG = getSig();
+    const sigFilled = c0 => fill(SIG.text, { code: '{Maker}', attn: '{ผู้ติดต่อ}' }, c0 || ctx());
+    const drawSig = () => {
+      $('#rsSigOn', ov).checked = !!SIG.on;
+      const pv = $('#rsSigPv', ov); pv.innerHTML = sigHtml(sigFilled(), SIG.img) || '<i>ยังไม่มีลายเซ็น</i>'; pv.classList.toggle('off', !SIG.on);
+      $('#rsSigTh', ov).innerHTML = SIG.img ? `<img src="${SIG.img}" alt="">` : 'ไม่มีรูป';
+    };
+    const saveSig = () => { setSig(SIG); drawSig(); };
+    $('#rsSigOn', ov).onchange = e => { SIG.on = e.target.checked; saveSig(); };
+    $('#rsSigEdit', ov).onclick = e => { const ed = $('#rsSigEd', ov); ed.hidden = !ed.hidden; e.currentTarget.textContent = ed.hidden ? 'แก้ลายเซ็น' : 'เสร็จ'; if (!ed.hidden) { $('#rsSigText', ov).value = SIG.text; $('#rsSigText', ov).focus(); } };
+    $('#rsSigText', ov).oninput = e => { SIG.text = e.target.value; saveSig(); };
+    $('#rsSigReset', ov).onclick = () => { SIG.text = DEF_SIG; $('#rsSigText', ov).value = DEF_SIG; saveSig(); };
+    $('#rsSigDel', ov).onclick = () => { SIG.img = ''; saveSig(); };
+    $('#rsSigPick', ov).onclick = () => $('#rsSigFile', ov).click();
+    $('#rsSigFile', ov).onchange = async e => {
+      const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+      if (f.size > 5 * 1048576) { toast('รูปใหญ่เกิน 5 MB', 'error'); return; }
+      try { const u = await new Promise((r, j) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = j; fr.readAsDataURL(f); }); SIG.img = await fitImg(u, 140); saveSig(); }
+      catch (err) { toast('ใส่รูปไม่สำเร็จ: ' + err.message, 'error'); }
+    };
+    $('#rsSigLogo', ov).onclick = async () => {
+      const w = frame(), im = w && w.document.querySelector('img[src^="data:image"]');
+      if (!im) { toast('ไม่พบโลโก้ในแบบฟอร์ม RFQ', 'error'); return; }
+      try { SIG.img = await fitImg(im.src, 140); saveSig(); } catch (err) { toast('ใส่โลโก้ไม่สำเร็จ', 'error'); }
+    };
+    if (!SIG.img && !LS.get(sigKey(), null)) { const w = frame(), im = w && w.document.querySelector('img[src^="data:image"]'); if (im) fitImg(im.src, 140).then(u => { SIG.img = u; if (ov.isConnected) drawSig(); }).catch(() => {}); }
+    drawSig();
+    const sigPayload = (m, c0) => SIG.on ? { sig: fill(SIG.text, m, c0), sigImg: SIG.img ? SIG.img.slice(SIG.img.indexOf(',') + 1) : '' } : { sig: '', sigImg: '' };
     const saveTpl = () => { const rp = $('#rsReply', ov).value.trim(); if (!rp || EMAIL_RE.test(rp)) LS.set(K_REPLY, rp); };
     const previewAtts = () => { let used = 0; return readyFiles().map(f => { used += f.size; const ln = used > DIRECT_MAX; return `<div class="rs-att${ln ? ' ln' : ''}" data-ext="${esc(extOf(f.name))}">${esc(f.name)}</div>`; }).join(''); };
     // ตัวอย่างอีเมล
@@ -35362,7 +35430,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       const pv = document.createElement('div'); pv.className = 'rs-ov pv in';
       pv.innerHTML = `<div class="rs" role="dialog" aria-modal="true" aria-label="ตัวอย่างอีเมล"><div class="rs-h"><h3>ตัวอย่างอีเมล<small>สิ่งที่ ${esc(m.code)} จะได้รับ</small></h3><button type="button" class="rs-x" aria-label="ปิด">×</button></div>
         <div class="rs-b"><div class="rs-mail"><div class="hd"><b>จาก</b> บัญชี Google ที่ Deploy Apps Script<br><b>ถึง</b> ${esc(m.attn || '')} &lt;${esc(mails(m.email).join(', ') || '—')}&gt;${rp ? `<br><b>ตอบกลับ</b> ${esc(rp)}<br><b>CC</b> ${esc(rp)}` : ''}<br><b>หัวเรื่อง</b> ${esc(fill($('#rsSubj', ov).value, m, c))}</div>
-        <div class="bd">${esc(fill($('#rsBody', ov).value, m, c))}</div><div class="rs-atts"><div class="rs-att" data-ext="PDF">${esc(fileName(fi.model, m.code))}</div>${previewAtts()}</div></div></div>
+        <div class="bd html">${escH(fill($('#rsBody', ov).value, m, c))}${SIG.on ? '<br><br>' + sigHtml(fill(SIG.text, m, c), SIG.img) : ''}</div><div class="rs-atts"><div class="rs-att" data-ext="PDF">${esc(fileName(fi.model, m.code))}</div>${previewAtts()}</div></div></div>
         <div class="rs-f"><span class="rs-sum">ตัวอย่างเท่านั้น ยังไม่ได้ส่ง</span><button type="button" class="gx-btn primary">กลับไปแก้ไข</button></div></div>`;
       document.body.appendChild(pv);
       const x = () => pv.remove(); $$('button', pv).forEach(b => b.onclick = x); pv.onmousedown = e => { if (e.target === pv) x(); };
@@ -35377,7 +35445,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       const c = ctx();
       try {
         const pdf = await pdfFor(m);
-        await post({ action: 'sendRfq', test: true, testTo: to, replyTo: $('#rsReply', ov).value.trim(), item: { maker: m.code, attn: m.attn || '', email: m.email || '', subject: '[ทดสอบ] ' + fill($('#rsSubj', ov).value, m, c), body: fill($('#rsBody', ov).value, m, c), fileName: fileName(fi.model, m.code), pdf, cat, catLabel: catLabel(cat), model: fi.model, items: fi.parts, due: c.due, files: readyFiles() } });
+        await post({ action: 'sendRfq', test: true, testTo: to, replyTo: $('#rsReply', ov).value.trim(), item: { maker: m.code, attn: m.attn || '', email: m.email || '', subject: '[ทดสอบ] ' + fill($('#rsSubj', ov).value, m, c), body: fill($('#rsBody', ov).value, m, c), ...sigPayload(m, c), fileName: fileName(fi.model, m.code), pdf, cat, catLabel: catLabel(cat), model: fi.model, items: fi.parts, due: c.due, files: readyFiles() } });
         toast('ส่งอีเมลทดสอบไปที่ ' + to + ' แล้ว (ไม่ได้ส่งถึง Maker)', 'success');
       } catch (err) { toast('ส่งทดสอบไม่สำเร็จ: ' + err.message, 'error'); }
       finally { restoreForm(fi); btn.disabled = false; btn.textContent = 'ส่งทดสอบเข้าอีเมลฉัน'; }
@@ -35388,7 +35456,8 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       saveTpl();
       const c = ctx(), rp = $('#rsReply', ov).value.trim(), subj = $('#rsSubj', ov).value, body = $('#rsBody', ov).value, list2 = chosen().slice(), files = readyFiles();
       close();
-      undoThenSend(list2, () => sendAll(list2, { c, rp, subj, body, fi, files }));
+      const sigOf = sigPayload;
+      undoThenSend(list2, () => sendAll(list2, { c, rp, subj, body, fi, files, sigOf }));
     };
     const drop = $('#rsDrop', ov), fin = $('#rsFile', ov);
     drop.onclick = () => fin.click();
@@ -35425,7 +35494,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
         toast(`กำลังส่ง ${i + 1}/${list.length}: ${m.code}…`, 'info');
         try {
           const pdf = await pdfFor(m);
-          const j = await post({ action: 'sendRfq', replyTo: o.rp, item: { maker: m.code, attn: m.attn || '', email: m.email, subject: fill(o.subj, m, o.c), body: fill(o.body, m, o.c), fileName: fileName(o.fi.model, m.code), pdf, cat: o.c.cat, catLabel: catLabel(o.c.cat), model: o.fi.model, items: o.fi.parts, due: o.c.due, files: o.files } });
+          const j = await post({ action: 'sendRfq', replyTo: o.rp, item: { maker: m.code, attn: m.attn || '', email: m.email, subject: fill(o.subj, m, o.c), body: fill(o.body, m, o.c), ...o.sigOf(m, o.c), fileName: fileName(o.fi.model, m.code), pdf, cat: o.c.cat, catLabel: catLabel(o.c.cat), model: o.fi.model, items: o.fi.parts, due: o.c.due, files: o.files } });
           if (j.data) LOG.unshift(j.data);
           ok.push(m.code);
         } catch (err) { fail.push(m.code + ' (' + err.message + ')'); if (/Web App URL|เข้าสู่ระบบ|ยังไม่รองรับ|โควต้า/.test(err.message)) { list.slice(i + 1).forEach(x => fail.push(x.code + ' (ยังไม่ได้ส่ง)')); break; } }
