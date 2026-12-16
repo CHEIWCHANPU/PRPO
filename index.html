@@ -34832,6 +34832,14 @@ body.dark-theme .rp-tab.on{color:#0B1430}body.dark-theme .rp-tab.on i{color:rgba
 .rs-f{flex:none;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;padding:.75rem 1.1rem;border-top:1px solid var(--border)}
 .rs-f .rs-sum{font:500 .8rem var(--font);color:var(--muted)}
 .rs-f .rs-btns{display:flex;gap:.45rem;flex-wrap:wrap}
+.rs-f .rs-btns .gx-btn{border:1px solid transparent!important;box-shadow:none}
+.rs-f #rsDl{background:#DC2626!important;color:#fff!important}
+.rs-f #rsDl:hover:not(:disabled){background:#B91C1C!important}
+.rs-f #rsTest,.rs-f #rsPrev{background:color-mix(in srgb,var(--accent) 14%,var(--surface))!important;color:var(--accent)!important}
+.rs-f #rsTest:hover:not(:disabled),.rs-f #rsPrev:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 24%,var(--surface))!important}
+.rs-f #rsGo{background:var(--accent)!important;color:#fff!important}
+.rs-f .rs-btns .gx-btn:disabled{opacity:.45;cursor:not-allowed}
+body.dark-theme .rs-f #rsTest,body.dark-theme .rs-f #rsPrev{background:color-mix(in srgb,var(--accent) 30%,var(--surface))!important;color:#DCE6FF!important}
 .rs-row{display:flex;gap:.6rem;flex-wrap:wrap;margin:.2rem 0 .6rem}
 .rs-row>*{flex:1;min-width:180px}
 .rs-lb{display:block;font:600 .76rem var(--font);color:var(--muted);margin:0 0 .3rem}
@@ -34963,6 +34971,8 @@ body.dark-theme .rfq-tabs button[aria-selected="true"]{color:#0B1430}
 .rfq-tabs button i{font-style:normal;min-width:20px;padding:0 .35rem;border-radius:999px;font:700 .72rem/20px var(--font);text-align:center;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
 .rfq-tabs button[aria-selected="true"] i{background:rgba(255,255,255,.25);color:inherit}
 .rfq-tabs button i:empty{display:none}
+#page-rfq .rfq-makers{display:none!important}
+.rs-mng{border:0;background:none;color:var(--accent);font:700 .76rem var(--font);cursor:pointer;padding:0;margin-left:.4rem}
 #page-rfq.rfq-view-track .rfq-bar,#page-rfq.rfq-view-track #rfqFrameHost,#page-rfq.rfq-view-track .rfq-note{display:none!important}
 #page-rfq:not(.rfq-view-track) #rfqTrack{display:none}
 #page-rfq .rfq-actions .rfq-send-btn{margin-left:auto}
@@ -35251,7 +35261,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     ov.innerHTML = `<div class="rs" role="dialog" aria-modal="true" aria-labelledby="rsTitle">
       <div class="rs-h"><h3 id="rsTitle">ส่ง RFQ ถึง Maker<small>Model ${esc(fi.model || '—')} · ${fi.parts} รายการ · แนบ PDF รายละ 1 ฉบับ (ใส่ชื่อ Maker แต่ละรายให้อัตโนมัติ)</small></h3><button type="button" class="rs-x" data-close aria-label="ปิด">×</button></div>
       <div class="rs-b">
-        <div class="rs-row"><div><label class="rs-lb" for="rsCat">ประเภทงาน</label><select id="rsCat">${R.CATS.map(([k, l]) => `<option value="${k}"${k === cat ? ' selected' : ''}>${esc(l)} (${(data[k] || []).length} ราย · มีอีเมล ${withMail(k)})</option>`).join('')}</select></div>
+        <div class="rs-row"><div><label class="rs-lb" for="rsCat">ประเภทงาน<button type="button" class="rs-mng" id="rsMng">เพิ่ม / แก้ไข Maker</button></label><select id="rsCat">${R.CATS.map(([k, l]) => `<option value="${k}"${k === cat ? ' selected' : ''}>${esc(l)} (${(data[k] || []).length} ราย · มีอีเมล ${withMail(k)})</option>`).join('')}</select></div>
           <div><label class="rs-lb" for="rsQ">ค้นหา Maker</label><input type="search" id="rsQ" placeholder="ชื่อ Maker หรือผู้ติดต่อ…" autocomplete="off"></div></div>
         <div class="rs-selbar"><span id="rsSelN">ยังไม่ได้เลือก</span><button type="button" id="rsAll">เลือกทั้งหมด</button><button type="button" id="rsNone">ล้างที่เลือก</button></div>
         <div class="rs-list" id="rsList" role="group" aria-label="เลือก Maker"></div>
@@ -35364,6 +35374,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       if (bad.length) toast('สร้าง PDF ไม่สำเร็จ: ' + bad.join(' · '), 'error');
     };
     list.onchange = e => { const c = e.target.closest('input[type=checkbox]'); if (!c) return; c.checked ? sel.add(c.value) : sel.delete(c.value); $('#rsAck', ov).checked = false; checks(); };
+    $('#rsMng', ov).onclick = e => { e.preventDefault(); close(); setTimeout(() => R.manageMakers(cat), 160); };
     list.onclick = e => {
       const pb = e.target.closest('[data-pv]');
       if (pb) { e.preventDefault(); e.stopPropagation(); const m = (data[cat] || []).find(x => x.code === pb.dataset.pv); if (m) showPdf(m, fi, pb); return; }
