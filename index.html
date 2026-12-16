@@ -35044,6 +35044,8 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
   const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
   const K_LOG = 'ccip_rfq_log', K_REPLY = 'ccip_rfq_reply', K_TEST = 'ccip_rfq_testmail', K_TPL = 'ccip_rfq_mailtpl';
   const EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+  // อีเมลรับคำตอบ ใส่ได้หลายอีเมล (คั่นด้วย , ; หรือเว้นวรรค) สูงสุด 5
+  const rpList = v => String(v || '').split(/[\s,;]+/).filter(Boolean), rpNorm = v => rpList(v).join(', '), repOk = v => { const a = rpList(v); return a.length > 0 && a.length <= 5 && a.every(x => EMAIL_RE.test(x)); };
   const mails = v => String(v || '').split(/[\s,;]+/).filter(Boolean);   // Maker มีได้หลายอีเมล คั่นด้วย , ; หรือเว้นวรรค
   const mailsOk = v => { const a = mails(v); return a.length > 0 && a.every(x => EMAIL_RE.test(x)); };
   const MAX_PER_SEND = 15, UNDO_SEC = 10;
@@ -35421,7 +35423,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
         <input type="file" id="rsFile" multiple hidden>
         <div class="rs-files" id="rsFiles"></div>
         <div class="rs-row"><div><label class="rs-lb" for="rsDue">กำหนดส่งใบเสนอราคา</label><div class="rs-date"><input type="date" id="rsDue" value="${iso(due0)}"><span class="rs-dtxt" id="rsDueTxt" aria-hidden="true"></span></div></div>
-          <div><label class="rs-lb" for="rsReply">อีเมลรับคำตอบ (Reply-To / CC)</label><input type="email" id="rsReply" placeholder="เช่น purchase@cci.co.th" value="${esc(LS.get(K_REPLY, ''))}"></div></div>
+          <div><label class="rs-lb" for="rsReply">อีเมลรับคำตอบ (Reply-To / CC) · ใส่ได้หลายอีเมล คั่นด้วย ,</label><input type="text" inputmode="email" id="rsReply" placeholder="เช่น purchase@cci.co.th, purchase_en2@cci.co.th" title="ใส่ได้หลายอีเมล คั่นด้วย ," value="${esc(LS.get(K_REPLY, ''))}"></div></div>
         <div class="rs-row"><div><label class="rs-lb" for="rsTestTo">อีเมลสำหรับส่งทดสอบ (ส่งถึงคุณเองเท่านั้น)</label><input type="email" id="rsTestTo" placeholder="อีเมลของคุณ" value="${esc(LS.get(K_TEST, '') || LS.get(K_REPLY, ''))}"></div></div>
         <div class="rs-tpl">
           <label class="rs-lb" for="rsTpl">ฟอร์มข้อความ</label>
@@ -35483,8 +35485,8 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       if (dup.length) L.push(['warn', 'เคยส่ง Model นี้ให้ ' + dup.map(m => m.code).join(', ') + ' ภายใน 7 วัน และยังรอตอบ', 'ถ้าไม่ได้ตั้งใจส่งซ้ำ ให้เอาติ๊กออก หรือใช้ปุ่ม "ทวง" แทน']);
       const dd = c.due ? dayDiff(new Date(), c.due) : -1;
       L.push(dd < 1 ? ['bad', 'กำหนดส่งต้องเป็นวันในอนาคต', ''] : dd < 3 ? ['warn', 'กำหนดส่งอีก ' + dd + ' วัน ค่อนข้างกระชั้น', 'ปกติควรให้เวลาอย่างน้อย 3 วัน'] : ['ok', 'กำหนดส่งอีก ' + dd + ' วัน (' + dmy(c.due) + ')', '']);
-      const rep = $('#rsReply', ov).value.trim();
-      L.push(!rep ? ['warn', 'ยังไม่ได้ใส่อีเมลรับคำตอบ', 'Maker ที่กดตอบกลับจะตอบไปที่บัญชีที่ใช้ส่ง'] : EMAIL_RE.test(rep) ? ['ok', 'คำตอบจะส่งกลับไปที่ ' + rep, ''] : ['bad', 'รูปแบบอีเมลรับคำตอบไม่ถูกต้อง', '']);
+      const rep = rpNorm($('#rsReply', ov).value);
+      L.push(!rep ? ['warn', 'ยังไม่ได้ใส่อีเมลรับคำตอบ', 'Maker ที่กดตอบกลับจะตอบไปที่บัญชีที่ใช้ส่ง'] : repOk(rep) ? ['ok', 'คำตอบจะส่งกลับไปที่ ' + rep, rpList(rep).length > 1 ? 'ทุกอีเมลได้รับสำเนา (CC) ด้วย' : ''] : ['bad', rpList(rep).length > 5 ? 'อีเมลรับคำตอบใส่ได้ไม่เกิน 5 อีเมล' : 'รูปแบบอีเมลรับคำตอบไม่ถูกต้อง: ' + (rpList(rep).find(x => !EMAIL_RE.test(x)) || ''), 'คั่นแต่ละอีเมลด้วย ,']);
       if (!$('#rsSubj', ov).value.trim()) L.push(['bad', 'ยังไม่มีหัวเรื่องอีเมล', '']);
       const bx = formBoxes(fi.w), rf = readyFiles(), upN = ATT.filter(a => a.status === 'up').length, errN = ATT.filter(a => a.status === 'err').length;
       if (upN) L.push(['bad', 'ไฟล์แนบยังอัปโหลดไม่เสร็จ ' + upN + ' ไฟล์', 'รอสักครู่ แล้วค่อยกดส่ง']);
@@ -35646,11 +35648,11 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       } catch (err) { if (/ยังไม่รองรับ|Web App URL/.test(err.message)) sigSt('บันทึกเฉพาะเครื่องนี้'); }
     })();
     const sigPayload = (m, c0) => Object.assign({ font: FMT.font, size: FMT.size }, SIG.on ? { sig: fill(SIG.text, m, c0), sigImg: SIG.img ? SIG.img.slice(SIG.img.indexOf(',') + 1) : '' } : { sig: '', sigImg: '' });
-    const saveTpl = () => { const rp = $('#rsReply', ov).value.trim(); if (!rp || EMAIL_RE.test(rp)) LS.set(K_REPLY, rp); };
+    const saveTpl = () => { const rp = rpNorm($('#rsReply', ov).value); if (!rp || repOk(rp)) LS.set(K_REPLY, rp); };
     const previewAtts = () => { let used = 0; return readyFiles().map(f => { used += f.size; const ln = used > DIRECT_MAX; return `<div class="rs-att${ln ? ' ln' : ''}" data-ext="${esc(extOf(f.name))}">${esc(f.name)}</div>`; }).join(''); };
     // ตัวอย่างอีเมล
     $('#rsPrev', ov).onclick = () => {
-      const m = chosen()[0] || (data[cat] || [])[0] || { code: 'MAKER', attn: 'K.ผู้ติดต่อ', email: '' }, c = ctx(), rp = $('#rsReply', ov).value.trim();
+      const m = chosen()[0] || (data[cat] || [])[0] || { code: 'MAKER', attn: 'K.ผู้ติดต่อ', email: '' }, c = ctx(), rp = rpNorm($('#rsReply', ov).value);
       const pv = document.createElement('div'); pv.className = 'rs-ov pv in';
       pv.innerHTML = `<div class="rs" role="dialog" aria-modal="true" aria-label="ตัวอย่างอีเมล"><div class="rs-h"><h3>ตัวอย่างอีเมล<small>สิ่งที่ ${esc(m.code)} จะได้รับ</small></h3><button type="button" class="rs-x" aria-label="ปิด">×</button></div>
         <div class="rs-b"><div class="rs-mail"><div class="hd"><b>จาก</b> บัญชี Google ที่ Deploy Apps Script<br><b>ถึง</b> ${esc(m.attn || '')} &lt;${esc(mails(m.email).join(', ') || '—')}&gt;${rp ? `<br><b>ตอบกลับ</b> ${esc(rp)}<br><b>CC</b> ${esc(rp)}` : ''}<br><b>หัวเรื่อง</b> ${esc(fill($('#rsSubj', ov).value, m, c))}</div>
@@ -35669,7 +35671,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       const c = ctx();
       try {
         const pdf = await pdfFor(m);
-        await post({ action: 'sendRfq', test: true, testTo: to, replyTo: $('#rsReply', ov).value.trim(), item: { maker: m.code, attn: m.attn || '', email: m.email || '', subject: '[ทดสอบ] ' + fill($('#rsSubj', ov).value, m, c), body: fill($('#rsBody', ov).value, m, c), ...sigPayload(m, c), fileName: fileName(fi.model, m.code), pdf, cat, catLabel: catLabel(cat), model: fi.model, items: fi.parts, due: c.due, files: readyFiles() } });
+        await post({ action: 'sendRfq', test: true, testTo: to, replyTo: rpNorm($('#rsReply', ov).value), item: { maker: m.code, attn: m.attn || '', email: m.email || '', subject: '[ทดสอบ] ' + fill($('#rsSubj', ov).value, m, c), body: fill($('#rsBody', ov).value, m, c), ...sigPayload(m, c), fileName: fileName(fi.model, m.code), pdf, cat, catLabel: catLabel(cat), model: fi.model, items: fi.parts, due: c.due, files: readyFiles() } });
         toast('ส่งอีเมลทดสอบไปที่ ' + to + ' แล้ว (ไม่ได้ส่งถึง Maker)', 'success');
       } catch (err) { toast('ส่งทดสอบไม่สำเร็จ: ' + err.message, 'error'); }
       finally { restoreForm(fi); btn.disabled = false; btn.textContent = 'ส่งทดสอบเข้าอีเมลฉัน'; }
@@ -35678,7 +35680,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     $('#rsGo', ov).onclick = () => {
       if ($('#rsGo', ov).disabled) return;
       saveTpl();
-      const c = ctx(), rp = $('#rsReply', ov).value.trim(), subj = $('#rsSubj', ov).value, body = $('#rsBody', ov).value, list2 = chosen().slice(), files = readyFiles();
+      const c = ctx(), rp = rpNorm($('#rsReply', ov).value), subj = $('#rsSubj', ov).value, body = $('#rsBody', ov).value, list2 = chosen().slice(), files = readyFiles();
       close();
       const sigOf = sigPayload;
       undoThenSend(list2, () => sendAll(list2, { c, rp, subj, body, fi, files, sigOf }));
