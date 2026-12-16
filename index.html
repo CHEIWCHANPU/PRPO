@@ -34868,6 +34868,7 @@ body.dark-theme .rp-tab.on{color:#0B1430}body.dark-theme .rp-tab.on i{color:rgba
 .rs-fmt .hint{font-size:.74rem;color:var(--muted,#6b7280);flex:1 1 200px}
 .rs-sig{border:1px solid var(--border);border-radius:12px;padding:.6rem .75rem;margin:.6rem 0 .3rem}
 .rs-sig-h{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.rs-sig-st{font-size:.72rem;color:var(--muted,#6b7280);margin-left:auto;white-space:nowrap}
 .rs-sig-h button{border:0;background:none;color:var(--accent);font:700 .78rem var(--font);cursor:pointer}
 .rs-sig-pv{margin-top:.45rem;padding:.55rem .7rem;border-radius:9px;background:#fff;color:#222;font:400 14px/1.5 Tahoma,'Leelawadee UI','Segoe UI',Arial,sans-serif;max-height:220px;overflow:auto;border:1px solid var(--border)}
 .rs-sig-pv.off{opacity:.45}
@@ -34991,7 +34992,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
   const EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
   const mails = v => String(v || '').split(/[\s,;]+/).filter(Boolean);   // Maker มีได้หลายอีเมล คั่นด้วย , ; หรือเว้นวรรค
   const mailsOk = v => { const a = mails(v); return a.length > 0 && a.every(x => EMAIL_RE.test(x)); };
-  const MAX_PER_SEND = 15, UNDO_SEC = 30;
+  const MAX_PER_SEND = 15, UNDO_SEC = 10;
   const pad = n => String(n).padStart(2, '0');
   const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const dmy = s => { if (!s) return '—'; const d = new Date(s); return isNaN(d) ? String(s) : pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); };
@@ -35272,7 +35273,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
         <div class="rs-fmt" role="toolbar" aria-label="รูปแบบข้อความ"><select id="rsFont" aria-label="ฟอนต์">${FONTS.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('')}</select><select id="rsSize" aria-label="ขนาดตัวอักษร">${SIZES.map(z => `<option value="${z}">${z} px</option>`).join('')}</select><button type="button" class="hl" id="rsHl" title="ไฮไลท์สีเหลือง"><span>ไฮไลท์</span></button><button type="button" id="rsBold" title="ตัวหนา"><b>B</b> ตัวหนา</button><button type="button" id="rsClr" title="ล้างไฮไลท์/ตัวหนาในส่วนที่เลือก">ล้างรูปแบบ</button><span class="hint">ลากเลือกข้อความแล้วกดปุ่ม · ดูผลจริงที่ "ตัวอย่างอีเมล"</span></div>
         <textarea id="rsBody" readonly>${esc(tpl.body)}</textarea>
         <div class="rs-sig">
-          <div class="rs-sig-h"><label class="rs-ack" style="margin:0"><input type="checkbox" id="rsSigOn"><span><b>ใส่ลายเซ็นท้ายอีเมล</b> (ของฉัน)</span></label><button type="button" id="rsSigEdit">แก้ลายเซ็น</button></div>
+          <div class="rs-sig-h"><label class="rs-ack" style="margin:0"><input type="checkbox" id="rsSigOn"><span><b>ใส่ลายเซ็นท้ายอีเมล</b> (ของฉัน)</span></label><span class="rs-sig-st" id="rsSigSt" aria-live="polite"></span><button type="button" id="rsSigEdit">แก้ลายเซ็น</button></div>
           <div class="rs-sig-pv" id="rsSigPv"></div>
           <div class="rs-sig-ed" id="rsSigEd" hidden>
             <textarea id="rsSigText" rows="8" aria-label="ข้อความลายเซ็น"></textarea>
@@ -35418,13 +35419,19 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       const pv = $('#rsSigPv', ov); pv.innerHTML = sigHtml(sigFilled(), SIG.img) || '<i>ยังไม่มีลายเซ็น</i>'; pv.classList.toggle('off', !SIG.on);
       $('#rsSigTh', ov).innerHTML = SIG.img ? `<img src="${SIG.img}" alt="">` : 'ไม่มีรูป';
     };
-    const saveSig = () => { setSig(SIG); drawSig(); };
+    // ลายเซ็น + ฟอนต์ เก็บในเครื่อง และซิงก์ลงชีต "RFQ SIGNATURES" (แยกตามผู้ใช้ ใช้ได้ทุกเครื่อง)
+    let sigTimer = 0;
+    const sigSt = t => { const el = $('#rsSigSt', ov); if (el) el.textContent = t; };
+    const pushSig = () => { clearTimeout(sigTimer); sigSt('กำลังบันทึก…'); sigTimer = setTimeout(async () => {
+      try { await post({ action: 'saveRfqSig', on: !!SIG.on, text: SIG.text, img: SIG.img || '', font: FMT.font, size: FMT.size }); sigSt('บันทึกลงชีตแล้ว'); }
+      catch (err) { sigSt(/ยังไม่รองรับ|Web App URL/.test(err.message) ? 'บันทึกเฉพาะเครื่องนี้' : 'บันทึกลงชีตไม่สำเร็จ'); } }, 1200); };
+    const saveSig = () => { SIG.at = Date.now(); setSig(SIG); drawSig(); pushSig(); };
     // รูปแบบข้อความ (ฟอนต์/ขนาด จำแยกตามผู้ใช้)
     let FMT = getFmt();
     const applyFmt = () => { $('#rsFont', ov).value = FMT.font; $('#rsSize', ov).value = String(FMT.size);
       [bd, $('#rsSigPv', ov)].forEach(el => { el.style.setProperty('font-family', fontCss(FMT.font), 'important'); el.style.setProperty('font-size', FMT.size + 'px', 'important'); }); };
-    $('#rsFont', ov).onchange = e => { FMT.font = e.target.value; LS.set(fmtKey(), FMT); applyFmt(); };
-    $('#rsSize', ov).onchange = e => { FMT.size = +e.target.value; LS.set(fmtKey(), FMT); applyFmt(); };
+    $('#rsFont', ov).onchange = e => { FMT.font = e.target.value; LS.set(fmtKey(), FMT); applyFmt(); saveSig(); };
+    $('#rsSize', ov).onchange = e => { FMT.size = +e.target.value; LS.set(fmtKey(), FMT); applyFmt(); saveSig(); };
     const wrapSel = mark => {
       let a = bd.selectionStart, b = bd.selectionEnd, v = bd.value;
       if (a === b) { toast('ลากเลือกข้อความที่ต้องการก่อน', 'info'); bd.focus(); return; }
@@ -35459,6 +35466,20 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     };
     if (!SIG.img && !LS.get(sigKey(), null)) { const w = frame(), im = w && w.document.querySelector('img[src^="data:image"]'); if (im) fitImg(im.src, 140).then(u => { SIG.img = u; if (ov.isConnected) drawSig(); }).catch(() => {}); }
     drawSig(); applyFmt();
+    // โหลดลายเซ็นจากชีต: ใช้ฉบับที่แก้ล่าสุด (ชีต หรือ เครื่องนี้)
+    (async () => {
+      if (!wurl()) return;
+      try {
+        const j = await post({ action: 'getRfqSig' }), d = j && j.data;
+        if (!ov.isConnected) return;
+        const localAt = (LS.get(sigKey(), null) || {}).at || 0;
+        if (d && d.at && Date.parse(d.at) >= localAt) {
+          SIG = { on: d.on !== false, text: d.text || DEF_SIG, img: d.img || '', at: Date.parse(d.at) }; setSig(SIG);
+          if (d.font) FMT.font = d.font; if (d.size) FMT.size = +d.size; LS.set(fmtKey(), FMT); FMT = getFmt();
+          $('#rsSigText', ov).value = SIG.text; drawSig(); applyFmt(); sigSt('โหลดจากชีตแล้ว');
+        } else if (localAt) pushSig();     // ในเครื่องใหม่กว่า / ยังไม่เคยเก็บในชีต → ส่งขึ้นชีต
+      } catch (err) { if (/ยังไม่รองรับ|Web App URL/.test(err.message)) sigSt('บันทึกเฉพาะเครื่องนี้'); }
+    })();
     const sigPayload = (m, c0) => Object.assign({ font: FMT.font, size: FMT.size }, SIG.on ? { sig: fill(SIG.text, m, c0), sigImg: SIG.img ? SIG.img.slice(SIG.img.indexOf(',') + 1) : '' } : { sig: '', sigImg: '' });
     const saveTpl = () => { const rp = $('#rsReply', ov).value.trim(); if (!rp || EMAIL_RE.test(rp)) LS.set(K_REPLY, rp); };
     const previewAtts = () => { let used = 0; return readyFiles().map(f => { used += f.size; const ln = used > DIRECT_MAX; return `<div class="rs-att${ln ? ' ln' : ''}" data-ext="${esc(extOf(f.name))}">${esc(f.name)}</div>`; }).join(''); };
@@ -35488,7 +35509,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       } catch (err) { toast('ส่งทดสอบไม่สำเร็จ: ' + err.message, 'error'); }
       finally { restoreForm(fi); btn.disabled = false; btn.textContent = 'ส่งทดสอบเข้าอีเมลฉัน'; }
     };
-    // ส่งจริง (มีเวลา 30 วินาทีให้ยกเลิก)
+    // ส่งจริง (มีเวลา 10 วินาทีให้ยกเลิก)
     $('#rsGo', ov).onclick = () => {
       if ($('#rsGo', ov).disabled) return;
       saveTpl();
