@@ -5688,12 +5688,12 @@ html body .exec-kpi-value, html body .kpi-value { color: var(--text) !important;
 .mk-tab i { font-style: normal; font-size: .7rem; padding: .05rem .4rem; border-radius: 99px; background: var(--surface2); color: var(--muted); }
 .mk-tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .mk-tab.on i { background: rgba(255,255,255,.22); color: #fff; }
-.mk-add { display: grid; grid-template-columns: 1.2fr 1fr auto; gap: .5rem; }
+.mk-add { display: grid; grid-template-columns: 1.1fr .9fr 1.2fr auto; gap: .5rem; }
 .mk-add input, .mk-row input { height: 38px; width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 9px; padding: 0 .75rem; font: inherit; font-size: .88rem; background: var(--surface); color: var(--text); }
 .mk-add input:focus, .mk-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent) !important; }
 .mk-add + .gx-form-err { margin: .4rem 0 0; }
 .mk-list { margin-top: .8rem; max-height: 44vh; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
-.mk-row { display: grid; grid-template-columns: 28px 1.2fr 1fr 34px; gap: .5rem; align-items: center; padding: .4rem .6rem; border-bottom: 1px solid var(--border2); }
+.mk-row { display: grid; grid-template-columns: 28px 1.1fr .9fr 1.2fr 34px; gap: .5rem; align-items: center; padding: .4rem .6rem; border-bottom: 1px solid var(--border2); }
 .mk-row:last-child { border-bottom: none; }
 .mk-row input { height: 34px; border-color: transparent; background: transparent; }
 .mk-row input:hover { border-color: var(--border); }
@@ -9595,7 +9595,8 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
         <button class="gx-btn ghost" onclick="RFQ.addNote()" title="เพิ่มกล่องข้อความ (โน้ต) แล้วลากไปวางในช่องที่ต้องการ">เพิ่มกล่องข้อความ</button>
         <button class="gx-btn ghost" onclick="RFQ.addImage()" title="เพิ่มกล่องรูปภาพ แล้วกด Ctrl+V วางรูป (หรือกด Ctrl+V ได้เลยโดยไม่ต้องเพิ่มกล่อง)">เพิ่มกล่องรูปภาพ</button>
         <button class="gx-btn ghost" onclick="RFQ.clear()">ล้างรายการ</button>
-        <button class="gx-btn primary" onclick="RFQ.pdf()">ดาวน์โหลด PDF</button>
+        <button class="gx-btn ghost" onclick="RFQ.pdf()">ดาวน์โหลด PDF</button>
+        <button class="gx-btn primary" onclick="RFQSend.open()">ส่ง RFQ ถึง Maker</button>
       </div>
     </div>
     <div class="rfq-viewer" id="rfqFrameHost"><div class="gx-skel tall"></div></div>
@@ -23405,6 +23406,7 @@ function endTour() {
           <form class="mk-add" id="mkAdd" novalidate>
             <input name="code" placeholder="ชื่อ / รหัส Maker เช่น KOBAYU" aria-label="ชื่อ Maker" autocomplete="off">
             <input name="attn" placeholder="ผู้ติดต่อ เช่น K.สมชาย" aria-label="ผู้ติดต่อ" autocomplete="off">
+            <input name="email" type="email" placeholder="อีเมล เช่น sales@maker.co.th" aria-label="อีเมล" autocomplete="off">
             <button class="gx-btn primary" type="submit">เพิ่ม Maker</button>
           </form>
           <p class="gx-form-err" id="mkErr" role="alert"></p>
@@ -23425,6 +23427,7 @@ function endTour() {
             <span class="mk-no">${i + 1}</span>
             <input value="${esc(m.code)}" data-f="code" aria-label="ชื่อ Maker">
             <input value="${esc(m.attn)}" data-f="attn" aria-label="ผู้ติดต่อ" placeholder="ผู้ติดต่อ">
+            <input value="${esc(m.email || '')}" data-f="email" type="email" aria-label="อีเมล" placeholder="อีเมล">
             <button type="button" class="gx-icon-btn danger" data-del="${i}" title="ลบ" aria-label="ลบ ${esc(m.code)}">${ICON.trash}</button></div>`).join('')
           : '<div class="gx-empty"><strong>ยังไม่มี Maker ในหมวดนี้</strong><span>เพิ่มชื่อและผู้ติดต่อด้านบน</span></div>';
       };
@@ -23432,10 +23435,11 @@ function endTour() {
       tabs.onclick = e => { const b = e.target.closest('[data-k]'); if (b) { cat = b.dataset.k; redraw(); form.code.focus(); } };
       form.onsubmit = e => {
         e.preventDefault();
-        const code = form.code.value.trim(), attn = form.attn.value.trim();
+        const code = form.code.value.trim(), attn = form.attn.value.trim(), email = form.email.value.trim();
+        if (email && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)) { err.textContent = 'รูปแบบอีเมลไม่ถูกต้อง'; form.email.focus(); return; }
         if (!code) { err.textContent = 'กรอกชื่อ Maker ก่อน'; form.code.focus(); return; }
         if (draft[cat].some(m => m.code.trim().toLowerCase() === code.toLowerCase())) { err.textContent = `มี ${code} ในหมวดนี้อยู่แล้ว`; return; }
-        draft[cat].push({ code, attn }); dirty = true;
+        draft[cat].push({ code, attn, email }); dirty = true;
         form.reset(); redraw(); form.code.focus();
         list.lastElementChild && list.lastElementChild.scrollIntoView({ block: 'nearest' });
       };
@@ -23444,7 +23448,7 @@ function endTour() {
       $('#mkReset').onclick = () => { draft[cat] = JSON.parse(JSON.stringify(w.__rfq.defaults[cat] || [])); dirty = true; redraw(); };
       $('#mkSave').onclick = async () => {
         for (const [k, l] of this.CATS) {
-          draft[k] = draft[k].map(m => ({ code: String(m.code || '').trim(), attn: String(m.attn || '').trim() })).filter(m => m.code);
+          draft[k] = draft[k].map(m => ({ code: String(m.code || '').trim(), attn: String(m.attn || '').trim(), email: String(m.email || '').trim() })).filter(m => m.code);
           const seen = new Set();
           for (const m of draft[k]) { const c = m.code.toLowerCase(); if (seen.has(c)) { cat = k; redraw(); err.textContent = `${l}: มี ${m.code} ซ้ำกัน`; return; } seen.add(c); }
         }
@@ -32768,7 +32772,7 @@ html body:has(.pt-bulk.show) :is(.ccd-fab,.ccd-hint,.ccd-heads,.ccd-peek){opacit
   };
 
   /* ══ 1) เครื่องมือตาราง ทุกหมวด ══ */
-  const SKIP = '#page-office, .modal-overlay, .detail-overlay, .pt-pop, #page-platingcalc, #page-costcalc';
+  const SKIP = '#page-office, #rfqTrack, .modal-overlay, .detail-overlay, .pt-pop, #page-platingcalc, #page-costcalc';
   function headCells(t) { const tr = t.tHead && t.tHead.rows[t.tHead.rows.length - 1]; return tr ? Array.from(tr.cells) : []; }
   function simpleHead(t) { return t.tHead && t.tHead.rows.length === 1 && !headCells(t).some(c => c.colSpan > 1); }
   function bodyRows(t) { return Array.from(t.tBodies).flatMap(b => Array.from(b.rows)).filter(r => r.cells.length > 2 && !r.querySelector('td.empty,.spinner') && r.offsetParent !== null); }
@@ -34812,6 +34816,414 @@ body.dark-theme .rp-tab.on{color:#0B1430}body.dark-theme .rp-tab.on i{color:rgba
   setInterval(() => { if (lastDay && lastDay !== today()) stampDates(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) stampDates(); });
 
+})();
+</script>
+<style id="ccipRfqSend">
+/* ส่ง RFQ ถึง Maker (อีเมลแนบ PDF) + ติดตามใบเสนอราคา — สีเดียวตามธีม */
+.rs-ov{position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;padding:5vh 16px 16px;opacity:0;transition:opacity .14s}
+.rs-ov.in{opacity:1}
+.rs{width:min(680px,100%);max-height:90vh;display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--text);border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 60px -20px rgba(15,23,42,.45);overflow:hidden}
+.rs-h{flex:none;display:flex;gap:.6rem;align-items:flex-start;padding:1rem 1.1rem .7rem}
+.rs-h h3{margin:0;flex:1;font:700 1.02rem var(--font)}
+.rs-h h3 small{display:block;margin-top:.15rem;font:500 .76rem var(--font);color:var(--muted)}
+.rs-x{width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:1.15rem;cursor:pointer;line-height:1}
+.rs-b{flex:1;overflow:auto;padding:0 1.1rem .4rem}
+.rs-f{flex:none;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;padding:.75rem 1.1rem;border-top:1px solid var(--border)}
+.rs-f .rs-sum{font:500 .8rem var(--font);color:var(--muted)}
+.rs-f .rs-btns{display:flex;gap:.45rem;flex-wrap:wrap}
+.rs-row{display:flex;gap:.6rem;flex-wrap:wrap;margin:.2rem 0 .6rem}
+.rs-row>*{flex:1;min-width:180px}
+.rs-lb{display:block;font:600 .76rem var(--font);color:var(--muted);margin:0 0 .3rem}
+.rs input[type=text],.rs input[type=email],.rs input[type=date],.rs input[type=search],.rs select,.rs textarea{width:100%;box-sizing:border-box;padding:.55rem .75rem;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:500 .86rem var(--font)}
+.rs textarea{min-height:120px;resize:vertical;line-height:1.55}
+.rs input:focus,.rs select:focus,.rs textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.rs-list{border:1px solid var(--border);border-radius:12px;max-height:230px;overflow:auto;margin-bottom:.7rem}
+.rs-it{display:flex;align-items:center;gap:.65rem;padding:.5rem .75rem;border-bottom:1px solid var(--border);cursor:pointer;font:500 .84rem var(--font)}
+.rs-it:last-child{border-bottom:0}
+.rs-it:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.rs-it input{width:17px;height:17px;accent-color:var(--accent);flex:none;margin:0}
+.rs-it b{min-width:70px;font-weight:700}
+.rs-it span{color:var(--muted);font-size:.78rem}
+.rs-it em{margin-left:auto;font-style:normal;color:var(--muted);font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
+.rs-it.off{cursor:default;opacity:.75}
+.rs-it.off em{color:var(--text);font-weight:600}
+.rs-it.off em button{border:0;background:none;color:var(--accent);font:700 .78rem var(--font);cursor:pointer;padding:0;margin-left:.3rem}
+.rs-empty{padding:1rem;text-align:center;color:var(--muted);font-size:.84rem}
+.rs-chk{border:1px solid var(--border);border-radius:12px;margin:.2rem 0 .7rem;overflow:hidden}
+.rs-chk h4{margin:0;padding:.5rem .8rem;display:flex;justify-content:space-between;gap:.5rem;font:700 .78rem var(--font);background:color-mix(in srgb,var(--accent) 4%,var(--surface));border-bottom:1px solid var(--border)}
+.rs-c{display:flex;gap:.6rem;align-items:flex-start;padding:.45rem .8rem;border-bottom:1px solid var(--border);font:500 .82rem var(--font);line-height:1.5}
+.rs-c:last-child{border-bottom:0}
+.rs-c i{flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font:800 .68rem var(--font);font-style:normal;margin-top:1px;border:1.5px solid var(--accent);color:var(--accent)}
+.rs-c.ok i{background:var(--accent);color:#fff}
+.rs-c.warn i{background:transparent}
+.rs-c.bad i{background:var(--text);border-color:var(--text);color:var(--surface)}
+.rs-c.bad{font-weight:700}
+.rs-c small{display:block;color:var(--muted);font-weight:500}
+.rs-ack{display:flex;gap:.55rem;align-items:flex-start;font:500 .84rem var(--font);line-height:1.5;margin:.3rem 0 .4rem;cursor:pointer}
+.rs-ack input{width:17px;height:17px;accent-color:var(--accent);margin:.15rem 0 0;flex:none}
+.rs-mail{border:1px solid var(--border);border-radius:12px;font:500 .84rem var(--font);overflow:hidden;margin-bottom:.8rem}
+.rs-mail .hd{padding:.65rem .85rem;background:color-mix(in srgb,var(--accent) 4%,var(--surface));border-bottom:1px solid var(--border);line-height:1.75}
+.rs-mail .hd b{display:inline-block;min-width:72px;color:var(--muted);font-weight:600}
+.rs-mail .bd{padding:.85rem;white-space:pre-wrap;line-height:1.65}
+.rs-att{display:inline-flex;align-items:center;gap:.45rem;margin:0 .85rem .85rem;border:1px solid var(--border);border-radius:9px;padding:.35rem .65rem;font:600 .78rem var(--font)}
+.rs-att::before{content:"PDF";font:800 .6rem var(--font);color:#fff;background:var(--accent);padding:.12rem .32rem;border-radius:4px}
+.rs-note{font:500 .76rem var(--font);color:var(--muted);margin:.1rem 0 .6rem;line-height:1.5}
+.rs-undo{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:10060;display:flex;align-items:center;gap:1rem;background:#0F172A;color:#fff;border-radius:14px;padding:.75rem 1rem;box-shadow:0 14px 34px rgba(0,0,0,.35);font:600 .86rem var(--font);max-width:94vw;overflow:hidden}
+.rs-undo b{font-variant-numeric:tabular-nums}
+.rs-undo button{border:0;border-radius:9px;background:#fff;color:#0F172A;padding:.42rem .8rem;font:700 .82rem var(--font);cursor:pointer}
+.rs-undo .pg{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);width:100%}
+/* ตารางติดตาม */
+#rfqTrack{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin:0 0 1rem;overflow:hidden}
+#rfqTrack .tk-h{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;padding:.75rem 1rem;border-bottom:1px solid var(--border)}
+#rfqTrack .tk-h h3{margin:0;font:700 .95rem var(--font)}
+#rfqTrack .tk-h h3 small{font:500 .76rem var(--font);color:var(--muted);margin-left:.4rem}
+#rfqTrack .tk-seg{display:flex;gap:.3rem;flex-wrap:wrap}
+#rfqTrack .tk-seg button{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:999px;padding:.28rem .7rem;font:600 .76rem var(--font);cursor:pointer}
+#rfqTrack .tk-seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+body.dark-theme #rfqTrack .tk-seg button.on{color:#0B1430}
+#rfqTrack .tk-seg button i{font-style:normal;margin-left:.3rem;opacity:.75}
+#rfqTrack .tk-wrap{overflow:auto;max-height:340px}
+#rfqTrack table{width:100%;border-collapse:collapse;font:500 .82rem var(--font)}
+#rfqTrack th,#rfqTrack td{padding:.55rem .9rem;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+#rfqTrack th{position:sticky;top:0;background:var(--surface);color:var(--muted);font:600 .72rem var(--font);z-index:1}
+#rfqTrack tr:last-child td{border-bottom:0}
+#rfqTrack td.mk b{display:block}
+#rfqTrack td.mk span,#rfqTrack td.sub{color:var(--muted);font-size:.76rem}
+#rfqTrack .st{display:inline-flex;align-items:center;gap:.35rem;padding:.16rem .6rem;border-radius:999px;font:700 .74rem var(--font);border:1px solid var(--accent);color:var(--accent)}
+#rfqTrack .st.late{background:var(--accent);color:#fff}
+body.dark-theme #rfqTrack .st.late{color:#0B1430}
+#rfqTrack .st.done,#rfqTrack .st.cancel{border-color:var(--border);color:var(--muted)}
+#rfqTrack .days{font-weight:700;font-variant-numeric:tabular-nums}
+#rfqTrack .acts{display:flex;gap:.3rem;justify-content:flex-end}
+#rfqTrack .acts button{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:8px;padding:.25rem .6rem;font:600 .74rem var(--font);cursor:pointer}
+#rfqTrack .acts button:hover{border-color:var(--accent);color:var(--accent)}
+#rfqTrack .tk-empty{padding:1rem;color:var(--muted);font:500 .82rem var(--font);text-align:center}
+/* แท็บ แบบฟอร์ม / ติดตาม */
+.rfq-tabs{display:flex;gap:.25rem;padding:.25rem;margin:0 0 1rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;width:max-content;max-width:100%}
+.rfq-tabs button{display:inline-flex;white-space:nowrap;align-items:center;gap:.45rem;border:0;background:transparent;color:var(--muted);border-radius:9px;padding:.5rem 1rem;font:600 .86rem var(--font);cursor:pointer}
+.rfq-tabs button:hover{color:var(--text)}
+.rfq-tabs button[aria-selected="true"]{background:var(--accent);color:#fff}
+body.dark-theme .rfq-tabs button[aria-selected="true"]{color:#0B1430}
+.rfq-tabs button i{font-style:normal;min-width:20px;padding:0 .35rem;border-radius:999px;font:700 .72rem/20px var(--font);text-align:center;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+.rfq-tabs button[aria-selected="true"] i{background:rgba(255,255,255,.25);color:inherit}
+.rfq-tabs button i:empty{display:none}
+#page-rfq.rfq-view-track .rfq-bar,#page-rfq.rfq-view-track #rfqFrameHost,#page-rfq.rfq-view-track .rfq-note{display:none!important}
+#page-rfq:not(.rfq-view-track) #rfqTrack{display:none}
+#page-rfq .rfq-actions .rfq-send-btn{margin-left:auto}
+#page-rfq .rfq-actions .rfq-sep{flex:1 1 auto;min-width:.5rem}
+#rfqTrack .tk-h .tk-seg{margin-left:auto}
+#rfqTrack .tk-wrap{max-height:none}
+@media (max-width:640px){
+  .rfq-tabs{width:100%}.rfq-tabs button{flex:1;justify-content:center;padding:.5rem .5rem}
+  .rs-ov{align-items:flex-end;padding:0}.rs{width:100%;max-height:94vh;border-radius:18px 18px 0 0}
+  .rs input,.rs select,.rs textarea{font-size:16px!important}
+  #rfqTrack th:nth-child(3),#rfqTrack td:nth-child(3),#rfqTrack th:nth-child(4),#rfqTrack td:nth-child(4){display:none}
+}
+</style>
+<script id="ccipRfqSendJs">
+(function () {
+  let R; try { R = RFQ; } catch (e) { R = window.RFQ; } if (!R) return;
+  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = (m, t) => { try { showToast(m, t || 'info'); } catch (e) { console.log(m); } };
+  const wurl = () => { try { return WEB_APP_URL || ''; } catch (e) { return ''; } };
+  const tok = () => { try { return (window.CCIPAuth && CCIPAuth.token && CCIPAuth.token()) || ''; } catch (e) { return ''; } };
+  const meName = () => { try { const a = CCIPAuth.get(); return (a && a.user && (a.user.name || a.user.id)) || ''; } catch (e) { return ''; } };
+  const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  const K_LOG = 'ccip_rfq_log', K_REPLY = 'ccip_rfq_reply', K_TEST = 'ccip_rfq_testmail', K_TPL = 'ccip_rfq_mailtpl';
+  const EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+  const MAX_PER_SEND = 15, UNDO_SEC = 30;
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const dmy = s => { if (!s) return '—'; const d = new Date(s); return isNaN(d) ? String(s) : pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); };
+  const dayDiff = (a, b) => Math.floor((new Date(b).setHours(0, 0, 0, 0) - new Date(a).setHours(0, 0, 0, 0)) / 864e5);
+  const ask = o => (window.PU && PU.confirm) ? PU.confirm(o) : Promise.resolve(window.confirm(o.title + (o.sub ? '\n\n' + o.sub : '')));
+  const catLabel = k => (R.CATS.find(c => c[0] === k) || [k, k])[1];
+  const frame = () => { const w = R.frame && R.frame.contentWindow; return w && w.__rfq ? w : null; };
+  let lastCat = '';
+  const prevPick = R.pick; R.pick = function (k) { lastCat = k; return prevPick.apply(this, arguments); };
+
+  /* ── เรียก Apps Script ── */
+  async function post(body) {
+    if (!wurl()) throw new Error('ยังไม่ได้ตั้งค่า Web App URL (หน้า ตั้งค่า)');
+    const r = await fetch(wurl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token: tok() }, body)) });
+    const j = await r.json();
+    if (j && j.success === undefined && !j.error) throw new Error('เซิร์ฟเวอร์ยังไม่รองรับการส่ง RFQ — ต้องติดตั้งไฟล์ CCIP_RfqSend.gs และ Deploy เวอร์ชันใหม่');
+    if (!j.success) throw new Error(j.error || 'ทำรายการไม่สำเร็จ');
+    return j;
+  }
+
+  /* ── ข้อมูลจากฟอร์ม RFQ ── */
+  function formInfo() {
+    const w = frame(); if (!w) return null;
+    const d = w.document, info = w.__rfq.info ? w.__rfq.info() : {};
+    const rows = Array.from(d.querySelectorAll('#dataRows tr:not(.category-row)')).map(tr => Array.from(tr.querySelectorAll('input[type=text]')).map(i => String(i.value || '').trim()));
+    const parts = rows.filter(r => r[0]);
+    const noName = rows.map((r, i) => r[0] && !r[1] ? i + 1 : 0).filter(Boolean);
+    const sup = d.getElementById('supplierInput'), att = d.getElementById('attentionInput');
+    return { w, model: String(info.model || '').trim(), parts: parts.length, noName, supplier: sup ? sup.value : '', attention: att ? att.value : '' };
+  }
+
+  /* ── สร้าง PDF จากฟอร์มเดิม (ใส่ชื่อ Maker แต่ละราย) — ไม่ดาวน์โหลด แต่เก็บเป็นข้อมูลไว้แนบอีเมล ── */
+  function capturePdf(w) {
+    return new Promise((res, rej) => {
+      const NS = w.jspdf; if (!NS || !NS.jsPDF || typeof w.exportPdf !== 'function') { rej(new Error('ฟอร์ม RFQ ไม่พร้อมสร้าง PDF (โหลดไลบรารีไม่สำเร็จ)')); return; }
+      const oa = w.alert;
+      const done = () => { w.jspdf = NS; w.alert = oa; clearTimeout(t); };
+      const t = setTimeout(() => { done(); rej(new Error('สร้าง PDF นานเกินไป')); }, 45000);
+      // แทน jsPDF ชั่วคราว: ฟอร์มเรียก pdf.save() → เก็บเป็น base64 แทนการดาวน์โหลด
+      function Cap(o) { const d = new NS.jsPDF(o); d.save = function () { try { const u = d.output('datauristring'); done(); res(u.slice(u.indexOf('base64,') + 7)); } catch (e) { done(); rej(e); } return d; }; return d; }
+      w.jspdf = Object.assign({}, NS, { jsPDF: Cap });
+      w.alert = m => { done(); rej(new Error(String(m))); };
+      try { w.exportPdf(); } catch (e) { done(); rej(e); }
+    });
+  }
+  async function pdfFor(m) {
+    const w = frame(); if (!w) throw new Error('แบบฟอร์มยังโหลดไม่เสร็จ');
+    const pg = document.getElementById('page-rfq');
+    if (pg && pg.classList.contains('rfq-view-track')) { setView('form'); await new Promise(r => setTimeout(r, 150)); }   // ฟอร์มต้องแสดงอยู่จึงจะสร้าง PDF ได้
+    w.selectMaker({ code: m.code, attn: m.attn || '' });
+    try { R.stampDates && R.stampDates(); } catch (e) {}
+    await new Promise(r => setTimeout(r, 120));
+    return capturePdf(w);
+  }
+  function restoreForm(fi) {
+    const w = frame(); if (!w || !fi) return;
+    try { w.selectMaker({ code: fi.supplier, attn: fi.attention }); } catch (e) {}
+  }
+  const fileName = (model, code) => ('RFQ_' + (model || 'NoModel') + '_' + code + '_' + iso(new Date())).replace(/[\\/:*?"<>|\s]+/g, '-').replace(/-+/g, '-') + '.pdf';
+
+  /* ── บันทึกการส่ง (ชีต RFQ LOG + แคชในเครื่อง) ── */
+  let LOG = LS.get(K_LOG, []), loaded = false;
+  async function loadLog() {
+    if (!wurl()) { draw(); return; }
+    try {
+      const r = await fetch(wurl() + '?action=getRfqLog&_ts=' + Date.now());
+      const j = await r.json();
+      if (j && j.success && Array.isArray(j.data)) { LOG = j.data; LS.set(K_LOG, LOG.slice(0, 300)); loaded = true; }
+    } catch (e) {}
+    draw();
+  }
+  const isLate = r => r.status === 'wait' && r.due && dayDiff(r.due, new Date()) > 0;
+
+  /* ── ตารางติดตามใบเสนอราคา ── */
+  let flt = 'wait';
+  function ensurePanel() {
+    let p = document.getElementById('rfqTrack'); if (p) return p;
+    const host = document.getElementById('rfqFrameHost'); if (!host) return null;
+    p = document.createElement('section'); p.id = 'rfqTrack'; p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-label', 'ติดตามใบเสนอราคา');
+    const bar = host.parentNode.querySelector('.rfq-bar') || host;
+    const tabs = document.createElement('div'); tabs.className = 'rfq-tabs'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'มุมมอง RFQ');
+    tabs.innerHTML = '<button type="button" role="tab" data-view="form" aria-selected="true">แบบฟอร์ม RFQ</button><button type="button" role="tab" data-view="track" aria-selected="false">ติดตามใบเสนอราคา<i id="rfqTrackCount"></i></button>';
+    tabs.addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
+    bar.parentNode.insertBefore(tabs, bar);
+    bar.parentNode.insertBefore(p, bar);
+    const sb = bar.querySelector('[onclick="RFQSend.open()"]');
+    if (sb) { sb.classList.add('rfq-send-btn'); const sep = document.createElement('span'); sep.className = 'rfq-sep'; sb.parentNode.insertBefore(sep, sb); }
+    setView(sessionStorage.getItem('ccip_rfq_view') || 'form');
+    p.addEventListener('click', onPanelClick);
+    return p;
+  }
+  function setView(v) {
+    const pg = document.getElementById('page-rfq'); if (!pg) return;
+    v = v === 'track' ? 'track' : 'form';
+    pg.classList.toggle('rfq-view-track', v === 'track');
+    $$('.rfq-tabs [data-view]', pg).forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
+    try { sessionStorage.setItem('ccip_rfq_view', v); } catch (e) {}
+    if (v === 'track' && loaded) draw();
+  }
+  function draw() {
+    const p = ensurePanel(); if (!p) return;
+    const wait = LOG.filter(r => r.status === 'wait'), late = wait.filter(isLate), done = LOG.filter(r => r.status === 'done');
+    const sets = { wait: wait, late: late, done: done, all: LOG };
+    const rows = (sets[flt] || LOG).slice().sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt))).slice(0, 100);
+    const cnt = document.getElementById('rfqTrackCount'); if (cnt) cnt.textContent = wait.length ? wait.length : '';
+    const seg = [['wait', 'รอตอบ', wait.length], ['late', 'เกินกำหนด', late.length], ['done', 'ได้รับแล้ว', done.length], ['all', 'ทั้งหมด', LOG.length]];
+    p.innerHTML = `<div class="tk-h"><h3>ติดตามใบเสนอราคา<small>${wait.length ? 'รอตอบ ' + wait.length + ' ราย' + (late.length ? ' · เกินกำหนด ' + late.length : '') : 'ไม่มีรายการค้าง'}</small></h3>
+      <div class="tk-seg" role="group" aria-label="กรองสถานะ">${seg.map(([k, l, n]) => `<button type="button" data-f="${k}" class="${k === flt ? 'on' : ''}" aria-pressed="${k === flt}">${l}<i>${n}</i></button>`).join('')}<button type="button" data-act="reload" title="โหลดใหม่">↻</button></div><button type="button" class="gx-btn primary tk-send" onclick="RFQSend.open()">ส่ง RFQ ถึง Maker</button></div>
+      ${rows.length ? `<div class="tk-wrap"><table><thead><tr><th>ส่งเมื่อ</th><th>Maker</th><th>ประเภทงาน · Model</th><th>กำหนดส่ง</th><th>รอมา</th><th>สถานะ</th><th></th></tr></thead><tbody>${rows.map(r => {
+        const st = r.status === 'done' ? '<span class="st done">ได้รับแล้ว</span>' : r.status === 'cancel' ? '<span class="st cancel">ยกเลิก</span>' : isLate(r) ? `<span class="st late">เกินกำหนด ${dayDiff(r.due, new Date())} วัน</span>` : '<span class="st">รอตอบ</span>';
+        const waited = r.status === 'wait' ? dayDiff(r.sentAt, new Date()) + ' วัน' : '—';
+        const acts = r.status === 'wait' ? `<button type="button" data-act="remind" data-id="${esc(r.id)}" title="ส่งอีเมลทวงถึง ${esc(r.email)}">ทวง${r.chaseCount ? ' (' + r.chaseCount + ')' : ''}</button><button type="button" data-act="done" data-id="${esc(r.id)}">ได้รับแล้ว</button><button type="button" data-act="cancel" data-id="${esc(r.id)}" title="ยกเลิกรายการนี้">ยกเลิก</button>` : (r.status !== 'wait' ? `<button type="button" data-act="reopen" data-id="${esc(r.id)}">เปิดใหม่</button>` : '');
+        return `<tr><td>${dmy(r.sentAt)}</td><td class="mk"><b>${esc(r.maker)}</b><span>${esc(r.attn || '')}</span></td><td class="sub">${esc(r.catLabel || catLabel(r.cat))} · ${esc(r.model || '—')} · ${r.items || 0} รายการ</td><td>${dmy(r.due)}</td><td class="days">${waited}</td><td>${st}</td><td><div class="acts">${acts}</div></td></tr>`;
+      }).join('')}</tbody></table></div>` : `<div class="tk-empty">${LOG.length ? 'ไม่มีรายการในสถานะนี้' : 'ยังไม่มีการส่ง RFQ — กรอกแบบฟอร์ม แล้วกด "ส่ง RFQ ถึง Maker"'}</div>`}`;
+  }
+  async function onPanelClick(e) {
+    const f = e.target.closest('[data-f]'); if (f) { flt = f.dataset.f; draw(); return; }
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const act = b.dataset.act, r = LOG.find(x => String(x.id) === String(b.dataset.id));
+    if (act === 'reload') { b.disabled = true; await loadLog(); toast('โหลดรายการล่าสุดแล้ว', 'success'); return; }
+    if (!r) return;
+    if (act === 'remind') {
+      if (!await ask({ title: 'ส่งอีเมลทวงใบเสนอราคาถึง ' + r.maker + '?', sub: 'ถึง ' + r.email + ' · Model ' + (r.model || '—') + ' · ส่ง RFQ ไปเมื่อ ' + dmy(r.sentAt), ok: 'ส่งอีเมลทวง' })) return;
+      b.disabled = true;
+      try { const j = await post({ action: 'remindRfq', id: r.id, replyTo: LS.get(K_REPLY, '') }); Object.assign(r, j.data || {}); toast('ส่งอีเมลทวงถึง ' + r.maker + ' แล้ว', 'success'); }
+      catch (err) { toast('ทวงไม่สำเร็จ: ' + err.message, 'error'); }
+      LS.set(K_LOG, LOG); draw(); return;
+    }
+    const status = act === 'done' ? 'done' : act === 'cancel' ? 'cancel' : 'wait';
+    if (act === 'cancel' && !await ask({ title: 'เลิกติดตามรายการของ ' + r.maker + '?', sub: 'แค่ปิดรายการในตาราง ไม่มีการส่งอีเมลใดๆ', ok: 'เลิกติดตาม', no: 'กลับ' })) return;
+    const prev = r.status; r.status = status; draw();
+    try { await post({ action: 'updateRfqStatus', id: r.id, status }); }
+    catch (err) { r.status = prev; draw(); toast('บันทึกสถานะไม่สำเร็จ: ' + err.message, 'error'); return; }
+    LS.set(K_LOG, LOG);
+  }
+
+  /* ── หน้าต่างส่ง RFQ ── */
+  const DEF_SUBJ = '[RFQ] ขอใบเสนอราคา – Model {Model} – {ประเภทงาน}';
+  const DEF_BODY = 'เรียน {ผู้ติดต่อ} ({Maker})\n\nบริษัท เชี่ยวชาญอินดัสทรี (1989) จำกัด ขอใบเสนอราคาสำหรับ Model {Model} จำนวน {จำนวน} รายการ ตามเอกสาร RFQ ที่แนบมา\nรบกวนส่งใบเสนอราคากลับภายในวันที่ {กำหนดส่ง}\n\nขอบคุณครับ\n{ผู้ส่ง}\nแผนกจัดซื้อ';
+  function fill(t, m, ctx) {
+    return String(t || '').replace(/\{ผู้ติดต่อ\}/g, m.attn || 'ผู้เกี่ยวข้อง').replace(/\{Maker\}/g, m.code).replace(/\{Model\}/g, ctx.model || '—')
+      .replace(/\{จำนวน\}/g, ctx.parts).replace(/\{กำหนดส่ง\}/g, dmy(ctx.due)).replace(/\{ประเภทงาน\}/g, catLabel(ctx.cat)).replace(/\{ผู้ส่ง\}/g, ctx.by || '');
+  }
+  function open() {
+    const fi = formInfo(); if (!fi) { toast('แบบฟอร์มยังโหลดไม่เสร็จ ลองอีกครั้ง', 'info'); return; }
+    const data = R.makers || fi.w.__rfq.makers || {};
+    const withMail = k => (data[k] || []).filter(m => EMAIL_RE.test(String(m.email || '').trim())).length;
+    let cat = lastCat && data[lastCat] ? lastCat : (R.CATS.find(([k]) => withMail(k)) || R.CATS[0])[0];
+    const sel = new Set();
+    const tpl = LS.get(K_TPL, null) || { subject: DEF_SUBJ, body: DEF_BODY };
+    const due0 = new Date(); due0.setDate(due0.getDate() + 7);
+    const ov = document.createElement('div'); ov.className = 'rs-ov';
+    ov.innerHTML = `<div class="rs" role="dialog" aria-modal="true" aria-labelledby="rsTitle">
+      <div class="rs-h"><h3 id="rsTitle">ส่ง RFQ ถึง Maker<small>Model ${esc(fi.model || '—')} · ${fi.parts} รายการ · แนบ PDF รายละ 1 ฉบับ (ใส่ชื่อ Maker แต่ละรายให้อัตโนมัติ)</small></h3><button type="button" class="rs-x" data-close aria-label="ปิด">×</button></div>
+      <div class="rs-b">
+        <div class="rs-row"><div><label class="rs-lb" for="rsCat">ประเภทงาน</label><select id="rsCat">${R.CATS.map(([k, l]) => `<option value="${k}"${k === cat ? ' selected' : ''}>${esc(l)} (${(data[k] || []).length} ราย · มีอีเมล ${withMail(k)})</option>`).join('')}</select></div>
+          <div><label class="rs-lb" for="rsQ">ค้นหา Maker</label><input type="search" id="rsQ" placeholder="ชื่อ Maker หรือผู้ติดต่อ…" autocomplete="off"></div></div>
+        <div class="rs-list" id="rsList" role="group" aria-label="เลือกผู้รับ"></div>
+        <div class="rs-row"><div><label class="rs-lb" for="rsDue">กำหนดส่งใบเสนอราคา</label><input type="date" id="rsDue" value="${iso(due0)}"></div>
+          <div><label class="rs-lb" for="rsReply">อีเมลรับคำตอบ (Reply-To / CC)</label><input type="email" id="rsReply" placeholder="เช่น purchase@cci.co.th" value="${esc(LS.get(K_REPLY, ''))}"></div></div>
+        <div class="rs-row"><div><label class="rs-lb" for="rsTestTo">อีเมลสำหรับส่งทดสอบ (ส่งถึงคุณเองเท่านั้น)</label><input type="email" id="rsTestTo" placeholder="อีเมลของคุณ" value="${esc(LS.get(K_TEST, '') || LS.get(K_REPLY, ''))}"></div></div>
+        <label class="rs-lb" for="rsSubj">หัวเรื่อง</label><input type="text" id="rsSubj" value="${esc(tpl.subject)}" style="margin-bottom:.6rem">
+        <label class="rs-lb" for="rsBody">ข้อความ</label><textarea id="rsBody">${esc(tpl.body)}</textarea>
+        <p class="rs-note">คำในวงเล็บปีกกา เช่น {ผู้ติดต่อ} {Maker} {Model} {กำหนดส่ง} จะถูกแทนด้วยข้อมูลของแต่ละรายอัตโนมัติ</p>
+        <div class="rs-chk"><h4><span>ตรวจก่อนส่ง</span><span id="rsChkSum"></span></h4><div id="rsChk"></div></div>
+        <label class="rs-ack"><input type="checkbox" id="rsAck"><span id="rsAckTxt"></span></label>
+      </div>
+      <div class="rs-f"><span class="rs-sum" id="rsSum"></span><div class="rs-btns"><button type="button" class="gx-btn ghost" id="rsTest">ส่งทดสอบเข้าอีเมลฉัน</button><button type="button" class="gx-btn ghost" id="rsPrev">ดูตัวอย่างอีเมล</button><button type="button" class="gx-btn primary" id="rsGo" disabled>ส่ง</button></div></div></div>`;
+    document.body.appendChild(ov);
+    requestAnimationFrame(() => ov.classList.add('in'));
+    const list = $('#rsList', ov), q = $('#rsQ', ov);
+    const close = () => { ov.classList.remove('in'); document.removeEventListener('keydown', onKey, true); setTimeout(() => ov.remove(), 150); };
+    const onKey = e => { if (e.key === 'Escape' && !$('.rs-ov.pv')) { e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', onKey, true);
+    ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
+    $$('[data-close]', ov).forEach(b => b.onclick = close);
+    const ctx = () => ({ cat, model: fi.model, parts: fi.parts, due: $('#rsDue', ov).value, by: meName() });
+    const chosen = () => (data[cat] || []).filter(m => sel.has(m.code));
+    function drawList() {
+      const k = q.value.trim().toLowerCase(), arr = (data[cat] || []).filter(m => !k || (m.code + ' ' + (m.attn || '') + ' ' + (m.email || '')).toLowerCase().includes(k));
+      list.innerHTML = arr.length ? arr.map(m => { const ok = EMAIL_RE.test(String(m.email || '').trim());
+        return ok ? `<label class="rs-it"><input type="checkbox" value="${esc(m.code)}"${sel.has(m.code) ? ' checked' : ''}><b>${esc(m.code)}</b><span>${esc(m.attn || '')}</span><em>${esc(m.email)}</em></label>`
+          : `<div class="rs-it off"><input type="checkbox" disabled aria-label="${esc(m.code)} ยังไม่มีอีเมล"><b>${esc(m.code)}</b><span>${esc(m.attn || '')}</span><em>ยังไม่มีอีเมล<button type="button" data-addmail>เพิ่ม</button></em></div>`; }).join('')
+        : `<div class="rs-empty">${(data[cat] || []).length ? 'ไม่พบ Maker ที่ค้นหา' : 'ยังไม่มี Maker ในหมวดนี้'}</div>`;
+      checks();
+    }
+    function checks() {
+      const c = ctx(), ch = chosen(), L = [];
+      if (!wurl()) L.push(['bad', 'ยังไม่ได้ตั้งค่า Web App URL', 'ตั้งค่าในหน้า ตั้งค่า ก่อนจึงจะส่งอีเมลได้']);
+      if (!tok()) L.push(['bad', 'ยังไม่ได้เข้าสู่ระบบด้วยบัญชีผู้ใช้', 'การส่งอีเมลต้องรู้ว่าใครเป็นผู้ส่ง']);
+      L.push(fi.parts ? ['ok', 'มีรายการ Part ' + fi.parts + ' รายการ', ''] : ['bad', 'ยังไม่มีรายการ Part ในฟอร์ม', 'กรอก Part No. อย่างน้อย 1 แถว']);
+      if (fi.noName.length) L.push(['warn', 'มี ' + fi.noName.length + ' แถวที่ไม่มี Part Name', 'แถวที่ ' + fi.noName.join(', ') + ' · ส่งได้ แต่ Maker อาจถามกลับ']);
+      L.push(fi.model ? ['ok', 'ระบุ Model แล้ว (' + fi.model + ')', ''] : ['warn', 'ยังไม่ได้ระบุ Model', 'หัวเรื่องและชื่อไฟล์จะไม่มี Model']);
+      L.push(ch.length ? (ch.length > MAX_PER_SEND ? ['bad', 'เลือกไว้ ' + ch.length + ' ราย เกิน ' + MAX_PER_SEND + ' รายต่อครั้ง', 'แบ่งส่งเป็นหลายรอบ กันเลือกผิดทั้งหมด'] : ['ok', 'ผู้รับ ' + ch.length + ' ราย อยู่ในหมวด "' + catLabel(cat) + '" และมีอีเมลครบ', '']) : ['bad', 'ยังไม่ได้เลือก Maker', '']);
+      const dup = ch.filter(m => LOG.some(r => r.status === 'wait' && r.maker === m.code && (r.model || '') === (fi.model || '') && dayDiff(r.sentAt, new Date()) <= 7));
+      if (dup.length) L.push(['warn', 'เคยส่ง Model นี้ให้ ' + dup.map(m => m.code).join(', ') + ' ภายใน 7 วัน และยังรอตอบ', 'ถ้าไม่ได้ตั้งใจส่งซ้ำ ให้เอาติ๊กออก หรือใช้ปุ่ม "ทวง" แทน']);
+      const dd = c.due ? dayDiff(new Date(), c.due) : -1;
+      L.push(dd < 1 ? ['bad', 'กำหนดส่งต้องเป็นวันในอนาคต', ''] : dd < 3 ? ['warn', 'กำหนดส่งอีก ' + dd + ' วัน ค่อนข้างกระชั้น', 'ปกติควรให้เวลาอย่างน้อย 3 วัน'] : ['ok', 'กำหนดส่งอีก ' + dd + ' วัน (' + dmy(c.due) + ')', '']);
+      const rep = $('#rsReply', ov).value.trim();
+      L.push(!rep ? ['warn', 'ยังไม่ได้ใส่อีเมลรับคำตอบ', 'Maker ที่กดตอบกลับจะตอบไปที่บัญชีที่ใช้ส่ง'] : EMAIL_RE.test(rep) ? ['ok', 'คำตอบจะส่งกลับไปที่ ' + rep, ''] : ['bad', 'รูปแบบอีเมลรับคำตอบไม่ถูกต้อง', '']);
+      if (!$('#rsSubj', ov).value.trim()) L.push(['bad', 'ยังไม่มีหัวเรื่องอีเมล', '']);
+      $('#rsChk', ov).innerHTML = L.map(([t, a, b]) => `<div class="rs-c ${t}"><i>${t === 'ok' ? '✓' : t === 'warn' ? '!' : '×'}</i><span>${esc(a)}${b ? '<small>' + esc(b) + '</small>' : ''}</span></div>`).join('');
+      const bad = L.filter(x => x[0] === 'bad').length, warn = L.filter(x => x[0] === 'warn').length;
+      $('#rsChkSum', ov).textContent = bad ? 'ต้องแก้ ' + bad + ' ข้อก่อนส่ง' : warn ? 'ผ่าน · มีข้อสังเกต ' + warn + ' ข้อ' : 'ผ่านทั้งหมด';
+      $('#rsAckTxt', ov).innerHTML = `ตรวจแล้วว่าจะส่ง <b>${ch.length} ราย</b> · ${esc(catLabel(cat))} · Model ${esc(fi.model || '—')} · กำหนดส่ง ${dmy(c.due)} ถูกต้อง`;
+      $('#rsSum', ov).textContent = ch.length ? 'จะส่ง ' + ch.length + ' ราย: ' + ch.map(m => m.code).join(', ') : 'ยังไม่ได้เลือก Maker';
+      const go = $('#rsGo', ov); go.textContent = ch.length ? 'ส่ง ' + ch.length + ' ราย' : 'ส่ง';
+      ov._bad = bad; gate();
+    }
+    const gate = () => { const ack = $('#rsAck', ov); if (ov._bad) ack.checked = false; ack.disabled = !!ov._bad; $('#rsGo', ov).disabled = !!ov._bad || !ack.checked; };
+    $('#rsCat', ov).onchange = e => { cat = e.target.value; sel.clear(); $('#rsAck', ov).checked = false; drawList(); };
+    q.oninput = drawList;
+    list.onchange = e => { const c = e.target.closest('input[type=checkbox]'); if (!c) return; c.checked ? sel.add(c.value) : sel.delete(c.value); $('#rsAck', ov).checked = false; checks(); };
+    list.onclick = e => { if (e.target.closest('[data-addmail]')) { e.preventDefault(); close(); setTimeout(() => R.manageMakers(cat), 160); } };
+    ['#rsDue', '#rsReply', '#rsSubj', '#rsBody'].forEach(s => $(s, ov).addEventListener('input', () => { $('#rsAck', ov).checked = false; checks(); }));
+    $('#rsAck', ov).onchange = gate;
+    const saveTpl = () => { LS.set(K_TPL, { subject: $('#rsSubj', ov).value, body: $('#rsBody', ov).value }); const rp = $('#rsReply', ov).value.trim(); if (!rp || EMAIL_RE.test(rp)) LS.set(K_REPLY, rp); };
+    // ตัวอย่างอีเมล
+    $('#rsPrev', ov).onclick = () => {
+      const m = chosen()[0] || (data[cat] || [])[0] || { code: 'MAKER', attn: 'K.ผู้ติดต่อ', email: '' }, c = ctx(), rp = $('#rsReply', ov).value.trim();
+      const pv = document.createElement('div'); pv.className = 'rs-ov pv in';
+      pv.innerHTML = `<div class="rs" role="dialog" aria-modal="true" aria-label="ตัวอย่างอีเมล"><div class="rs-h"><h3>ตัวอย่างอีเมล<small>สิ่งที่ ${esc(m.code)} จะได้รับ</small></h3><button type="button" class="rs-x" aria-label="ปิด">×</button></div>
+        <div class="rs-b"><div class="rs-mail"><div class="hd"><b>จาก</b> บัญชี Google ที่ Deploy Apps Script<br><b>ถึง</b> ${esc(m.attn || '')} &lt;${esc(m.email || '—')}&gt;${rp ? `<br><b>ตอบกลับ</b> ${esc(rp)}<br><b>CC</b> ${esc(rp)}` : ''}<br><b>หัวเรื่อง</b> ${esc(fill($('#rsSubj', ov).value, m, c))}</div>
+        <div class="bd">${esc(fill($('#rsBody', ov).value, m, c))}</div><div class="rs-att">${esc(fileName(fi.model, m.code))}</div></div></div>
+        <div class="rs-f"><span class="rs-sum">ตัวอย่างเท่านั้น ยังไม่ได้ส่ง</span><button type="button" class="gx-btn primary">กลับไปแก้ไข</button></div></div>`;
+      document.body.appendChild(pv);
+      const x = () => pv.remove(); $$('button', pv).forEach(b => b.onclick = x); pv.onmousedown = e => { if (e.target === pv) x(); };
+    };
+    // ส่งทดสอบเข้าอีเมลตัวเอง
+    $('#rsTest', ov).onclick = async () => {
+      const m = chosen()[0] || (data[cat] || [])[0]; if (!m) { toast('เลือก Maker อย่างน้อย 1 รายก่อน เพื่อใช้เป็นตัวอย่าง', 'info'); return; }
+      const to = $('#rsTestTo', ov).value.trim();
+      if (!EMAIL_RE.test(to)) { toast('ใส่อีเมลของคุณในช่อง "อีเมลสำหรับส่งทดสอบ" ก่อน', 'error'); $('#rsTestTo', ov).focus(); return; }
+      LS.set(K_TEST, to); saveTpl();
+      const btn = $('#rsTest', ov); btn.disabled = true; btn.textContent = 'กำลังส่งทดสอบ…';
+      const c = ctx();
+      try {
+        const pdf = await pdfFor(m);
+        await post({ action: 'sendRfq', test: true, testTo: to, replyTo: $('#rsReply', ov).value.trim(), item: { maker: m.code, attn: m.attn || '', email: m.email || '', subject: '[ทดสอบ] ' + fill($('#rsSubj', ov).value, m, c), body: fill($('#rsBody', ov).value, m, c), fileName: fileName(fi.model, m.code), pdf, cat, catLabel: catLabel(cat), model: fi.model, items: fi.parts, due: c.due } });
+        toast('ส่งอีเมลทดสอบไปที่ ' + to + ' แล้ว (ไม่ได้ส่งถึง Maker)', 'success');
+      } catch (err) { toast('ส่งทดสอบไม่สำเร็จ: ' + err.message, 'error'); }
+      finally { restoreForm(fi); btn.disabled = false; btn.textContent = 'ส่งทดสอบเข้าอีเมลฉัน'; }
+    };
+    // ส่งจริง (มีเวลา 30 วินาทีให้ยกเลิก)
+    $('#rsGo', ov).onclick = () => {
+      if ($('#rsGo', ov).disabled) return;
+      saveTpl();
+      const c = ctx(), rp = $('#rsReply', ov).value.trim(), subj = $('#rsSubj', ov).value, body = $('#rsBody', ov).value, list2 = chosen().slice();
+      close();
+      undoThenSend(list2, () => sendAll(list2, { c, rp, subj, body, fi }));
+    };
+    drawList();
+    setTimeout(() => q.focus(), 60);
+  }
+
+  function undoThenSend(list, fn) {
+    const u = document.createElement('div'); u.className = 'rs-undo'; u.setAttribute('role', 'status');
+    let s = UNDO_SEC;
+    u.innerHTML = `<span>จะส่งอีเมลถึง <b>${list.length}</b> ราย (${esc(list.map(m => m.code).join(', '))}) ในอีก <b class="sec">${s}</b> วินาที</span><button type="button">ยกเลิกการส่ง</button><div class="pg"></div>`;
+    document.body.appendChild(u);
+    const pg = $('.pg', u); requestAnimationFrame(() => { pg.style.transition = 'width ' + UNDO_SEC + 's linear'; pg.style.width = '0'; });
+    const t = setInterval(() => { s--; $('.sec', u).textContent = s; if (s <= 0) { clearInterval(t); u.remove(); fn(); } }, 1000);
+    $('button', u).onclick = () => { clearInterval(t); u.remove(); toast('ยกเลิกการส่งแล้ว ยังไม่มีอีเมลออกไป', 'info'); };
+  }
+
+  let sending = false;
+  async function sendAll(list, o) {
+    if (sending) { toast('กำลังส่งชุดก่อนหน้าอยู่ รอสักครู่', 'info'); return; }
+    sending = true;
+    const ok = [], fail = [];
+    try {
+      for (let i = 0; i < list.length; i++) {
+        const m = list[i];
+        toast(`กำลังส่ง ${i + 1}/${list.length}: ${m.code}…`, 'info');
+        try {
+          const pdf = await pdfFor(m);
+          const j = await post({ action: 'sendRfq', replyTo: o.rp, item: { maker: m.code, attn: m.attn || '', email: m.email, subject: fill(o.subj, m, o.c), body: fill(o.body, m, o.c), fileName: fileName(o.fi.model, m.code), pdf, cat: o.c.cat, catLabel: catLabel(o.c.cat), model: o.fi.model, items: o.fi.parts, due: o.c.due } });
+          if (j.data) LOG.unshift(j.data);
+          ok.push(m.code);
+        } catch (err) { fail.push(m.code + ' (' + err.message + ')'); if (/Web App URL|เข้าสู่ระบบ|ยังไม่รองรับ|โควต้า/.test(err.message)) { list.slice(i + 1).forEach(x => fail.push(x.code + ' (ยังไม่ได้ส่ง)')); break; } }
+      }
+    } finally { restoreForm(o.fi); sending = false; }
+    LS.set(K_LOG, LOG.slice(0, 300)); flt = 'wait'; draw(); if (ok.length) setView('track');
+    if (ok.length && !fail.length) toast('ส่ง RFQ แล้ว ' + ok.length + ' ราย: ' + ok.join(', '), 'success');
+    else if (ok.length) toast('ส่งแล้ว ' + ok.length + ' ราย · ไม่สำเร็จ ' + fail.length + ' ราย: ' + fail.join(' · '), 'error');
+    else toast('ส่งไม่สำเร็จ: ' + fail.join(' · '), 'error');
+  }
+
+  window.RFQSend = { open, reload: loadLog, view: setView, _capture: capturePdf };
+  const prevOpen = R.open;
+  R.open = function () { const r = prevOpen.apply(this, arguments); ensurePanel(); if (!loaded) loadLog(); else draw(); return r; };
 })();
 </script>
 
