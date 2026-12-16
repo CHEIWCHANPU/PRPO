@@ -34976,6 +34976,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     const r = await fetch(wurl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token: tok() }, body)) });
     const j = await r.json();
     if (j && j.success === undefined && !j.error) throw new Error('เซิร์ฟเวอร์ยังไม่รองรับการส่ง RFQ — ต้องติดตั้งไฟล์ CCIP_RfqSend.gs และ Deploy เวอร์ชันใหม่');
+    if (!j.success && /unknown (post |get )?action/i.test(j.error || '')) throw new Error('เซิร์ฟเวอร์ยังไม่รองรับการส่ง RFQ — ต้องติดตั้งไฟล์ CCIP_RfqSend.gs + อัปเดต CCIP_Extension.gs แล้ว Deploy เวอร์ชันใหม่');
     if (!j.success) throw new Error(j.error || 'ทำรายการไม่สำเร็จ');
     return j;
   }
