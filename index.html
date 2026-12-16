@@ -34882,7 +34882,7 @@ body.dark-theme .rs-f #rsTest,body.dark-theme .rs-f #rsPrev{background:color-mix
 .rs-fmt .hint{font-size:.74rem;color:var(--muted,#6b7280);flex:1 1 200px}
 .rs-sig{border:1px solid var(--border);border-radius:12px;padding:.6rem .75rem;margin:.6rem 0 .3rem}
 .rs-sig-h{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
-.rs-sig-st{font-size:.72rem;color:var(--muted,#6b7280);margin-left:auto;white-space:nowrap}
+.rs-sig-st{font-size:.72rem;color:var(--muted,#6b7280);max-width:60%;text-align:right;margin-left:auto;white-space:normal}
 .rs-sig-h button{border:0;background:none;color:var(--accent);font:700 .78rem var(--font);cursor:pointer}
 .rs-sig-pv{margin-top:.45rem;padding:.55rem .7rem;border-radius:9px;background:#fff;color:#222;font:400 14px/1.5 Tahoma,'Leelawadee UI','Segoe UI',Arial,sans-serif;max-height:220px;overflow:auto;border:1px solid var(--border)}
 .rs-sig-pv.off{opacity:.45}
@@ -35601,10 +35601,10 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     if (!SIG.name) SIG.name = meName();
     const sigSt = (t, tip) => { const el = $('#rsSigSt', ov); if (el) { el.textContent = t; el.title = tip || ''; } };
     const drawSigSel = () => {
-      const row = $('#rsSigSelRow', ov), sel = $('#rsSigSel', ov); row.hidden = sigShared !== true;
+      const row = $('#rsSigSelRow', ov), sel = $('#rsSigSel', ov); row.hidden = false; sel.disabled = sigShared === false;
       const opts = SIGS.map(p => `<option value="${esc(p.id)}"${p.id === SIG.id ? ' selected' : ''}>${esc(p.name || p.id)}</option>`);
       if (!SIG.id) opts.push(`<option value="" selected>${esc(SIG.name || 'ลายเซ็นใหม่')} (ยังไม่บันทึก)</option>`);
-      opts.push('<option value="__new">+ เพิ่มลายเซ็นคนใหม่…</option>');
+      if (sigShared === false) opts.splice(0, opts.length, '<option>ต้อง Deploy Apps Script ใหม่ก่อน จึงจะเลือกลายเซ็นได้</option>'); else opts.push('<option value="__new">+ เพิ่มลายเซ็นคนใหม่…</option>');
       sel.innerHTML = opts.join('');
       $('#rsSigName', ov).value = SIG.name || ''; $('#rsSigRm', ov).hidden = !SIG.id;
     };
@@ -35618,7 +35618,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
           const p = Object.assign({}, snap, { id: d.id, at: d.at }); SIGS = SIGS.filter(x => x.id !== d.id).concat([p]); LS.set(K_SIGS, SIGS); }
         sigSt('บันทึกลงชีตแล้ว'); drawSigSel();
       } catch (err) {
-        if (/ยังไม่รองรับ|Web App URL/.test(err.message)) { sigShared = false; sigSt('บันทึกเฉพาะเครื่องนี้', err.message); drawSigSel(); return; }
+        if (/ยังไม่รองรับ|Web App URL/.test(err.message)) { sigShared = false; sigSt('ยังไม่ได้บันทึกลงชีต: ต้อง Deploy CCIP_RfqSend.gs ใหม่', err.message); drawSigSel(); return; }
         sigSt('บันทึกลงชีตไม่สำเร็จ (ชี้เพื่อดูสาเหตุ)', err.message);
         if (!sigErrShown) { sigErrShown = true; toast('บันทึกลายเซ็นลงชีตไม่สำเร็จ: ' + err.message, 'error'); }
       }
@@ -35705,7 +35705,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
         } else if (hadLocal) { SIG.id = ''; drawSigSel(); pushSig(); }     // ลายเซ็นในเครื่องยังไม่เคยขึ้นชีต
         else drawSigSel();
       } catch (err) {
-        if (/ยังไม่รองรับ|Web App URL/.test(err.message)) { sigShared = false; sigSt('บันทึกเฉพาะเครื่องนี้', err.message); }
+        if (/ยังไม่รองรับ|Web App URL/.test(err.message)) { sigShared = false; sigSt('ยังไม่ได้บันทึกลงชีต: ต้อง Deploy CCIP_RfqSend.gs ใหม่', err.message); }
         else sigSt('โหลดลายเซ็นจากชีตไม่สำเร็จ', err.message);
         drawSigSel();
       }
