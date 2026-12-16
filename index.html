@@ -34769,6 +34769,35 @@ body.dark-theme .rp-tab.on{color:#0B1430}body.dark-theme .rp-tab.on i{color:rgba
     requestAnimationFrame(() => { ov.classList.add('in'); if (!matchMedia('(max-width:640px)').matches) inp.focus(); });
   }
   R.pick = function (key) { open(key); };
+  /* วันที่ในฟอร์ม RFQ (Date ด้านบน + วันที่ใต้ลายเซ็น Prepared / Check / Approved)
+     → เป็น "วันนี้" เสมอ: ตอนเปิดฟอร์ม, ตอนกลับมาที่หน้า RFQ, ก่อนดาวน์โหลด PDF / พิมพ์ และเมื่อขึ้นวันใหม่ */
+  const pad = n => String(n).padStart(2, '0');
+  const today = () => { const d = new Date(); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); };
+  let lastDay = '';
+  function stampDates() {
+    const w = R.frame && R.frame.contentWindow, d = R.frame && R.frame.contentDocument; if (!w || !d || !d.getElementById('sheet')) return;
+    const t = today();
+    const els = [d.getElementById('dateInput')].concat(Array.from(d.querySelectorAll('.sign-date-cell input.dp-input'))).filter(Boolean);
+    els.forEach(el => { if (el.value !== t) { el.value = t; el.dispatchEvent(new w.Event('input', { bubbles: true })); el.dispatchEvent(new w.Event('change', { bubbles: true })); } });
+    lastDay = t;
+  }
+  R.stampDates = stampDates;
+  function hookFrame() {
+    const f = R.frame; if (!f || f._ccipDate) return; f._ccipDate = 1;
+    f.addEventListener('load', () => {
+      setTimeout(stampDates, 300); setTimeout(stampDates, 1500);
+      try { f.contentWindow.addEventListener('beforeprint', stampDates); } catch (e) {}
+    });
+    try { if (f.contentDocument && f.contentDocument.readyState === 'complete' && f.contentWindow.__rfq) { stampDates(); f.contentWindow.addEventListener('beforeprint', stampDates); } } catch (e) {}
+  }
+  const prevOpen = R.open;
+  R.open = function () { const r = prevOpen.apply(this, arguments); hookFrame(); stampDates(); return r; };
+  const prevPdf = R.pdf;
+  if (typeof prevPdf === 'function') R.pdf = function () { stampDates(); return prevPdf.apply(this, arguments); };
+  hookFrame();
+  setInterval(() => { if (lastDay && lastDay !== today()) stampDates(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) stampDates(); });
+
 })();
 </script>
 
