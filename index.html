@@ -36323,6 +36323,7 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
 .rs-savebar .gx-btn{padding:.45rem .85rem;font-size:.8rem}
 .rs-savebar .st{font:600 .76rem var(--font);color:var(--muted);margin-right:auto}
 .rs-savebar .st.dirty{color:var(--accent)}
+.rs-savebar .st.err{color:#DC2626;flex-basis:100%;order:-1;white-space:normal;line-height:1.45}
 .rs-savebar kbd{font:600 .68rem var(--font);border:1px solid var(--border);border-radius:5px;padding:0 .3rem;color:var(--muted)}
 .rs-tplsave input{flex:1 1 200px;width:auto}
 </style>
@@ -36358,8 +36359,16 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
   /* ── เรียก Apps Script ── */
   async function post(body) {
     if (!wurl()) throw new Error('ยังไม่ได้ตั้งค่า Web App URL (หน้า ตั้งค่า)');
-    const r = await fetch(wurl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token: tok() }, body)) });
-    const j = await r.json();
+    let r;
+    try { r = await fetch(wurl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token: tok() }, body)) }); }
+    catch (e) { throw new Error('เชื่อมต่อ Apps Script ไม่ได้ (Failed to fetch) — ตรวจอินเทอร์เน็ต หรือ Web App URL'); }
+    const raw = await r.text(); let j;
+    try { j = JSON.parse(raw); }
+    catch (e) {
+      // ได้หน้า HTML แทน JSON = Apps Script ยังไม่ได้รับอนุญาตสิทธิ์ใหม่ หรือ Deploy ไม่ได้ตั้ง "ทุกคน"
+      if (/authoriz|permission|สิทธิ์|ต้องได้รับอนุญาต|Sign in|accounts\.google/i.test(raw)) throw new Error('Apps Script ยังไม่ได้รับอนุญาตสิทธิ์ใหม่ — เปิด Apps Script › รันฟังก์ชัน CCIP_rfqBounceInstall › กดอนุญาต › แล้ว Deploy เวอร์ชันใหม่');
+      throw new Error('Apps Script ตอบกลับไม่ถูกต้อง (HTTP ' + r.status + ') — ลอง Deploy เวอร์ชันใหม่ และตั้ง "ผู้มีสิทธิ์เข้าถึง: ทุกคน"');
+    }
     if (j && j.success === undefined && !j.error) throw new Error('เซิร์ฟเวอร์ยังไม่รองรับการส่ง RFQ — ต้องติดตั้งไฟล์ CCIP_RfqSend.gs และ Deploy เวอร์ชันใหม่');
     if (!j.success && /unknown (post |get )?action/i.test(j.error || '')) throw new Error('เซิร์ฟเวอร์ยังไม่รองรับการส่ง RFQ — ต้องติดตั้งไฟล์ CCIP_RfqSend.gs + อัปเดต CCIP_Extension.gs แล้ว Deploy เวอร์ชันใหม่');
     if (!j.success) throw new Error(j.error || 'ทำรายการไม่สำเร็จ');
@@ -37010,18 +37019,19 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
         sigLast = JSON.stringify(Object.assign({}, snap, { id: d.id || snap.id })); if (cur || (SIG.id || '') === (d.id || '')) sigSt('บันทึกลงชีตแล้ว'); drawSigSel();
       } catch (err) {
         if (/ยังไม่รองรับ|Web App URL/.test(err.message)) { sigShared = false; sigSt('ยังไม่ได้บันทึกลงชีต: ต้อง Deploy CCIP_RfqSend.gs ใหม่', err.message); drawSigSel(); return; }
-        sigSt('บันทึกลงชีตไม่สำเร็จ (ชี้เพื่อดูสาเหตุ)', err.message);
-        if (!sigErrShown) { sigErrShown = true; toast('บันทึกลายเซ็นลงชีตไม่สำเร็จ: ' + err.message, 'error'); }
+        sigSt('บันทึกลงชีตไม่สำเร็จ', err.message); sigErr = err.message;
+        toast('บันทึกลายเซ็นลงชีตไม่สำเร็จ: ' + err.message, 'error');
       }
     };
-    let sigLast = '', sigDirty = false;
+    let sigLast = '', sigDirty = false, sigErr = '';
     // แก้ลายเซ็นแล้วกด "บันทึกลายเซ็น" (หรือ Ctrl+S) จึงบันทึกลงชีต — บันทึกเงียบๆ ไม่ขึ้นหน้าต่างบังจอ
     // สลับไปลายเซ็นคนอื่น / ปิดหน้าต่าง ขณะยังไม่ได้บันทึก → บันทึกของเดิมให้อัตโนมัติ กันงานหาย
     const sigBtn = () => { const b = $('#rsSigSave', ov), t = $('#rsSigSaveSt', ov); if (!b) return;
       b.disabled = !sigDirty || sigShared === false; t.className = 'st' + (sigDirty ? ' dirty' : '');
-      t.textContent = sigShared === false ? 'บันทึกลงชีตไม่ได้: ต้อง Deploy CCIP_RfqSend.gs ใหม่' : sigDirty ? 'มีการแก้ไข · ยังไม่ได้บันทึก' : 'บันทึกแล้ว'; secSum(); };
+      t.textContent = sigShared === false ? 'บันทึกลงชีตไม่ได้: ต้อง Deploy CCIP_RfqSend.gs ใหม่' : sigErr && sigDirty ? 'บันทึกไม่สำเร็จ: ' + sigErr : sigDirty ? 'มีการแก้ไข · ยังไม่ได้บันทึก' : 'บันทึกแล้ว';
+      t.classList.toggle('err', !!(sigErr && sigDirty)); secSum(); };
     const flushSig = () => { if (!sigDirty) return; sigDirty = false; sigSt('กำลังบันทึก…'); sigBtn(); $('#rsSigSaveSt', ov).textContent = 'กำลังบันทึก…';
-      const sn = sigSnap(); sigChain = sigChain.then(() => doPush(sn)).then(() => { if (/ไม่สำเร็จ/.test(($('#rsSigSt', ov) || {}).textContent || '')) sigDirty = true; sigBtn(); }); };
+      sigErr = ''; const sn = sigSnap(); sigChain = sigChain.then(() => doPush(sn)).then(() => { if (/ไม่สำเร็จ/.test(($('#rsSigSt', ov) || {}).textContent || '')) sigDirty = true; sigBtn(); }); };
     const pushSig = () => { if (sigShared === false) return; sigDirty = true; sigSt('ยังไม่ได้บันทึก'); sigBtn(); };
     const saveSig = () => { SIG.at = Date.now(); setSig(SIG); drawSig(); pushSig(); };
     const useProfile = p => {
