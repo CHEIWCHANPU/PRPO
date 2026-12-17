@@ -36441,6 +36441,8 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
       onAttChange && onAttChange();
     }
   }
+  // ไฟล์แนบอื่นเป็นไฟล์ชั่วคราวใน Drive: ส่งเสร็จ/เอาออก → ย้ายลงถังขยะ (เก็บถาวรเฉพาะ PDF ของ RFQ)
+  const cleanFiles = ids => { ids = ids.filter(Boolean); if (ids.length) post({ action: 'cleanRfqFiles', ids }).catch(() => {}); };
   const readyFiles = () => ATT.filter(a => a.status === 'ok').map(a => ({ id: a.id, name: a.name, size: a.size }));
   function formBoxes(w) {
     const out = { drawing: false, cad: false };
@@ -37267,7 +37269,7 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
     ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
     drop.addEventListener('drop', e => addFiles(e.dataTransfer && e.dataTransfer.files));
     $('#rsFiles', ov).addEventListener('click', e => { const v = e.target.closest('[data-fview]'); if (!v) return; e.stopPropagation(); const a = ATT.find(x => x.key === v.dataset.fview); if (a && a.file) showFile(a.file); }, true);
-    $('#rsFiles', ov).onclick = e => { const b = e.target.closest('[data-rm]'); if (!b) return; const k = b.closest('[data-k]').dataset.k; ATT = ATT.filter(a => a.key !== k); drawFiles(); $('#rsAck', ov).checked = false; checks(); };
+    $('#rsFiles', ov).onclick = e => { const b = e.target.closest('[data-rm]'); if (!b) return; const k = b.closest('[data-k]').dataset.k; cleanFiles(ATT.filter(a => a.key === k).map(a => a.id)); ATT = ATT.filter(a => a.key !== k); drawFiles(); $('#rsAck', ov).checked = false; checks(); };
     onAttChange = () => { if (!ov.isConnected) return; drawFiles(); $('#rsAck', ov).checked = false; checks(); };
     drawFiles();
     drawList();
@@ -37366,7 +37368,7 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
       }
     } finally { restoreForm(o.fi); sending = false; }
     LS.set(K_LOG, LOG.slice(0, 300)); flt = 'wait'; draw(); if (ok.length) setView('track'); if (netUnsure) loadLog();
-    if (ok.length && !fail.length) ATT = [];   // ส่งครบแล้ว → ล้างไฟล์แนบ (ส่งรอบหน้าเลือกใหม่)
+    if (ok.length && !fail.length) { cleanFiles(ATT.map(a => a.id)); ATT = []; }   // ส่งครบแล้ว → ล้างไฟล์แนบ (ส่งรอบหน้าเลือกใหม่)
     if (pg) { list.forEach((m, i) => { const el = $(`.pg-list li[data-i="${i}"]`, pg.el); if (el && !/ok|err/.test(el.className)) pg.set(i, 'err', 'ยังไม่ได้ส่ง'); });
       pg.finish(ok.length && !fail.length ? 'ส่งอีเมลแล้ว ' + ok.length + ' ราย' : ok.length ? 'ส่งแล้ว ' + ok.length + ' ราย · ไม่สำเร็จ ' + fail.length + ' ราย' : 'ส่งไม่สำเร็จ ' + fail.length + ' ราย', !!fail.length,
         ok.length ? { label: 'ดูการติดตาม', fn: () => setView('track') } : null); }
