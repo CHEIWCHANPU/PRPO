@@ -26510,25 +26510,63 @@ body.dark-theme #page-home.dsx-home,body.dark-theme #briefingPanel.dsx{ --dx-red
     }
   }
 
-  /* ── แผนงานนอกสถานที่ / นัดหมาย ── */
+  /* ── แผนงานนอกสถานที่ / นัดหมาย: ปฏิทินเดือน (วงกลม = วันที่มีแผน) + รายการแบบกะทัดรัด ── */
+  const FC = { y: null, m: null, sel: null };
+  const MTH = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  const MTS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  const dkey = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   function buildAgenda(panel){
-    const old = [...panel.querySelectorAll('.briefing-category')].find(c => c.querySelector('.briefing-flat-items'));
+    const old = [...panel.querySelectorAll('.briefing-category')].find(c => c.querySelector('.briefing-flat-items') || c.classList.contains('dsx-fcal'));
     if (!old || typeof wpData === 'undefined') return;
+    const sec = document.createElement('div'); sec.className = 'briefing-category dsx-sec dsx-fcal';
+    old.replaceWith(sec); drawFC(sec);
+  }
+  function drawFC(sec){
     const t0 = today0(), lead = typeof WORKPLAN_BRIEFING_LEAD_DAYS !== 'undefined' ? WORKPLAN_BRIEFING_LEAD_DAYS : 15;
-    const list = [];
-    wpData.forEach(r => { if (r.status === 'เสร็จสิ้น') return; const d = wpParseDate(r.date); if (!d) return; d.setHours(0,0,0,0); const n = Math.round((d - t0) / 86400000); if (n <= lead) list.push({r, d, n}); });
-    list.sort((a, b) => a.n - b.n);
-    const sec = document.createElement('div'); sec.className = 'briefing-category dsx-sec';
-    sec.innerHTML = `<div class="dsx-sec-h"><div><div class="dsx-eyebrow">Field Schedule · Next ${lead} Days</div><h2>แผนงานนอกสถานที่ / นัดหมาย<em>${list.length} รายการ</em></h2></div>
+    if (FC.y == null) { FC.y = t0.getFullYear(); FC.m = t0.getMonth(); }
+    const all = [], byDay = {};
+    wpData.forEach(r => { const d = wpParseDate(r.date); if (!d) return; d.setHours(0,0,0,0); const n = Math.round((d - t0) / 86400000); const x = {r, d, n}; all.push(x); (byDay[dkey(d)] = byDay[dkey(d)] || []).push(x); });
+    const upcoming = all.filter(x => x.r.status !== 'เสร็จสิ้น' && x.n <= lead).sort((a, b) => a.n - b.n);
+    const list = FC.sel ? (byDay[FC.sel] || []).slice().sort((a, b) => String(a.r.timeStart || '').localeCompare(String(b.r.timeStart || ''))) : upcoming;
+    // ปฏิทิน
+    const first = new Date(FC.y, FC.m, 1), days = new Date(FC.y, FC.m + 1, 0).getDate(), lead0 = first.getDay();
+    let cells = '';
+    for (let i = 0; i < lead0; i++) cells += '<span class="fc-c fc-x"></span>';
+    for (let d = 1; d <= days; d++) {
+      const dt = new Date(FC.y, FC.m, d), k = dkey(dt), it = byDay[k] || [], n = it.length;
+      const cls = ['fc-c']; if (n) cls.push('has'); if (n && dt < t0) cls.push('past'); if (+dt === +t0) cls.push('today'); if (FC.sel === k) cls.push('sel');
+      const tip = n ? `${d} ${MTS[FC.m]} · ${n} แผน: ` + it.map(x => x.r.name || '(ไม่มีชื่องาน)').join(', ') : `${d} ${MTS[FC.m]}`;
+      cells += `<button type="button" class="${cls.join(' ')}" data-fc="${k}" title="${esc(tip)}" aria-label="${esc(tip)}"${FC.sel === k ? ' aria-pressed="true"' : ''}><span>${d}</span>${n > 1 ? `<i>${n}</i>` : ''}</button>`;
+    }
+    const monthN = Object.keys(byDay).filter(k => { const [y, m] = k.split('-').map(Number); return y === FC.y && m === FC.m + 1; }).reduce((s, k) => s + byDay[k].length, 0);
+    const selD = FC.sel ? FC.sel.split('-').map(Number) : null;
+    const head = selD ? `วันที่ ${selD[2]} ${MTS[selD[1] - 1]} <em>${list.length} รายการ</em><button type="button" class="fc-all" data-fcall>แสดงแผน ${lead} วันข้างหน้า</button>` : `${lead} วันข้างหน้า <em>${list.length} รายการ</em>`;
+    const day = n => n < 0 ? `ผ่านมา ${-n} วัน` : n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้' : `อีก ${n} วัน`;
+    sec.innerHTML = `<div class="dsx-sec-h"><div><div class="dsx-eyebrow">Field Schedule</div><h2>แผนงานนอกสถานที่ / นัดหมาย<em>${upcoming.length} รายการใน ${lead} วัน</em></h2></div>
         <div class="dsx-tools"><button class="dsx-link" onclick="showPage('workplan', document.getElementById('nav-workplan'))">เปิดตารางแผนงาน →</button></div></div>
-      <div class="dsx-agenda">${list.map(({r, d, n}) => {
-        const time = (r.timeStart || r.timeEnd) ? `${esc(wpTimeDisplay(r.timeStart) || '—')}${r.timeEnd ? ' – ' + esc(wpTimeDisplay(r.timeEnd)) : ''}` : '';
-        return `<div class="dsx-ag" style="--c:${col(n)}" onclick="showPage('workplan', document.getElementById('nav-workplan'))" title="เปิดตารางแผนงาน">
-          <div class="dsx-ag-d"><b>${d.getDate()}</b><small>${MO[d.getMonth()]}</small></div>
-          <div class="dsx-ag-m"><div class="dsx-ag-t"><b title="${esc(r.name)}">${esc(r.name || '(ไม่มีชื่องาน)')}</b>${pill(n)}</div>
-            <div class="dsx-ag-s">${r.type ? `<span class="dsx-tag">${esc(r.type)}</span>` : ''}${r.location ? `<span>${esc(r.location)}</span>` : ''}${time ? `<span class="dot">·</span><span>${time}</span>` : ''}${typeof wpStatusHtml === 'function' ? wpStatusHtml(r.status) : ''}</div></div></div>`;
-      }).join('')}</div>`;
-    old.replaceWith(sec);
+      <div class="fc-wrap">
+        <div class="fc-cal">
+          <div class="fc-mh"><button type="button" class="fc-nav" data-fcm="-1" aria-label="เดือนก่อน">‹</button><b>${MTH[FC.m]} ${FC.y + 543}</b><button type="button" class="fc-nav" data-fcm="1" aria-label="เดือนถัดไป">›</button></div>
+          <div class="fc-g fc-wd">${['อา','จ','อ','พ','พฤ','ศ','ส'].map(w => `<span>${w}</span>`).join('')}</div>
+          <div class="fc-g">${cells}</div>
+          <div class="fc-leg"><span><i class="has"></i>มีแผนออกนอกสถานที่</span><span><i class="today"></i>วันนี้</span>${monthN ? `<span class="r">เดือนนี้ ${monthN} แผน</span>` : ''}</div>
+        </div>
+        <div class="fc-list"><div class="fc-lh">${head}</div>
+          ${list.length ? list.map(({r, d, n}) => {
+            const time = (r.timeStart || r.timeEnd) ? `${esc(wpTimeDisplay(r.timeStart) || '—')}${r.timeEnd ? '–' + esc(wpTimeDisplay(r.timeEnd)) : ''}` : '';
+            return `<div class="fc-it${n === 0 ? ' now' : ''}" onclick="showPage('workplan', document.getElementById('nav-workplan'))" title="${esc(r.name || '')}">
+              <div class="fc-d"><b>${d.getDate()}</b><small>${MTS[d.getMonth()]}</small></div>
+              <div class="fc-m"><b>${esc(r.name || '(ไม่มีชื่องาน)')}</b><span>${[r.type ? esc(r.type) : '', r.location ? esc(r.location) : '', time].filter(Boolean).join(' · ')}</span></div>
+              <div class="fc-n">${day(n)}${typeof wpStatusHtml === 'function' && r.status && r.status !== 'ยังไม่เริ่ม' ? wpStatusHtml(r.status) : ''}</div></div>`;
+          }).join('') : `<div class="fc-empty">${FC.sel ? 'ไม่มีแผนออกนอกสถานที่ในวันนี้' : 'ไม่มีแผนในช่วงนี้'}</div>`}
+        </div>
+      </div>`;
+    sec.onclick = e => {
+      const m = e.target.closest('[data-fcm]'), c = e.target.closest('[data-fc]'), a = e.target.closest('[data-fcall]');
+      if (m) { FC.m += +m.dataset.fcm; if (FC.m < 0) { FC.m = 11; FC.y--; } if (FC.m > 11) { FC.m = 0; FC.y++; } drawFC(sec); }
+      else if (c) { FC.sel = FC.sel === c.dataset.fc ? null : c.dataset.fc; drawFC(sec); }
+      else if (a) { FC.sel = null; drawFC(sec); }
+    };
   }
 
   /* ── ใบรับรอง CER ใกล้หมดอายุ ── */
@@ -36169,8 +36207,10 @@ body.dark-theme #rfqTrack .st.late{color:#0B1430}
 #rfqTrack .st-sub.bad{color:#DC2626}
 #rfqTrack .tk-h small .bad{color:#DC2626;font-weight:700}
 #rfqTrack .tk-seg button.bad:not(.on){color:#DC2626}#rfqTrack .tk-seg button.bad.on{background:#DC2626;border-color:#DC2626;color:#fff}
-.rs-mail .rs-cbtn{display:inline-block;margin:14px 0 4px;padding:10px 22px;border-radius:6px;background:#1D4ED8;color:#fff;font:700 15px Tahoma,'Leelawadee UI',sans-serif}
-.rs-mail .rs-cnote{font:400 12px Tahoma,'Leelawadee UI',sans-serif;color:#6B7280;margin-bottom:6px}
+.rs-mail .rs-cbox{max-width:460px;margin:18px 0 8px;padding:14px 18px;background:#F4F7FC;border:1px solid #D6DFEC;border-left:4px solid #1D4ED8;font:400 12px/18px Tahoma,'Leelawadee UI',sans-serif;color:#4B5563}
+.rs-mail .rs-cbox b{display:block;font-size:14px;line-height:20px;color:#111827;margin-bottom:3px}
+.rs-mail .rs-cnote{margin-bottom:12px}
+.rs-mail .rs-cbtn{display:inline-block;padding:9px 22px;border-radius:6px;background:#1D4ED8;color:#fff;font:700 14px/20px Tahoma,'Leelawadee UI',sans-serif}
 #rfqTrack .days{font-weight:700;font-variant-numeric:tabular-nums}
 #rfqTrack .acts{display:flex;gap:.3rem;justify-content:flex-end}
 #rfqTrack .acts button{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:8px;padding:.25rem .6rem;font:600 .74rem var(--font);cursor:pointer}
@@ -36991,7 +37031,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       const pv = document.createElement('div'); pv.className = 'rs-ov pv in';
       pv.innerHTML = `<div class="rs" role="dialog" aria-modal="true" aria-label="ตัวอย่างอีเมล"><div class="rs-h"><h3>ตัวอย่างอีเมล<small>สิ่งที่ ${esc(m.code)} จะได้รับ</small></h3><button type="button" class="rs-x" aria-label="ปิด">×</button></div>
         <div class="rs-b"><div class="rs-mail"><div class="hd"><b>จาก</b> ${esc(fromName())} (บัญชี Google ที่ Deploy Apps Script)<br><b>ถึง</b> ${esc(m.attn || '')} &lt;${esc(mails(m.email).join(', ') || '—')}&gt;${rp ? `<br><b>ตอบกลับ</b> ${esc(rp)}<br><b>CC</b> ${esc(rp)}` : ''}<br><b>หัวเรื่อง</b> ${esc(fill($('#rsSubj', ov).value, m, c))}</div>
-        <div class="bd html" style="font-family:${fontCss(FMT.font)};font-size:${FMT.size}px">${escH(fill($('#rsBody', ov).value, m, c))}<br><span class="rs-cbtn">ยืนยันรับเอกสาร RFQ</span><div class="rs-cnote">กดปุ่มเพื่อแจ้งฝ่ายจัดซื้อว่าได้รับเอกสารแล้ว ไม่ต้องตอบกลับอีเมล</div>${SIG.on ? '<br><br>' + sigHtml(fill(SIG.text, m, c), SIG.img) : ''}</div><div class="rs-atts"><div class="rs-att" data-ext="PDF">${esc(fileName(fi.model, m.code))}</div>${previewAtts()}</div></div></div>
+        <div class="bd html" style="font-family:${fontCss(FMT.font)};font-size:${FMT.size}px">${escH(fill($('#rsBody', ov).value, m, c))}<div class="rs-cbox"><b>โปรดยืนยันการรับเอกสาร RFQ</b><div class="rs-cnote">กดปุ่มด้านล่างเพื่อแจ้งฝ่ายจัดซื้อว่าได้รับเอกสารแล้ว ไม่ต้องตอบกลับอีเมล</div><span class="rs-cbtn">✓&nbsp; ยืนยันรับเอกสาร</span></div>${SIG.on ? '<br><br>' + sigHtml(fill(SIG.text, m, c), SIG.img) : ''}</div><div class="rs-atts"><div class="rs-att" data-ext="PDF">${esc(fileName(fi.model, m.code))}</div>${previewAtts()}</div></div></div>
         <div class="rs-f"><span class="rs-sum">ตัวอย่างเท่านั้น ยังไม่ได้ส่ง</span><button type="button" class="gx-btn primary">กลับไปแก้ไข</button></div></div>`;
       document.body.appendChild(pv);
       const x = () => pv.remove(); $$('button', pv).forEach(b => b.onclick = x); pv.onmousedown = e => { if (e.target === pv) x(); };
@@ -37175,6 +37215,53 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
   window.CCIPPcsFit = all;
 })();
 </script>
+<style id="fieldcal-css">
+/* แผนงานนอกสถานที่: ปฏิทิน + รายการกะทัดรัด (สีเดียว = accent) */
+.dsx-fcal{--fc:var(--dx-blu,#2563EB)}
+.dsx-fcal .dsx-sec-h{padding:.8rem 1.1rem .7rem}
+.fc-wrap{display:grid;grid-template-columns:262px minmax(0,1fr);gap:1rem;padding:.8rem 1.1rem 1rem;align-items:start}
+.fc-cal{min-width:0;border:1px solid var(--dx-line);border-radius:12px;padding:.6rem .6rem .5rem}
+.fc-mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:.35rem}
+.fc-mh b{font-size:.84rem;color:var(--dx-ink)}
+.fc-nav{width:26px;height:26px;border-radius:7px;border:1px solid var(--dx-line);background:transparent;color:var(--dx-ink);font-size:1rem;line-height:1;cursor:pointer}
+.fc-nav:hover{border-color:var(--fc);color:var(--fc)}
+.fc-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;justify-items:center}
+.fc-wd span{font-size:.64rem;font-weight:700;color:var(--dx-sub);padding:.15rem 0}
+.fc-c{position:relative;box-sizing:border-box;width:100%;max-width:30px;aspect-ratio:1;height:auto;border-radius:50%;border:0;background:transparent;color:var(--dx-ink);font-family:inherit;font-size:.74rem;font-weight:600;line-height:30px;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.fc-c.fc-x{cursor:default}
+button.fc-c:hover{background:color-mix(in srgb,var(--fc) 10%,transparent)}
+.fc-c.has{background:var(--fc);color:#fff;font-weight:700}
+.fc-c.has:hover{background:color-mix(in srgb,var(--fc) 85%,#000)}
+.fc-c.has.past{background:color-mix(in srgb,var(--fc) 22%,transparent);color:var(--fc)}
+.fc-c.today{border:2px solid var(--fc) !important;color:var(--fc);font-weight:800}
+.fc-c.has.today{color:#fff;outline:2px solid var(--fc);outline-offset:2px}
+.fc-c.sel{outline:2px solid var(--dx-ink);outline-offset:1px}
+.fc-c i{position:absolute;top:-3px;right:-3px;min-width:14px;height:14px;border-radius:7px;background:var(--dx-card,#fff);color:var(--fc);border:1px solid var(--fc);font-family:inherit;font-size:.56rem;font-weight:700;line-height:12px;font-style:normal;padding:0 2px}
+.fc-c:focus-visible,.fc-nav:focus-visible{outline:2px solid var(--fc);outline-offset:2px}
+.fc-leg{display:flex;gap:.7rem;flex-wrap:wrap;align-items:center;margin-top:.45rem;padding-top:.45rem;border-top:1px solid var(--dx-line);font-size:.66rem;color:var(--dx-sub)}
+.fc-leg span{display:inline-flex;align-items:center;gap:.3rem}
+.fc-leg .r{margin-left:auto;font-weight:700;color:var(--dx-ink)}
+.fc-leg i{display:inline-block;box-sizing:border-box;width:10px;height:10px;border-radius:50%}
+.fc-leg i.has{background:var(--fc)}
+.fc-leg i.today{border:2px solid var(--fc)}
+.fc-list{min-width:0;display:flex;flex-direction:column;gap:.4rem;max-height:300px;overflow:auto}
+.fc-lh{display:flex;align-items:center;gap:.45rem;font-size:.76rem;font-weight:700;color:var(--dx-ink)}
+.fc-lh em{font-style:normal;font-weight:600;color:var(--dx-sub)}
+.fc-all{margin-left:auto;border:0;background:transparent;color:var(--fc);font-family:inherit;font-size:.72rem;font-weight:600;cursor:pointer;padding:0}
+.fc-it{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:.65rem;align-items:center;border:1px solid var(--dx-line);border-radius:10px;padding:.4rem .65rem .4rem .45rem;cursor:pointer;background:var(--dx-card)}
+.fc-it:hover{border-color:color-mix(in srgb,var(--fc) 40%,var(--dx-line))}
+.fc-it.now{border-color:var(--fc)}
+.fc-d{text-align:center;line-height:1.05;border-right:1px solid var(--dx-line);padding-right:.45rem}
+.fc-d b{display:block;font-size:1rem;color:var(--dx-ink)}
+.fc-d small{font-size:.6rem;font-weight:700;color:var(--dx-sub)}
+.fc-m{min-width:0}
+.fc-m b{display:block;font-size:.8rem;color:var(--dx-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-m span{display:block;font-size:.7rem;color:var(--dx-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-n{display:flex;flex-direction:column;align-items:flex-end;gap:.2rem;font-size:.7rem;font-weight:700;color:var(--fc);white-space:nowrap}
+.fc-n .wp-status-badge{font-size:.6rem !important;padding:.05rem .4rem !important}
+.fc-empty{font-size:.76rem;color:var(--dx-sub);padding:.8rem;border:1px dashed var(--dx-line);border-radius:10px;text-align:center}
+@media (max-width:760px){.fc-wrap{grid-template-columns:1fr;padding:.7rem}.fc-cal{max-width:340px;width:100%;justify-self:center;box-sizing:border-box}.fc-list{max-height:none}}
+</style>
 
 <script id="boot-end">(function(){function go(){setTimeout(function(){requestAnimationFrame(function(){window.__bootDone&&window.__bootDone();});},80);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script>
 </body>
