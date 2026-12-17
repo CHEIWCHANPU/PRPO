@@ -36220,6 +36220,13 @@ body.dark-theme #rfqTrack .st.late{color:#0B1430}
 #rfqTrack .tk-mon{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:.28rem 1.9rem .28rem .75rem;font:600 .76rem var(--font);cursor:pointer;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 13px) 52%,calc(100% - 9px) 52%;background-size:4px 4px;background-repeat:no-repeat}
 #rfqTrack .tk-mon.on{border-color:var(--accent);color:var(--accent);background-color:color-mix(in srgb,var(--accent) 8%,var(--surface))}
 #rfqTrack .tk-mon:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rs-ldov{align-items:center;padding:16px}
+.rs-ld{display:flex;flex-direction:column;align-items:center;gap:.45rem;min-width:240px;padding:1.3rem 1.6rem 1.15rem;background:var(--surface,#fff);color:var(--text);border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 60px -20px rgba(15,23,42,.45);text-align:center}
+.rs-ld b{font:700 .92rem var(--font)}
+.rs-ld small{font:500 .76rem var(--font);color:var(--muted)}
+.rs-ld .sp{width:34px;height:34px;border-radius:50%;border:3px solid color-mix(in srgb,var(--accent) 18%,transparent);border-top-color:var(--accent);animation:rsSpin .8s linear infinite;margin-bottom:.2rem}
+@keyframes rsSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.rs-ld .sp{animation-duration:2.4s}}
 #rfqTrack tbody tr[data-id]{cursor:pointer}
 #rfqTrack tr.tk-grp td{background:color-mix(in srgb,var(--accent) 6%,var(--surface));border-bottom:1px solid var(--border);padding-top:.45rem;padding-bottom:.45rem}
 #rfqTrack .tk-gt{display:flex;align-items:baseline;gap:.55rem;border:0;background:none;color:var(--text);font:700 .86rem var(--font);cursor:pointer;padding:0;text-align:left;white-space:normal}
@@ -36744,6 +36751,13 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
         return `<tr class="${on ? 'sel' : ''}" data-id="${esc(r.id)}" tabindex="0" title="คลิกเพื่อดูว่าส่งอะไรไป"><td class="tk-ck"><input type="checkbox" data-ck="${esc(r.id)}" aria-label="เลือก ${esc(r.maker)}"${on ? ' checked' : ''}></td><td>${dmy(r.sentAt)}</td><td class="mk"><b>${esc(r.maker)}</b><span>${esc(r.attn || '')}</span></td><td class="sub">${esc(r.catLabel || catLabel(r.cat))} · ${esc(r.model || '—')} · ${r.items || 0} รายการ</td><td>${dmy(r.due)}</td><td class="days">${waited}</td><td>${st}</td><td><div class="acts">${acts}</div></td></tr>`;
       }).join('')}</tbody>`; }).join('')}</table></div>` : `<div class="tk-empty">${LOG.length ? (mon ? 'ไม่มีรายการในสถานะนี้ ช่วง ' + monLabel(mon) : 'ไม่มีรายการในสถานะนี้') : 'ยังไม่มีการส่ง RFQ — กรอกแบบฟอร์ม แล้วกด "ส่ง RFQ ถึง Maker"'}</div>`}`;
   }
+  /* หน้าต่างโหลดเล็กๆ (คืนฟังก์ชันปิด) */
+  function loadingPop(title, sub) {
+    const ov = document.createElement('div'); ov.className = 'rs-ov rs-ldov';
+    ov.innerHTML = `<div class="rs-ld" role="status" aria-live="polite"><span class="sp" aria-hidden="true"></span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+    document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('in'));
+    return () => { ov.classList.remove('in'); setTimeout(() => ov.remove(), 150); };
+  }
   /* ── รายละเอียดรายการ: ส่งอะไรไป ถึงใคร เมื่อไหร่ ── */
   const DET = {};
   function openDetail(id) {
@@ -36814,7 +36828,7 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
     const b = e.target.closest('[data-act]');
     if (!b) { const tr = e.target.closest('tbody tr[data-id]'); if (tr && !e.target.closest('input,button,a,select,label')) openDetail(tr.dataset.id); return; }
     const act = b.dataset.act, r = LOG.find(x => String(x.id) === String(b.dataset.id));
-    if (act === 'reload') { b.disabled = true; const okR = await loadLog(); toast(okR ? 'โหลดรายการล่าสุดแล้ว' : 'โหลดรายการไม่สำเร็จ ตรวจอินเทอร์เน็ต หรือ Web App URL', okR ? 'success' : 'error'); return; }
+    if (act === 'reload') { b.disabled = true; const lw = loadingPop('กำลังโหลดรายการล่าสุด…', 'ดึงข้อมูลจากชีต RFQ LOG'); const t0 = Date.now(); const okR = await loadLog(); await new Promise(z => setTimeout(z, Math.max(0, 450 - (Date.now() - t0)))); lw(); toast(okR ? 'โหลดรายการล่าสุดแล้ว' : 'โหลดรายการไม่สำเร็จ ตรวจอินเทอร์เน็ต หรือ Web App URL', okR ? 'success' : 'error'); return; }
     if (!r) return;
     if (act === 'remind') {
       if (!await ask({ title: 'ส่งอีเมลทวงใบเสนอราคาถึง ' + r.maker + '?', sub: (r.bounce ? '⚠ อีเมลนี้เคยส่งไม่ถึง (' + r.bounce + ') ควรแก้อีเมล Maker แล้วส่ง RFQ ใหม่ ไม่ใช่ทวง\n\n' : '') + 'ถึง ' + r.email + ' · Model ' + (r.model || '—') + ' · ส่ง RFQ ไปเมื่อ ' + dmy(r.sentAt), ok: 'ส่งอีเมลทวง' })) return;
