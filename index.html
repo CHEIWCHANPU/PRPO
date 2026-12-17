@@ -36372,9 +36372,9 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
         const tryPost = async pad => { try { const r3 = await fetch(wurl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token: tok(), action: 'getRfqSigs' }, pad)) }); const t3 = await r3.text(); return /^\s*\{/.test(t3) ? '✓' : '✗(' + r3.status + ')'; } catch (e3) { return '✗'; } };
         // ยิงคำขอ "บันทึกลายเซ็น" ตัวเดียวกันเป๊ะ แต่ใช้รหัสล็อกอินปลอม → เซิร์ฟเวอร์ปฏิเสธ ไม่บันทึกอะไร (แยกว่าโดนกั้นเพราะเนื้อหา หรือเพราะอย่างอื่น)
         const tryRaw = async o => { try { const r3 = await fetch(wurl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) }); const t3 = await r3.text(); return /^\s*\{/.test(t3) ? '✓' : '✗(' + r3.status + ')'; } catch (e3) { return '✗'; } };
-        const fake = Object.assign({ token: 'x' }, body), noId = Object.assign({}, fake); delete noId.id; const noQ = Object.assign({}, fake); delete noQ._quiet;
+        const fake = Object.assign({ token: 'x' }, body), noId = Object.assign({}, fake); delete noId.id;
         diag = ' · POST เล็ก ' + await tryPost({}) + ' · +รูป ' + await tryPost({ pad: String(body.img || '') }) + ' · +ข้อความ ' + await tryPost({ pad2: String(body.text || '') })
-          + ' · ตัวเดียวกัน(รหัสปลอม) ' + await tryRaw(fake) + ' · ไม่มีid ' + await tryRaw(noId) + ' · ไม่มีquiet ' + await tryRaw(noQ)
+          + ' · ตัวเดียวกัน(รหัสปลอม) ' + await tryRaw(fake) + ' · ไม่มีid ' + await tryRaw(noId)
           + ' · id=' + String(body.id || '-') + ' · รูป ' + Math.round(String(body.img || '').length / 1024) + 'KB ข้อความ ' + String(body.text || '').length + ' ตัว';
       }
       const tail = ' [' + (body.action || '?') + ' · ' + why + ' · ' + probe + diag + ' · URL …' + wurl().replace(/\/exec.*$/, '').slice(-8) + ']';
