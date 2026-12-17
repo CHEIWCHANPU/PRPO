@@ -36714,7 +36714,7 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
       b.disabled = true;
       const pg = progress({ title: 'ส่งอีเมลทวงใบเสนอราคา', doneTitle: 'ส่งอีเมลทวงแล้ว', items: [{ code: r.maker, sub: 'ถึง ' + (r.email || '—') }] });
       pg.start(); pg.set(0, 'work', 'กำลังส่งอีเมลถึง ' + (r.email || '—') + '…');
-      try { const j = await post({ action: 'remindRfq', id: r.id, replyTo: LS.get(K_REPLY, '') }); Object.assign(r, j.data || {}); pg.set(0, 'ok', 'ส่งแล้ว → ' + (r.email || '—')); pg.finish('ส่งอีเมลทวงถึง ' + r.maker + ' แล้ว'); }
+      try { const j = await post(Object.assign({ action: 'remindRfq', id: r.id, replyTo: LS.get(K_REPLY, '') }, remindSig(r))); Object.assign(r, j.data || {}); pg.set(0, 'ok', (j.threaded ? 'ตอบกลับในอีเมลเดิม → ' : 'ส่งแล้ว → ') + (r.email || '—')); pg.finish('ส่งอีเมลทวงถึง ' + r.maker + ' แล้ว'); }
       catch (err) { pg.set(0, 'err', err.message); pg.finish('ทวงไม่สำเร็จ', true); }
       LS.set(K_LOG, LOG); draw(); return;
     }
@@ -36748,6 +36748,9 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
     ['sarabun', 'TH Sarabun New', "'TH Sarabun New','TH SarabunPSK',Tahoma,sans-serif"], ['angsana', 'Angsana New', "'Angsana New',Tahoma,serif"], ['cordia', 'Cordia New', "'Cordia New',Tahoma,sans-serif"]];
   const SIZES = [12, 14, 16, 18, 20, 22];
   const fmtKey = () => sigKey().replace('_sig_', '_fmt_');
+  // ลายเซ็นที่เลือกไว้ล่าสุด (ตัวเดียวกับตอนส่ง RFQ) สำหรับอีเมลทวง — ปิดลายเซ็นไว้ = ไม่ใส่
+  const remindSig = r => { const S = getSig(), F = getFmt(); if (!S.on) return { sig: '', sigImg: '' };
+    return { font: F.font, size: F.size, sig: fill(S.text, { code: r.maker, attn: r.attn }, { model: r.model, parts: r.items, due: r.due, cat: r.cat, by: meName() }), sigImg: S.img ? S.img.slice(S.img.indexOf(',') + 1) : '' }; };
   const getFmt = () => { const f = Object.assign({ font: 'tahoma', size: 14 }, LS.get(fmtKey(), {})); if (!FONTS.some(x => x[0] === f.font)) f.font = 'tahoma'; if (!SIZES.includes(+f.size)) f.size = 14; return f; };
   const fontCss = k => (FONTS.find(x => x[0] === k) || FONTS[0])[2];
   const mk = h => h.replace(/==(.+?)==/g, '<span style="background:#FFFF00">$1</span>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
