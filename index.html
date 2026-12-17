@@ -36221,6 +36221,13 @@ body.dark-theme #rfqTrack .st.late{color:#0B1430}
 #rfqTrack .tk-mon.on{border-color:var(--accent);color:var(--accent);background-color:color-mix(in srgb,var(--accent) 8%,var(--surface))}
 #rfqTrack .tk-mon:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #rfqTrack tbody tr[data-id]{cursor:pointer}
+#rfqTrack tr.tk-grp td{background:color-mix(in srgb,var(--accent) 6%,var(--surface));border-bottom:1px solid var(--border);padding-top:.45rem;padding-bottom:.45rem}
+#rfqTrack .tk-gt{display:flex;align-items:baseline;gap:.55rem;border:0;background:none;color:var(--text);font:700 .86rem var(--font);cursor:pointer;padding:0;text-align:left;white-space:normal}
+#rfqTrack .tk-gt .ar{color:var(--accent);width:.8rem;display:inline-block}
+#rfqTrack .tk-gt b{color:var(--accent)}
+#rfqTrack .tk-gt .gm{font:500 .76rem var(--font);color:var(--muted)}
+#rfqTrack .tk-gt em{font-style:normal;color:var(--accent);font-weight:700}
+#rfqTrack .tk-gt:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
 #rfqTrack tbody tr[data-id]:hover td{background:color-mix(in srgb,var(--accent) 5%,transparent)}
 #rfqTrack tbody tr[data-id]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #rfqTrack tbody tr[data-id]:hover td.mk b{color:var(--accent)}
@@ -36656,6 +36663,17 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
   const ymOf = v => { const d = new Date(v); return isNaN(d) ? '' : d.getFullYear() + '-' + pad(d.getMonth() + 1); };
   const inMon = r => { if (!mon) return true; const ym = ymOf(r.sentAt); return mon[0] === 'y' ? ym.slice(0, 4) === mon.slice(1) : ym === mon; };
   const monLabel = m => !m ? 'ทุกเดือน' : m[0] === 'y' ? 'ทั้งปี ' + (+m.slice(1) + 543) : TH_MON[+m.slice(5) - 1] + ' ' + (+m.slice(0, 4) + 543);
+  const ss = (k, d) => { try { return sessionStorage.getItem(k) || d; } catch (e) { return d; } }, ssSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} };
+  let mdl = ss('ccip_rfq_mdl', '');   // '' = ทุก Model
+  const GCOL = new Set(JSON.parse(ss('ccip_rfq_gcol', '[]')));   // กลุ่ม Model ที่พับไว้
+  const mKey = r => String(r.model || '').trim() || '—';
+  function mdlSelect() {
+    const n = {}; LOG.filter(inMon).forEach(r => { const k = mKey(r); n[k] = (n[k] || 0) + 1; });
+    const ks = Object.keys(n).sort((a, b) => (a === '—') - (b === '—') || a.localeCompare(b, 'th', { numeric: true }));
+    if (mdl && !n[mdl]) mdl = '';
+    const o = (v, t) => `<option value="${esc(v)}"${v === mdl ? ' selected' : ''}>${esc(t)}</option>`;
+    return `<select class="tk-mon${mdl ? ' on' : ''}" id="tkMdl" aria-label="กรอง Model" title="ดูเฉพาะ Model">${o('', 'ทุก Model (' + ks.length + ')')}${ks.map(k => o(k, 'Model ' + k + ' (' + n[k] + ')')).join('')}</select>`;
+  }
   function monSelect() {
     const n = {}; LOG.forEach(r => { const ym = ymOf(r.sentAt); if (ym) n[ym] = (n[ym] || 0) + 1; });
     const yms = Object.keys(n).sort().reverse(), yrs = [...new Set(yms.map(k => k.slice(0, 4)))];
@@ -36691,7 +36709,7 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
     try { sessionStorage.setItem('ccip_rfq_view', v); } catch (e) {}
     if (v === 'track' && loaded) { draw(); if (Date.now() - logAt > 60000) loadLog(); }
   }
-  function trackSets() { const L = LOG.filter(inMon), w = L.filter(r => r.status === 'wait');
+  function trackSets() { const L = LOG.filter(r => inMon(r) && (!mdl || mKey(r) === mdl)), w = L.filter(r => r.status === 'wait');
     return { wait: w, late: w.filter(isLate), bounce: w.filter(r => r.bounce), done: L.filter(r => r.status === 'done'), all: L }; }
   const hm = v => { const d = new Date(v); return isNaN(d) ? '' : dmy(v) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   function stCell(r) {
@@ -36710,18 +36728,21 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
     const rows = (sets[flt] || LOG).slice().sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt))).slice(0, 100);
     const vis = new Set(rows.map(r => String(r.id))); [...TSEL].forEach(id => { if (!vis.has(id)) TSEL.delete(id); }); const nSel = TSEL.size;
     const cnt = document.getElementById('rfqTrackCount'), wAll = LOG.filter(r => r.status === 'wait').length; if (cnt) cnt.textContent = wAll ? wAll : '';
-    const monSel = monSelect();
+    const monSel = monSelect() + mdlSelect();
     const seg = [['wait', 'รอตอบ', wait.length], ['late', 'เกินกำหนด', late.length]].concat(bnc.length ? [['bounce', 'ส่งไม่ถึง', bnc.length]] : [], [['done', 'ได้รับแล้ว', done.length], ['all', 'ทั้งหมด', sets.all.length]]);
     p.innerHTML = `<div class="tk-h"><h3>ติดตามใบเสนอราคา<small>${wait.length ? 'รอตอบ ' + wait.length + ' ราย' + (late.length ? ' · เกินกำหนด ' + late.length : '') + (wait.filter(r => r.confirmedAt).length ? ' · ยืนยันรับแล้ว ' + wait.filter(r => r.confirmedAt).length : '') : 'ไม่มีรายการค้าง'}${bnc.length ? ' · <span class="bad">ส่งไม่ถึง ' + bnc.length + '</span>' : ''}</small></h3>
       <div class="tk-seg" role="group" aria-label="กรองสถานะ">${monSel}${seg.map(([k, l, n]) => `<button type="button" data-f="${k}" class="${k === flt ? 'on' : ''}${k === 'bounce' ? ' bad' : ''}" aria-pressed="${k === flt}">${l}<i>${n}</i></button>`).join('')}<button type="button" data-act="reload" title="โหลดใหม่">↻</button></div>${rows.length ? `<button type="button" class="tk-del out" data-act="delall" title="ลบทุกรายการที่แสดงในตารางนี้">ลบทั้งหมด (${rows.length})</button>` : ''}<button type="button" class="gx-btn primary tk-send" onclick="RFQSend.open()">ส่ง RFQ ถึง Maker</button></div>
       <div class="tk-selbar"${nSel ? '' : ' hidden'}><span>เลือก ${nSel} รายการ</span><button type="button" class="tk-clr" data-act="selnone">ยกเลิกการเลือก</button><button type="button" class="tk-del" data-act="delsel">ลบที่เลือก (${nSel})</button></div>
-      ${rows.length ? `<div class="tk-wrap"><table><thead><tr><th class="tk-ck"><input type="checkbox" data-ck="all" aria-label="เลือกทั้งหมด"${nSel && nSel === rows.length ? ' checked' : ''}></th><th>ส่งเมื่อ</th><th>Maker</th><th>ประเภทงาน · Model</th><th>กำหนดส่ง</th><th>รอมา</th><th>สถานะ</th><th></th></tr></thead><tbody>${rows.map(r => {
+      ${rows.length ? `<div class="tk-wrap"><table><thead><tr><th class="tk-ck"><input type="checkbox" data-ck="all" aria-label="เลือกทั้งหมด"${nSel && nSel === rows.length ? ' checked' : ''}></th><th>ส่งเมื่อ</th><th>Maker</th><th>ประเภทงาน · Model</th><th>กำหนดส่ง</th><th>รอมา</th><th>สถานะ</th><th></th></tr></thead>${groupRows(rows).map(([g, gr]) => {
+        const col = GCOL.has(g), gw = gr.filter(r => r.status === 'wait'), gl = gw.filter(isLate).length, gc = gw.filter(r => r.confirmedAt).length, gs = gr.filter(r => TSEL.has(String(r.id))).length;
+        const head = `<tr class="tk-grp${col ? ' col' : ''}"><td class="tk-ck"><input type="checkbox" data-ck="g:${esc(g)}" aria-label="เลือกทั้งกลุ่ม Model ${esc(g)}"${gs && gs === gr.length ? ' checked' : ''}></td><td colspan="7"><button type="button" class="tk-gt" data-grp="${esc(g)}" aria-expanded="${!col}"><span class="ar" aria-hidden="true">${col ? '▸' : '▾'}</span><b>Model ${esc(g)}</b><span class="gm">${gr.length} ราย${gw.length ? ' · รอตอบ ' + gw.length : ''}${gc ? ' · ยืนยันรับ ' + gc : ''}${gl ? ' · <em>เกินกำหนด ' + gl + '</em>' : ''} · ส่งล่าสุด ${dmy(gr[0].sentAt)}</span></button></td></tr>`;
+        return `<tbody class="tk-g">${head}${col ? '' : gr.map(r => {
         const st = stCell(r);
         const waited = r.status === 'wait' ? dayDiff(r.sentAt, new Date()) + ' วัน' : '—';
         const acts = r.status === 'wait' ? `<button type="button" data-act="remind" data-id="${esc(r.id)}" title="ส่งอีเมลทวงถึง ${esc(r.email)}">ทวง${r.chaseCount ? ' (' + r.chaseCount + ')' : ''}</button><button type="button" data-act="done" data-id="${esc(r.id)}">ได้รับแล้ว</button><button type="button" data-act="cancel" data-id="${esc(r.id)}" title="ยกเลิกรายการนี้">ยกเลิก</button>` : (r.status !== 'wait' ? `<button type="button" data-act="reopen" data-id="${esc(r.id)}">เปิดใหม่</button>` : '');
         const on = TSEL.has(String(r.id));
         return `<tr class="${on ? 'sel' : ''}" data-id="${esc(r.id)}" tabindex="0" title="คลิกเพื่อดูว่าส่งอะไรไป"><td class="tk-ck"><input type="checkbox" data-ck="${esc(r.id)}" aria-label="เลือก ${esc(r.maker)}"${on ? ' checked' : ''}></td><td>${dmy(r.sentAt)}</td><td class="mk"><b>${esc(r.maker)}</b><span>${esc(r.attn || '')}</span></td><td class="sub">${esc(r.catLabel || catLabel(r.cat))} · ${esc(r.model || '—')} · ${r.items || 0} รายการ</td><td>${dmy(r.due)}</td><td class="days">${waited}</td><td>${st}</td><td><div class="acts">${acts}</div></td></tr>`;
-      }).join('')}</tbody></table></div>` : `<div class="tk-empty">${LOG.length ? (mon ? 'ไม่มีรายการในสถานะนี้ ช่วง ' + monLabel(mon) : 'ไม่มีรายการในสถานะนี้') : 'ยังไม่มีการส่ง RFQ — กรอกแบบฟอร์ม แล้วกด "ส่ง RFQ ถึง Maker"'}</div>`}`;
+      }).join('')}</tbody>`; }).join('')}</table></div>` : `<div class="tk-empty">${LOG.length ? (mon ? 'ไม่มีรายการในสถานะนี้ ช่วง ' + monLabel(mon) : 'ไม่มีรายการในสถานะนี้') : 'ยังไม่มีการส่ง RFQ — กรอกแบบฟอร์ม แล้วกด "ส่ง RFQ ถึง Maker"'}</div>`}`;
   }
   /* ── รายละเอียดรายการ: ส่งอะไรไป ถึงใคร เมื่อไหร่ ── */
   const DET = {};
@@ -36759,11 +36780,17 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
         .catch(err => { if (!ov.isConnected) return; bd.className = 'bd err'; bd.innerHTML = 'โหลดข้อความไม่สำเร็จ: ' + esc(err.message) + ' <button type="button" class="gx-btn ghost" style="margin-left:.4rem">ลองใหม่</button>'; $('button', bd).onclick = load; }); };
     load();
   }
+  function groupRows(rows) {   // จัดกลุ่มตาม Model · กลุ่มที่ส่งล่าสุดขึ้นก่อน
+    const m = new Map(); rows.forEach(r => { const k = mKey(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+    return [...m.entries()];
+  }
   function visRows() { const sets = trackSets();
     return (sets[flt] || LOG).slice().sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt))).slice(0, 100); }
   function onPanelChange(e) {
+    if (e.target.id === 'tkMdl') { mdl = e.target.value; ssSet('ccip_rfq_mdl', mdl); TSEL.clear(); draw(); const m = document.getElementById('tkMdl'); if (m) m.focus(); return; }
     if (e.target.id === 'tkMon') { mon = e.target.value; try { sessionStorage.setItem('ccip_rfq_mon', mon); } catch (x) {} TSEL.clear(); draw(); const m = document.getElementById('tkMon'); if (m) m.focus(); return; }
     const c = e.target.closest('[data-ck]'); if (!c) return;
+    if (c && c.dataset.ck.slice(0, 2) === 'g:') { const g = c.dataset.ck.slice(2); visRows().filter(r => mKey(r) === g).forEach(r => c.checked ? TSEL.add(String(r.id)) : TSEL.delete(String(r.id))); draw(); return; }
     if (c.dataset.ck === 'all') { const rs = visRows(); if (c.checked) rs.forEach(r => TSEL.add(String(r.id))); else TSEL.clear(); }
     else c.checked ? TSEL.add(c.dataset.ck) : TSEL.delete(c.dataset.ck);
     draw(); const a = document.querySelector('#rfqTrack [data-ck="all"]'); if (a) a.indeterminate = TSEL.size > 0 && !a.checked;
@@ -36777,6 +36804,7 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
     LS.set(K_LOG, LOG.slice(0, 300)); draw(); toast('ลบแล้ว ' + ids.length + ' รายการ', 'success');
   }
   async function onPanelClick(e) {
+    const gt = e.target.closest('[data-grp]'); if (gt) { const g = gt.dataset.grp; GCOL.has(g) ? GCOL.delete(g) : GCOL.add(g); ssSet('ccip_rfq_gcol', JSON.stringify([...GCOL])); draw(); const nb = [...document.querySelectorAll('#rfqTrack [data-grp]')].find(x => x.dataset.grp === g); if (nb) nb.focus(); return; }
     const f = e.target.closest('[data-f]'); if (f) { flt = f.dataset.f; TSEL.clear(); draw(); return; }
     const da = e.target.closest('[data-act]');
     if (da && da.dataset.act === 'selnone') { TSEL.clear(); draw(); return; }
