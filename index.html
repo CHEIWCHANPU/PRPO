@@ -11317,7 +11317,7 @@ function parseThaiDate(str) {
  if (!str) return null;
  const parts = String(str).split('/');
  if (parts.length !== 3) return null;
- const d = parseInt(parts[0]), m = parseInt(parts[1]) - 1, y = parseInt(parts[2]);
+ const d = parseInt(parts[0]), m = parseInt(parts[1]) - 1; let y = parseInt(parts[2]); if (y > 2400) y -= 543; else if (y >= 0 && y < 100) y = y >= 50 ? y + 2500 - 543 : y + 2000;
  if (isNaN(d) || isNaN(m) || isNaN(y)) return null;
  const date = new Date(y, m, d); date.setHours(0,0,0,0);
  return date;
@@ -11855,7 +11855,7 @@ async function updateItemsStatus(rowIndexes, newStatus) {
  for (const item of items) {
  const fields = ['partNo','partName','model','volume','receivedQty','prDate','dueDate','actualDate','location','status','maker','poNo','note','prLink','prFileName'];
  const params = {}; fields.forEach(f => { params[f] = item[f] ?? ''; });
- const p = new URLSearchParams({ action:'edit', rowIndex:item.rowIndex, ...params });
+ const p = new URLSearchParams({ action:'edit', rowIndex:item.rowIndex, ...params, expectPart: String(item.partNo || '') });
  try {
  const res = await fetch(WEB_APP_URL + '?' + p.toString());
  const json = await res.json();
@@ -14062,7 +14062,7 @@ async function saveItem() {
  const rowIndex = document.getElementById('editRowIndex').value;
  const params = {};
  ['partNo','partName','model','volume','receivedQty','prDate','dueDate','actualDate','location','status','maker','poNo','note','prLink','prFileName'].forEach(f => { params[f] = document.getElementById('f-' + f).value; });
- const isEdit = !!(rowIndex && editingItem);
+ const isEdit = !!(rowIndex && editingItem); const _expPart = isEdit ? String(editingItem.partNo || '') : null;
  if (!validateForm(params, isEdit)) return;
  if (rowIndex && editingItem) {
  const idx = allData.findIndex(r => r.rowIndex === parseInt(rowIndex));
@@ -14076,7 +14076,7 @@ async function saveItem() {
  closeModal(); processData();
  if (WEB_APP_URL) {
  const action = rowIndex ? 'edit' : 'add';
- const p = new URLSearchParams({ action, rowIndex, ...params });
+ const p = new URLSearchParams({ action, rowIndex, ...params, ...(_expPart !== null ? { expectPart: _expPart } : {}) });
  // เดิมโค้ดจุดนี้แค่ await fetch(...) เฉยๆ โดยไม่อ่าน response เลย — ถ้า server ตอบ
  // {success:false, error:...} กลับมา (เช่น validation พังฝั่ง Apps Script) ผู้ใช้จะไม่มีทางรู้เลย
  // เพราะไม่มีการโยน error ออกมาให้ catch จับ ตอนนี้เช็ค json.success ด้วยเสมอ
@@ -14098,7 +14098,7 @@ async function deleteItem(rowIndex) {
  processData();
  if (WEB_APP_URL) {
  try {
- const res = await fetch(WEB_APP_URL + '?action=del&rowIndex=' + rowIndex);
+ const res = await fetch(WEB_APP_URL + '?action=del&rowIndex=' + rowIndex + (delItem ? '&expectPart=' + encodeURIComponent(delItem.partNo || '') : ''));
  const json = await res.json();
  if (!json.success) showResultModal('ลบไม่สำเร็จ', 'error', json.error || 'รายการถูกลบจากหน้าจอแล้ว แต่อาจยังไม่ถูกลบในระบบ');
  else showResultModal('ลบรายการสำเร็จ', 'success');
@@ -21849,7 +21849,7 @@ function endTour() {
     const m = String(s || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
     if (!m) return '';
     let d = +m[1], mo = +m[2], y = +m[3];
-    if (y < 100) y += 2000;
+    if (y < 100) y = y >= 50 ? y + 2500 - 543 : y + 2000;   // 2 หลัก: 50–99 = พ.ศ. (69 → 2569 → 2026), 0–49 = ค.ศ.
     if (y > 2400) y -= 543;                       // รองรับปี พ.ศ.
     const dt = new Date(y, mo - 1, d);
     return dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d ? `${d}/${mo}/${y}` : '';
