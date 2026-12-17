@@ -9579,6 +9579,7 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
         <button class="rfq-chip" data-cat="zinc" onclick="RFQ.pick('zinc','ชุบซิงค์')">ชุบซิงค์<i></i></button>
         <button class="rfq-chip" data-cat="edp" onclick="RFQ.pick('edp','ชุบ EDP')">ชุบ EDP<i></i></button>
         <button class="rfq-chip" data-cat="chrome" onclick="RFQ.pick('chrome','ชุบโครเมี่ยม')">ชุบโครเมี่ยม<i></i></button>
+        <button class="rfq-chip" data-cat="anodic" onclick="RFQ.pick('anodic','ชุบสี Anodic')">ชุบสี Anodic<i></i></button>
         <button class="rfq-chip" data-cat="form" onclick="RFQ.pick('form','งานขึ้นรูป')">งานขึ้นรูป<i></i></button>
         <button class="rfq-chip" data-cat="polish" onclick="RFQ.pick('polish','งานขัด')">งานขัด<i></i></button>
         <button class="rfq-chip" data-cat="wire" onclick="RFQ.pick('wire','งานลวด')">งานลวด<i></i></button>
@@ -23370,7 +23371,7 @@ function endTour() {
     print() { const a = this.api(); if (a) a.print(); },
     pdf() { const a = this.api(); if (a) { toast('กำลังสร้างไฟล์ PDF…', 'info'); a.pdf(); } },
     /* ── รายชื่อ Maker ต่อประเภทงาน: เพิ่ม / แก้ไข / ลบ ── */
-    CATS: [['mc', 'งาน M/C'], ['zinc', 'ชุบซิงค์'], ['edp', 'ชุบ EDP'], ['chrome', 'ชุบโครเมี่ยม'], ['form', 'งานขึ้นรูป'], ['polish', 'งานขัด'], ['wire', 'งานลวด'], ['fold', 'งานพับ'], ['rubber', 'งาน Rubber'], ['forging', 'งานขึ้นรูปร้อน'], ['heat', 'งานชุบแข็ง'], ['nut', 'NUT&BOLT']],
+    CATS: [['mc', 'งาน M/C'], ['zinc', 'ชุบซิงค์'], ['edp', 'ชุบ EDP'], ['chrome', 'ชุบโครเมี่ยม'], ['anodic', 'ชุบสี Anodic'], ['form', 'งานขึ้นรูป'], ['polish', 'งานขัด'], ['wire', 'งานลวด'], ['fold', 'งานพับ'], ['rubber', 'งาน Rubber'], ['forging', 'งานขึ้นรูปร้อน'], ['heat', 'งานชุบแข็ง'], ['nut', 'NUT&BOLT']],
     MK_KEY: 'ccip_rfq_makers',
     makers: null, shared: null,
     localMakers() { try { const c = JSON.parse(localStorage.getItem(this.MK_KEY) || 'null'); return c && c.data ? c.data : null; } catch (e) { return null; } },
@@ -34663,7 +34664,7 @@ html body:not(#_) .sp-jt.none{--h:#94A3B8;font-weight:600;border-style:dashed}
 <script id="ccipJobTypeJs">
 (function () {
   const LSK = 'ccip_job_types_custom';
-  const BASE = ['งาน M/C', 'ชุบซิงค์', 'ชุบ EDP', 'ชุบโครเมี่ยม', 'งานขึ้นรูป', 'งานขัด', 'งานลวด', 'งานพับ', 'งาน Rubber', 'งานขึ้นรูปร้อน', 'งานชุบแข็ง', 'NUT&BOLT'];
+  const BASE = ['งาน M/C', 'ชุบซิงค์', 'ชุบ EDP', 'ชุบโครเมี่ยม', 'ชุบสี Anodic', 'งานขึ้นรูป', 'งานขัด', 'งานลวด', 'งานพับ', 'งาน Rubber', 'งานขึ้นรูปร้อน', 'งานชุบแข็ง', 'NUT&BOLT'];
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const split = v => String(v || '').split(/\s*[,;|\n]\s*/).map(x => x.trim()).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
