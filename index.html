@@ -36366,7 +36366,13 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
       const why = e && e.name === 'AbortError' ? 'หมดเวลารอ' : String((e && e.message) || e || '');
       let probe = 'ทดสอบอ่านข้อมูลไม่ผ่าน';
       try { const r2 = await fetch(wurl() + '?action=getRfqLog&_ts=' + Date.now(), { cache: 'no-store' }); const t2 = await r2.text(); probe = /^\s*\{/.test(t2) ? 'ทดสอบอ่านข้อมูลผ่าน' : 'ทดสอบอ่านข้อมูลได้หน้าเว็บแทนข้อมูล'; } catch (e2) {}
-      const tail = ' [' + (body.action || '?') + ' · ' + why + ' · ' + probe + ' · URL …' + wurl().replace(/\/exec.*$/, '').slice(-8) + ']';
+      let diag = '';
+      if (/ผ่าน$/.test(probe) && !/ไม่ผ่าน/.test(probe) && body.action === 'saveRfqSig') {
+        // แยกสาเหตุ: ยิง POST แบบอ่านอย่างเดียว (ไม่บันทึกอะไร) 3 แบบ — เล็ก / แนบรูปเท่าลายเซ็น / แนบข้อความเท่าลายเซ็น
+        const tryPost = async pad => { try { const r3 = await fetch(wurl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token: tok(), action: 'getRfqSigs' }, pad)) }); const t3 = await r3.text(); return /^\s*\{/.test(t3) ? '✓' : '✗(' + r3.status + ')'; } catch (e3) { return '✗'; } };
+        diag = ' · POST เล็ก ' + await tryPost({}) + ' · +รูป ' + await tryPost({ pad: String(body.img || '') }) + ' · +ข้อความ ' + await tryPost({ pad2: String(body.text || '') }) + ' · รูป ' + Math.round(String(body.img || '').length / 1024) + 'KB ข้อความ ' + String(body.text || '').length + ' ตัว';
+      }
+      const tail = ' [' + (body.action || '?') + ' · ' + why + ' · ' + probe + diag + ' · URL …' + wurl().replace(/\/exec.*$/, '').slice(-8) + ']';
       if (/ผ่าน$/.test(probe) && !/ไม่ผ่าน/.test(probe)) throw new Error('คำขอนี้ส่งไม่ผ่าน แต่ระบบยังอ่านข้อมูลได้ — ลองอีกครั้ง ถ้ายังไม่ได้ ให้ส่งข้อความนี้ให้ผู้ดูแล' + tail);
       throw new Error('เชื่อมต่อ Apps Script ไม่ได้ — ตรวจอินเทอร์เน็ต หรือ Apps Script ยังไม่ได้กดอนุญาตสิทธิ์ใหม่' + tail);
     }
