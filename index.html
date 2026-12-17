@@ -21034,7 +21034,7 @@ function prRenderDayTable(user){
  const dayLabel = (range && m !== prCalMonth) ? `<span style="font-size: 0.683rem;color:var(--muted)">${PR_MONTHS_TH[m].slice(0,3)}</span><br>${d}` : d;
  const todayChip = isToday ? `<span style="display:inline-block;margin-left:4px;padding:0 5px;border-radius:4px;background:var(--accent);color:#000;font-size: 0.588rem;font-weight:700;vertical-align:middle">วันนี้</span>` : '';
 
- rows+=`<tr data-today="${isToday?'1':'0'}" style="${rowBg};${leftBorder};border-bottom:1px solid var(--border)">
+ rows+=`<tr data-dk="${dk}" data-today="${isToday?'1':'0'}" style="${rowBg};${leftBorder};border-bottom:1px solid var(--border)">
  <td style="padding:5px 6px;font-weight:${isToday?'700':'500'};color:${dayColor};font-size: 0.84rem;line-height:1.3;text-align:center">${dayLabel}</td>
  <td style="padding:5px 6px;font-size: 0.756rem;color:${dayNameColor};white-space:nowrap">${PR_DAYS_FULL[dow]}${todayChip}</td>
  <td style="padding:4px 6px">
@@ -37363,6 +37363,150 @@ button.fc-c:hover{background:color-mix(in srgb,var(--fc) 10%,transparent)}
 .fc-empty{font-size:.76rem;color:var(--dx-sub);padding:.8rem;border:1px dashed var(--dx-line);border-radius:10px;text-align:center}
 @media (max-width:760px){.fc-wrap{grid-template-columns:1fr;padding:.7rem}.fc-cal{max-width:340px;width:100%;justify-self:center;box-sizing:border-box}.fc-list{max-height:none}}
 </style>
+<style id="attDraftCss">
+/* Time Attendance: กรอกตัวเลข/หมายเหตุก่อน แล้วกด "บันทึก" ครั้งเดียว */
+.prd-bar{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;font:600 .74rem var(--font,inherit)}
+.prd-bar .prd-st{color:var(--muted)}
+.prd-bar.dirty .prd-st{color:var(--accent);font-weight:700}
+.prd-btn{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:.38rem .8rem;font:700 .76rem var(--font,inherit);cursor:pointer;white-space:nowrap}
+.prd-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+body.dark-theme .prd-btn.primary{color:#0B1430}
+.prd-btn:disabled{opacity:.45;cursor:not-allowed}
+.prd-btn:not(:disabled):hover{filter:brightness(1.06)}
+.prd-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.prd-quick{display:flex;gap:.45rem;align-items:center;margin-top:.6rem}
+.prd-quick .prd-btn.primary{flex:1;padding:.5rem .8rem;font-size:.8rem}
+.prd-quick-wrap .prd-st{font:600 .68rem var(--font,inherit);color:var(--muted);margin-top:.35rem;display:block}
+.prd-quick-wrap .prd-st.dirty{color:var(--accent)}
+#pr-day-table tr.prd-dirty>td{background:color-mix(in srgb,var(--accent) 9%,transparent)!important}
+#pr-day-table tr.prd-dirty>td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+#pr-day-table tr.prd-dirty>td:nth-child(2)::after{content:"ยังไม่บันทึก";display:block;font:700 .6rem var(--font,inherit);color:var(--accent);margin-top:1px}
+.prd-today-dirty{color:var(--accent)!important}
+</style>
+<script id="attDraftJs">
+/* Time Attendance — ร่างก่อนบันทึก
+   เดิม: กด +/− หรือพิมพ์ตัวเลข/หมายเหตุ → บันทึกลงเครื่องและส่งขึ้นชีตทันที
+   ใหม่: ทุกการแก้ไขเก็บเป็น "ร่าง" ก่อน (แสดงในหน้าจอ แถวที่แก้มีแถบสีกำกับ)
+         กด "บันทึก" 1 ครั้ง → บันทึกทุกวันที่แก้ไว้ลงเครื่อง + ชีต / กด "ยกเลิก" → ทิ้งร่างทั้งหมด
+   ปุ่มแบบกลุ่ม (เติมทั้งเดือน / ล้างค่า) ยังบันทึกทันทีเหมือนเดิม */
+(function(){
+  if (typeof prGetRec !== 'function' || typeof prAdj !== 'function') return;
+  const PRD = {};   // 'userId|dk' → {work, ot, note}
+  const key = (uid, dk) => String(uid) + '|' + dk;
+  const same = (a, b) => (+(a.work||0)) === (+(b.work||0)) && (+(a.ot||0)) === (+(b.ot||0)) && String(a.note||'') === String(b.note||'');
+  const userOf = id => (typeof prUsers !== 'undefined' ? prUsers : []).find(u => u.id === id || String(u.id) === String(id));
+  const savedRec = (u, dk) => Object.assign({ work: 0, ot: 0, note: '' }, (u && u.records && u.records[dk]) || {});
+  const count = () => Object.keys(PRD).length;
+
+  const baseGet = prGetRec;
+  window.prGetRec = prGetRec = function(user, dk){
+    const d = user && PRD[key(user.id, dk)];
+    return d ? Object.assign({}, d) : baseGet(user, dk);
+  };
+  function draft(uid, dk){ const u = userOf(uid); if (!u) return null; const k = key(u.id, dk); if (!PRD[k]) PRD[k] = savedRec(u, dk); return { u, k, r: PRD[k] }; }
+  function settle(x){ if (same(x.r, savedRec(x.u, x.k.split('|')[1]))) delete PRD[x.k]; }
+  const r1 = v => Math.max(0, Math.round(v * 10) / 10);
+
+  window.prAdj = prAdj = function(dk, field, delta, userId){
+    const x = draft(userId, dk); if (!x) return;
+    x.r[field] = r1((+x.r[field] || 0) + delta); settle(x); prRefreshDetail(); ui();
+  };
+  window.prSetField = prSetField = function(dk, field, rawVal, userId){
+    const x = draft(userId, dk); if (!x) return;
+    let v = parseFloat(rawVal); if (isNaN(v) || v < 0) v = 0;
+    x.r[field] = r1(v); settle(x); prRefreshDetail(); ui();
+  };
+  window.prSetNote = prSetNote = function(dk, val, userId){
+    const x = draft(userId, dk); if (!x) return;
+    x.r.note = String(val || ''); settle(x); ui(); marks();
+  };
+  window.prToggleDay = prToggleDay = function(dk){
+    if (!prSelected) return;
+    const x = draft(prSelected.id, dk); if (!x) return;
+    x.r.work = (+x.r.work || 0) > 0 ? 0 : 1; settle(x); prRefreshDetail(); ui();
+  };
+
+  function commit(){
+    // ช่องหมายเหตุที่กำลังพิมพ์อยู่ → เก็บเข้าร่างก่อน (กรณีกดบันทึกโดยยังไม่ออกจากช่อง)
+    const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && ae.closest('#page-payroll') && typeof ae.onchange === 'function') { try { ae.onchange({ target: ae }); } catch (e) {} }
+    const ks = Object.keys(PRD); if (!ks.length) { if (typeof showToast === 'function') showToast('ไม่มีรายการที่ต้องบันทึก', 'info'); return; }
+    let n = 0;
+    ks.forEach(k => {
+      const [uid, dk] = [k.slice(0, k.indexOf('|')), k.slice(k.indexOf('|') + 1)];
+      const u = userOf(uid); const rec = PRD[k]; delete PRD[k];
+      if (!u) return;
+      u.records[dk] = { work: +rec.work || 0, ot: +rec.ot || 0, note: String(rec.note || '') };
+      prSyncAttendanceToSheet(u.id, dk, u.records[dk]); n++;
+    });
+    prSave(); prRefreshDetail(); ui();
+    if (typeof showToast === 'function') showToast('บันทึกแล้ว ' + n + ' วัน', 'success');
+  }
+  async function discard(){
+    const n = count(); if (!n) return;
+    const q = { title: 'ยกเลิกการแก้ไข ' + n + ' วัน?', sub: 'ตัวเลขและหมายเหตุที่ยังไม่ได้บันทึกจะกลับเป็นค่าเดิม', ok: 'ยกเลิกการแก้ไข', no: 'กลับไปแก้ต่อ', danger: true };
+    const ok = (window.PU && PU.confirm) ? await PU.confirm(q) : window.confirm(q.title);
+    if (!ok) return;
+    Object.keys(PRD).forEach(k => delete PRD[k]); prRefreshDetail(); ui();
+  }
+  window.prDraftSave = commit; window.prDraftDiscard = discard; window.prDraftCount = count;
+
+  // ── ปุ่ม/แถบบันทึก ──
+  function mount(){
+    const page = document.getElementById('page-payroll'); if (!page) return;
+    // 1) การ์ด "บันทึกวันนี้แบบเร็ว"
+    const note = document.getElementById('pr-today-note');
+    if (note && !document.getElementById('prdQuick')) {
+      note.insertAdjacentHTML('afterend', '<div class="prd-quick-wrap"><div class="prd-quick" id="prdQuick"><button type="button" class="prd-btn primary" id="prdQuickSave">บันทึก</button><button type="button" class="prd-btn" id="prdQuickCancel">ยกเลิก</button></div><span class="prd-st" id="prdQuickSt"></span></div>');
+      note.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); prTodaySetNote(note.value); commit(); } });
+      note.addEventListener('input', () => { prTodaySetNote(note.value); });
+      document.getElementById('prdQuickSave').onclick = () => { prTodaySetNote(note.value); commit(); };
+      document.getElementById('prdQuickCancel').onclick = discard;
+    }
+    // 2) หัวตาราง "บันทึกรายวัน"
+    const tbl = document.getElementById('pr-day-table');
+    if (tbl && !document.getElementById('prdBar')) {
+      const head = [...page.querySelectorAll('span')].find(s => s.textContent.trim() === 'บันทึกรายวัน');
+      const row = head && head.parentElement && head.parentElement.parentElement;
+      if (row) {
+        const hint = [...row.children].find(c => /WD \(วัน\)/.test(c.textContent));
+        const bar = document.createElement('div'); bar.className = 'prd-bar'; bar.id = 'prdBar';
+        bar.innerHTML = '<span class="prd-st" id="prdSt"></span><button type="button" class="prd-btn" id="prdCancel">ยกเลิก</button><button type="button" class="prd-btn primary" id="prdSave">บันทึก</button>';
+        if (hint) hint.replaceWith(bar); else row.appendChild(bar);
+        document.getElementById('prdSave').onclick = commit;
+        document.getElementById('prdCancel').onclick = discard;
+      }
+    }
+    ui();
+  }
+  function marks(){
+    const uid = prSelected && prSelected.id;
+    document.querySelectorAll('#pr-day-table tr[data-dk]').forEach(tr => tr.classList.toggle('prd-dirty', uid != null && !!PRD[key(uid, tr.dataset.dk)]));
+    const tk = typeof prTodayKey === 'function' ? prTodayKey() : '';
+    const td = uid != null && !!PRD[key(uid, tk)];
+    ['pr-today-work-val', 'pr-today-ot-val'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('prd-today-dirty', td); });
+  }
+  function ui(){
+    const n = count();
+    const st = document.getElementById('prdSt'), bar = document.getElementById('prdBar');
+    if (st) st.textContent = n ? 'แก้ไข ' + n + ' วัน · ยังไม่ได้บันทึก' : 'บันทึกครบแล้ว';
+    if (bar) bar.classList.toggle('dirty', !!n);
+    ['prdSave', 'prdCancel', 'prdQuickCancel'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = !n; });
+    const qs = document.getElementById('prdQuickSave'); if (qs) { qs.disabled = !n; qs.textContent = n > 1 ? 'บันทึก (' + n + ' วัน)' : 'บันทึก'; }
+    const q = document.getElementById('prdQuickSt'); if (q) { q.textContent = n ? 'ยังไม่ได้บันทึก · กด "บันทึก" หรือ Enter' : 'ปรับตัวเลข/หมายเหตุ แล้วกด "บันทึก"'; q.classList.toggle('dirty', !!n); }
+    marks();
+  }
+  // render ใหม่ทุกครั้ง → ติดปุ่ม/ไฮไลต์ให้
+  const baseRefresh = prRefreshDetail;
+  window.prRefreshDetail = prRefreshDetail = function(){ const r = baseRefresh.apply(this, arguments); try { mount(); } catch (e) {} return r; };
+  window.addEventListener('beforeunload', e => { if (count()) { e.preventDefault(); e.returnValue = ''; } });
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || String(e.key).toLowerCase() !== 's') return;
+    const page = document.getElementById('page-payroll'); if (!page || !page.classList.contains('active') || !count()) return;
+    e.preventDefault(); commit();
+  });
+  try { mount(); } catch (e) {}
+})();
+</script>
 
 <script id="boot-end">(function(){function go(){setTimeout(function(){requestAnimationFrame(function(){window.__bootDone&&window.__bootDone();});},80);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script>
 </body>
