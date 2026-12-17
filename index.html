@@ -36028,9 +36028,9 @@ X.B(E,Y);return E}return J}())
 </script>
 <style id="ccipRfqSend">
 /* ส่ง RFQ ถึง Maker (อีเมลแนบ PDF) + ติดตามใบเสนอราคา — สีเดียวตามธีม */
-.rs-ov{position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;padding:5vh 16px 16px;opacity:0;transition:opacity .14s}
+.rs-ov{position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;padding:3vh 16px 16px;opacity:0;transition:opacity .14s}
 .rs-ov.in{opacity:1}
-.rs{width:min(680px,100%);max-height:90vh;display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--text);border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 60px -20px rgba(15,23,42,.45);overflow:hidden}
+.rs{width:min(680px,100%);max-height:94vh;display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--text);border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 60px -20px rgba(15,23,42,.45);overflow:hidden}
 .rs-h{flex:none;display:flex;gap:.6rem;align-items:flex-start;padding:1rem 1.1rem .7rem}
 .rs-h h3{margin:0;flex:1;font:700 1.02rem var(--font)}
 .rs-h h3 small{display:block;margin-top:.15rem;font:500 .76rem var(--font);color:var(--muted)}
@@ -36293,6 +36293,38 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
   .rs input,.rs select,.rs textarea{font-size:16px!important}
   #rfqTrack th:nth-child(4),#rfqTrack td:nth-child(4),#rfqTrack th:nth-child(5),#rfqTrack td:nth-child(5){display:none}
 }
+/* หน้าต่างส่ง RFQ: กว้างขึ้น 2 คอลัมน์ + หัวข้อพับเก็บได้ */
+.rs.rs-wide{width:min(1180px,100%)}
+.rs-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 1rem;align-items:start;padding-top:.15rem}
+.rs-col{min-width:0}
+@media (max-width:980px){.rs-cols{display:block}}
+.rs-wide .rs-list{max-height:min(380px,42vh)}
+.rs-wide textarea#rsBody{min-height:170px}
+.rs-sec{border:1px solid var(--border);border-radius:12px;margin:0 0 .7rem;background:var(--surface)}
+.rs-sec>summary{list-style:none;display:flex;align-items:center;gap:.55rem;padding:.6rem .8rem;cursor:pointer;user-select:none;border-radius:12px}
+.rs-sec>summary::-webkit-details-marker{display:none}
+.rs-sec>summary:hover{background:color-mix(in srgb,var(--accent) 4%,transparent)}
+.rs-sec>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.rs-sec[open]>summary{border-bottom:1px solid var(--border);border-radius:12px 12px 0 0}
+.rs-sec .rs-n{flex:none;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font:700 .7rem/20px var(--font);text-align:center;font-style:normal}
+body.dark-theme .rs-sec .rs-n{color:#0B1430}
+.rs-sec .rs-st{font:700 .86rem var(--font);color:var(--text);white-space:nowrap}
+.rs-sec .rs-ss{margin-left:auto;min-width:0;font:500 .74rem var(--font);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.rs-sec .rs-ss.warn{color:var(--accent);font-weight:700}
+.rs-sec .rs-chev{flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 .2rem 0 .1rem;transition:transform .15s}
+.rs-sec:not([open]) .rs-chev{transform:rotate(-45deg)}
+.rs-sb{padding:.7rem .8rem .35rem}
+.rs-sec .rs-sig{border:0;padding:0;margin:0}
+.rs-sec .rs-list{margin-bottom:.55rem}
+.rs-h .rs-fold{flex:none;border:1px solid var(--border);background:transparent;color:var(--text);border-radius:10px;padding:0 .75rem;height:34px;font:600 .78rem var(--font);cursor:pointer;white-space:nowrap}
+.rs-h .rs-fold:hover{border-color:var(--accent);color:var(--accent)}
+/* ปุ่มบันทึก (ลายเซ็น / ฟอร์มข้อความ) */
+.rs-savebar{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin:.55rem 0 .4rem;padding:.55rem .65rem;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border));border-radius:12px;background:color-mix(in srgb,var(--accent) 4%,var(--surface))}
+.rs-savebar .gx-btn{padding:.45rem .85rem;font-size:.8rem}
+.rs-savebar .st{font:600 .76rem var(--font);color:var(--muted);margin-right:auto}
+.rs-savebar .st.dirty{color:var(--accent)}
+.rs-savebar kbd{font:600 .68rem var(--font);border:1px solid var(--border);border-radius:5px;padding:0 .3rem;color:var(--muted)}
+.rs-tplsave input{flex:1 1 200px;width:auto}
 </style>
 <script id="ccipRfqSendJs">
 (function () {
@@ -36706,7 +36738,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       if (j && j.success && Array.isArray(j.data)) { TPLS = j.data.concat(TPLS.filter(t => String(t.id).startsWith('L-'))); LS.set(K_TPLS, TPLS); } } catch (e) {}
   }
   async function saveTplServer(t) {
-    try { const j = await post(Object.assign({ action: 'saveRfqTemplate' }, t)); return { t: j.data, shared: true }; }
+    try { const j = await post(Object.assign({ action: 'saveRfqTemplate', _quiet: 1 }, t)); return { t: j.data, shared: true }; }
     catch (err) {
       if (!/ยังไม่รองรับ|Web App URL/.test(err.message)) throw err;
       const loc = Object.assign({}, t, { id: t.id && String(t.id).startsWith('L-') ? t.id : 'L-' + Date.now() });   // เซิร์ฟเวอร์ยังไม่อัปเดต → เก็บในเครื่องนี้ก่อน
@@ -36727,31 +36759,41 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     try { localStorage.removeItem(K_TPL); } catch (e) {}
     const due0 = new Date(); due0.setDate(due0.getDate() + 7);
     const ov = document.createElement('div'); ov.className = 'rs-ov';
-    ov.innerHTML = `<div class="rs" role="dialog" aria-modal="true" aria-labelledby="rsTitle">
-      <div class="rs-h"><h3 id="rsTitle">ส่ง RFQ ถึง Maker<small>Model ${esc(fi.model || '—')} · ${fi.parts} รายการ · แนบ PDF รายละ 1 ฉบับ (ใส่ชื่อ Maker แต่ละรายให้อัตโนมัติ)</small></h3><button type="button" class="rs-x" data-close aria-label="ปิด">×</button></div>
+    ov.innerHTML = `<div class="rs rs-wide" role="dialog" aria-modal="true" aria-labelledby="rsTitle">
+      <div class="rs-h"><h3 id="rsTitle">ส่ง RFQ ถึง Maker<small>Model ${esc(fi.model || '—')} · ${fi.parts} รายการ · แนบ PDF รายละ 1 ฉบับ (ใส่ชื่อ Maker แต่ละรายให้อัตโนมัติ)</small></h3><button type="button" class="rs-fold" id="rsFold">ย่อทุกหัวข้อ</button><button type="button" class="rs-x" data-close aria-label="ปิด">×</button></div>
       <div class="rs-b">
+        <div class="rs-cols"><div class="rs-col">
+        <details class="rs-sec" data-sec="mk" open><summary><i class="rs-n">1</i><span class="rs-st">เลือก Maker</span><span class="rs-ss" id="rsSs-mk"></span><span class="rs-chev" aria-hidden="true"></span></summary><div class="rs-sb">
         <div class="rs-row"><div><label class="rs-lb" for="rsCat">ประเภทงาน<button type="button" class="rs-mng" id="rsMng">เพิ่ม / แก้ไข Maker</button></label><select id="rsCat">${R.CATS.map(([k, l]) => `<option value="${k}"${k === cat ? ' selected' : ''}>${esc(l)} (${(data[k] || []).length} ราย · มีอีเมล ${withMail(k)})</option>`).join('')}</select></div>
           <div><label class="rs-lb" for="rsQ">ค้นหา Maker</label><input type="search" id="rsQ" placeholder="ชื่อ Maker หรือผู้ติดต่อ…" autocomplete="off"></div></div>
         <div class="rs-selbar"><span id="rsSelN">ยังไม่ได้เลือก</span><button type="button" id="rsAll">เลือกทั้งหมด</button><button type="button" id="rsNone">ล้างที่เลือก</button></div>
         <div class="rs-list" id="rsList" role="group" aria-label="เลือก Maker"></div>
-        <label class="rs-lb">ไฟล์แนบเพิ่ม (Drawing, CAD 3D) — แนบให้ทุก Maker ที่เลือก</label>
+        </div></details>
+        <details class="rs-sec" data-sec="files" open><summary><i class="rs-n">2</i><span class="rs-st">ไฟล์แนบเพิ่ม (Drawing, CAD 3D)</span><span class="rs-ss" id="rsSs-files"></span><span class="rs-chev" aria-hidden="true"></span></summary><div class="rs-sb">
         <div class="rs-drop" id="rsDrop" tabindex="0" role="button" aria-label="เลือกไฟล์แนบ"><span>ลากไฟล์มาวาง หรือ <b>เลือกไฟล์</b></span><span>PDF, DWG, STEP, IGES, X_T, ZIP · ไฟล์ละไม่เกิน 30 MB</span></div>
         <input type="file" id="rsFile" multiple hidden>
         <div class="rs-files" id="rsFiles"></div>
+        </div></details>
+        <details class="rs-sec" data-sec="mail" open><summary><i class="rs-n">3</i><span class="rs-st">กำหนดส่ง และอีเมล</span><span class="rs-ss" id="rsSs-mail"></span><span class="rs-chev" aria-hidden="true"></span></summary><div class="rs-sb">
         <div class="rs-row"><div><label class="rs-lb" for="rsDue">กำหนดส่งใบเสนอราคา</label><div class="rs-date"><input type="date" id="rsDue" value="${iso(due0)}"><span class="rs-dtxt" id="rsDueTxt" aria-hidden="true"></span></div></div>
           <div><label class="rs-lb" for="rsReply">อีเมลรับคำตอบ (Reply-To / CC) · ใส่ได้หลายอีเมล คั่นด้วย ,</label><input type="text" inputmode="email" id="rsReply" placeholder="เช่น purchase@cci.co.th, purchase_en2@cci.co.th" title="ใส่ได้หลายอีเมล คั่นด้วย ," value="${esc(LS.get(K_REPLY, ''))}"></div></div>
         <div class="rs-row"><div><label class="rs-lb" for="rsTestTo">อีเมลสำหรับส่งทดสอบ (ส่งถึงคุณเองเท่านั้น)</label><input type="email" id="rsTestTo" placeholder="อีเมลของคุณ" value="${esc(LS.get(K_TEST, '') || LS.get(K_REPLY, ''))}"></div>
           <div><label class="rs-lb">ชื่อผู้ส่ง (ที่ผู้รับเห็นในกล่องจดหมาย)</label><input type="text" value="${esc(fromName())}" readonly aria-label="ชื่อผู้ส่ง" title="ตั้งจากชื่อผู้ใช้ที่ล็อกอิน"></div></div>
+        </div></details>
+        </div><div class="rs-col">
+        <details class="rs-sec" data-sec="msg" open><summary><i class="rs-n">4</i><span class="rs-st">ข้อความอีเมล</span><span class="rs-ss" id="rsSs-msg"></span><span class="rs-chev" aria-hidden="true"></span></summary><div class="rs-sb">
         <div class="rs-tpl">
           <label class="rs-lb" for="rsTpl">ฟอร์มข้อความ</label>
           <div class="rs-tplrow"><select id="rsTpl"></select><button type="button" class="gx-btn ghost" id="rsEdit">แก้ไขข้อความ</button><button type="button" class="gx-btn ghost" id="rsDel" hidden>ลบฟอร์มนี้</button></div>
-          <div class="rs-tplsave" id="rsTplSave" hidden><input type="text" id="rsTplName" maxlength="60" placeholder="ชื่อฟอร์ม เช่น ฟอร์ม 1 – งานด่วน"><button type="button" class="gx-btn primary" id="rsSaveNew">บันทึกเป็นฟอร์มใหม่</button><button type="button" class="gx-btn ghost" id="rsSaveOver" hidden>บันทึกทับฟอร์มนี้</button><button type="button" class="gx-btn ghost" id="rsCancelEdit">ยกเลิกการแก้</button></div>
           <p class="rs-note" id="rsTplNote"></p>
         </div>
         <label class="rs-lb" for="rsSubj">หัวเรื่อง</label><input type="text" id="rsSubj" value="${esc(tpl.subject)}" readonly style="margin-bottom:.6rem">
         <label class="rs-lb" for="rsBody">ข้อความ</label>
         <div class="rs-fmt" role="toolbar" aria-label="รูปแบบข้อความ"><select id="rsFont" aria-label="ฟอนต์">${FONTS.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('')}</select><select id="rsSize" aria-label="ขนาดตัวอักษร">${SIZES.map(z => `<option value="${z}">${z} px</option>`).join('')}</select><button type="button" class="hl" id="rsHl" title="ไฮไลท์สีเหลือง"><span>ไฮไลท์</span></button><button type="button" id="rsBold" title="ตัวหนา"><b>B</b> ตัวหนา</button><button type="button" id="rsClr" title="ล้างไฮไลท์/ตัวหนาในส่วนที่เลือก">ล้างรูปแบบ</button><span class="hint">ลากเลือกข้อความแล้วกดปุ่ม · ดูผลจริงที่ "ตัวอย่างอีเมล"</span></div>
         <textarea id="rsBody" readonly>${esc(tpl.body)}</textarea>
+        <div class="rs-savebar rs-tplsave" id="rsTplSave" hidden><span class="st dirty" id="rsTplSt">กำลังแก้ข้อความ · ยังไม่ได้บันทึกเป็นฟอร์ม</span><input type="text" id="rsTplName" maxlength="60" placeholder="ชื่อฟอร์ม เช่น ฟอร์ม 1 – งานด่วน" aria-label="ชื่อฟอร์ม"><button type="button" class="gx-btn primary" id="rsSaveOver" hidden>บันทึกทับฟอร์มนี้</button><button type="button" class="gx-btn ghost" id="rsSaveNew">บันทึกเป็นฟอร์มใหม่</button><button type="button" class="gx-btn ghost" id="rsCancelEdit">ยกเลิกการแก้</button></div>
+        </div></details>
+        <details class="rs-sec" data-sec="sig" open><summary><i class="rs-n">5</i><span class="rs-st">ลายเซ็น</span><span class="rs-ss" id="rsSs-sig"></span><span class="rs-chev" aria-hidden="true"></span></summary><div class="rs-sb">
         <div class="rs-sig">
           <div class="rs-sig-h"><label class="rs-ack" style="margin:0"><input type="checkbox" id="rsSigOn"><span><b>ใส่ลายเซ็นท้ายอีเมล</b></span></label><span class="rs-sig-st" id="rsSigSt" aria-live="polite"></span><button type="button" id="rsSigEdit">แก้ลายเซ็น</button></div>
           <div class="rs-sigsel" id="rsSigSelRow" hidden><label for="rsSigSel">ลายเซ็นของ</label><select id="rsSigSel"></select></div>
@@ -36760,18 +36802,21 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
             <div class="rs-signame"><input type="text" id="rsSigName" maxlength="40" placeholder="ชื่อลายเซ็น เช่น ปิยวัฒน์ (ใช้แสดงในช่องเลือก)" aria-label="ชื่อลายเซ็น"><button type="button" class="gx-btn ghost rs-sigdel" id="rsSigRm">ลบลายเซ็นนี้</button></div>
             <textarea id="rsSigText" rows="8" aria-label="ข้อความลายเซ็น"></textarea>
             <div class="rs-sig-img"><span class="th" id="rsSigTh"></span><button type="button" class="gx-btn ghost" id="rsSigLogo">ใช้โลโก้บริษัท</button><button type="button" class="gx-btn ghost" id="rsSigPick">เลือกรูป…</button><button type="button" class="gx-btn ghost" id="rsSigDel">ไม่ใส่รูป</button><input type="file" id="rsSigFile" accept="image/*" hidden></div>
+            <div class="rs-savebar"><span class="st" id="rsSigSaveSt">ยังไม่มีการแก้ไข</span><kbd>Ctrl+S</kbd><button type="button" class="gx-btn primary" id="rsSigSave" disabled>บันทึกลายเซ็น</button></div>
             <p class="rs-note">บรรทัดที่เขียนว่า <b>[โลโก้]</b> คือตำแหน่งรูป · {ผู้ส่ง} = ชื่อคนที่ล็อกอิน · แก้แล้วบันทึกลงชีตให้อัตโนมัติ ทุกคนเลือกใช้ได้จากช่อง "ลายเซ็นของ"</p>
             <button type="button" class="gx-btn ghost" id="rsSigReset">กลับเป็นลายเซ็นตั้งต้น</button>
           </div>
         </div>
+        </div></details>
         <div class="rs-chk"><h4><span>ตรวจก่อนส่ง</span><span id="rsChkSum"></span></h4><div id="rsChk"></div></div>
         <label class="rs-ack"><input type="checkbox" id="rsAck"><span id="rsAckTxt"></span></label>
+        </div></div>
       </div>
       <div class="rs-f"><span class="rs-sum" id="rsSum"></span><div class="rs-btns"><button type="button" class="gx-btn ghost" id="rsDl" disabled>ดาวน์โหลด PDF</button><button type="button" class="gx-btn ghost" id="rsTest">ส่งทดสอบเข้าอีเมลฉัน</button><button type="button" class="gx-btn ghost" id="rsPrev">ดูตัวอย่างอีเมล</button><button type="button" class="gx-btn primary" id="rsGo" disabled>ส่ง</button></div></div></div>`;
     document.body.appendChild(ov);
     requestAnimationFrame(() => ov.classList.add('in'));
     const list = $('#rsList', ov), q = $('#rsQ', ov);
-    const close = () => { ov.classList.remove('in'); document.removeEventListener('keydown', onKey, true); setTimeout(() => ov.remove(), 150); };
+    const close = () => { try { flushSig(); } catch (e) {} ov.classList.remove('in'); document.removeEventListener('keydown', onKey, true); setTimeout(() => ov.remove(), 150); };
     const onKey = e => { if (e.key === 'Escape' && !$('.rs-ov.pv') && !$('.rs-pdf')) { e.stopPropagation(); close(); } };
     document.addEventListener('keydown', onKey, true);
     ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
@@ -36789,6 +36834,27 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
           : `<label class="rs-it off"><input type="checkbox" value="${esc(m.code)}"${sel.has(m.code) ? ' checked' : ''} aria-label="${esc(m.code)} (ยังไม่มีอีเมล ดาวน์โหลด PDF ได้ แต่ส่งอีเมลไม่ได้)"><b>${esc(m.code)}</b><span>${esc(m.attn || '')}</span><em>${m.email ? 'อีเมลไม่ถูกต้อง' : 'ยังไม่มีอีเมล'}<button type="button" data-addmail>เพิ่ม</button></em><button type="button" class="rs-pv" data-pv="${esc(m.code)}" title="ดู PDF ของ ${esc(m.code)}">ดู PDF</button></label>`; }).join('')
         : `<div class="rs-empty">${(data[cat] || []).length ? 'ไม่พบ Maker ที่ค้นหา' : 'ยังไม่มี Maker ในหมวดนี้'}</div>`;
       checks();
+    }
+    // หัวข้อพับเก็บได้ (จำว่าพับหัวข้อไหนไว้ในเครื่องนี้)
+    const K_SECS = 'ccip_rfq_secs';
+    const SECS = LS.get(K_SECS, {});
+    $$('.rs-sec', ov).forEach(d => { if (SECS[d.dataset.sec] === false) d.open = false;
+      d.addEventListener('toggle', () => { const o = LS.get(K_SECS, {}); o[d.dataset.sec] = d.open; LS.set(K_SECS, o); foldTxt(); }); });
+    const foldTxt = () => { const b = $('#rsFold', ov); if (b) b.textContent = $$('.rs-sec', ov).some(d => d.open) ? 'ย่อทุกหัวข้อ' : 'ขยายทุกหัวข้อ'; };
+    $('#rsFold', ov).onclick = () => { const open = !$$('.rs-sec', ov).some(d => d.open); $$('.rs-sec', ov).forEach(d => { d.open = open; }); foldTxt(); };
+    foldTxt();
+    function secSum() {
+      const put = (k, t, warn) => { const el = $('#rsSs-' + k, ov); if (el) { el.textContent = t; el.title = t; el.classList.toggle('warn', !!warn); } };
+      try {
+        const ch = chosen(); put('mk', catLabel(cat) + ' · ' + (ch.length ? 'เลือก ' + ch.length + ' ราย' : 'ยังไม่ได้เลือก'), !ch.length);
+        const up = ATT.filter(x => x.status === 'up').length, okN = ATT.filter(x => x.status === 'ok').length;
+        put('files', up ? 'กำลังอัปโหลด ' + up + ' ไฟล์' : okN ? okN + ' ไฟล์' : 'ไม่มีไฟล์แนบเพิ่ม');
+        const dv = $('#rsDue', ov).value, mm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dv), rp = mails(rpNorm($('#rsReply', ov).value)).length;
+        put('mail', (mm ? 'ส่งภายใน ' + mm[3] + '/' + mm[2] + '/' + mm[1] : 'ยังไม่ได้กำหนดวัน') + ' · ตอบกลับ ' + (rp ? rp + ' อีเมล' : '—'), !mm);
+        const o = tplSel && tplSel.selectedOptions && tplSel.selectedOptions[0];
+        put('msg', (o ? o.textContent : '') + (tplEditing ? ' · กำลังแก้ (ยังไม่ได้บันทึก)' : ''), tplEditing);
+        put('sig', !SIG.on ? 'ไม่ใส่ลายเซ็น' : (SIG.name || 'ยังไม่ได้ตั้งชื่อ') + (sigDirty ? ' · ยังไม่ได้บันทึก' : ''), SIG.on && sigDirty);
+      } catch (e) {}
     }
     function checks() {
       const c = ctx(), ch = chosen(), L = [];
@@ -36824,7 +36890,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       $('#rsSelN', ov).textContent = ch.length ? 'เลือกแล้ว ' + ch.length + ' จาก ' + (data[cat] || []).length + ' ราย' : 'ติ๊กเลือก Maker (ดาวน์โหลด PDF หรือส่งอีเมล)';
       const dl = $('#rsDl', ov); if (!dl.dataset.busy) { dl.disabled = !ch.length; dl.textContent = ch.length ? 'ดาวน์โหลด PDF ' + ch.length + ' ไฟล์' : 'ดาวน์โหลด PDF'; }
       const go = $('#rsGo', ov); go.textContent = ch.length ? 'ส่ง ' + ch.length + ' ราย' : 'ส่ง';
-      ov._bad = bad; gate();
+      ov._bad = bad; gate(); secSum();
     }
     const gate = () => { const ack = $('#rsAck', ov); if (ov._bad) ack.checked = false; ack.disabled = !!ov._bad; $('#rsGo', ov).disabled = !!ov._bad || !ack.checked; };
     $('#rsCat', ov).onchange = e => { cat = e.target.value; sel.clear(); $('#rsAck', ov).checked = false; drawList(); };
@@ -36859,17 +36925,18 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       d.addEventListener('click', () => { try { d.showPicker && d.showPicker(); } catch (e) {} }); }
     ['#rsDue', '#rsReply', '#rsSubj', '#rsBody'].forEach(s => $(s, ov).addEventListener('input', () => { $('#rsAck', ov).checked = false; checks(); }));
     $('#rsAck', ov).onchange = gate;
-    const tplSel = $('#rsTpl', ov), sj = $('#rsSubj', ov), bd = $('#rsBody', ov);
+    const tplSel = $('#rsTpl', ov), sj = $('#rsSubj', ov), bd = $('#rsBody', ov); let tplEditing = false;
     let curTpl = LS.get(K_TPLSEL, 'std');
     const drawTplSel = () => { if (!allTpls().some(t => t.id === curTpl)) curTpl = 'std'; tplSel.innerHTML = allTpls().map(t => `<option value="${esc(t.id)}"${t.id === curTpl ? ' selected' : ''}>${esc(t.name)}${String(t.id).startsWith('L-') ? ' (เฉพาะเครื่องนี้)' : ''}</option>`).join(''); };
     const editing = on => {
       sj.readOnly = bd.readOnly = !on; $('#rsTplSave', ov).hidden = !on; $('#rsEdit', ov).hidden = on;
       const t = allTpls().find(x => x.id === curTpl) || STD;
       $('#rsDel', ov).hidden = on || !!t.std; $('#rsSaveOver', ov).hidden = !!t.std;
+      $('#rsSaveNew', ov).className = 'gx-btn ' + (t.std ? 'primary' : 'ghost'); tplEditing = on; secSum();
       $('#rsSaveOver', ov).textContent = 'บันทึกทับ "' + t.name + '"';
       $('#rsTplNote', ov).textContent = on ? 'แก้แล้วส่งได้เลย (ใช้เฉพาะครั้งนี้) หรือบันทึกเป็นฟอร์มไว้ใช้ครั้งหน้า · คำใน {…} ระบบแทนด้วยข้อมูลของแต่ละรายให้เอง'
         : (t.std ? 'ข้อความมาตรฐานของระบบ' : 'บันทึกโดย ' + (t.by || '—') + (t.at ? ' · ' + dmy(t.at) : ''));
-      if (on) { $('#rsTplName', ov).value = t.std ? '' : t.name; bd.focus(); }
+      if (on) { $('#rsTplName', ov).value = t.std ? '' : t.name; bd.focus(); $('#rsTplSave', ov).scrollIntoView({ block: 'nearest' }); }
     };
     const applyTpl = id => { curTpl = id; const t = allTpls().find(x => x.id === id) || STD; sj.value = t.subject; bd.value = t.body; LS.set(K_TPLSEL, t.id); drawTplSel(); editing(false); $('#rsAck', ov).checked = false; checks(); };
     tplSel.onchange = () => applyTpl(tplSel.value);
@@ -36880,7 +36947,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       if (!name) { toast('ตั้งชื่อฟอร์มก่อน เช่น ฟอร์ม 1', 'error'); $('#rsTplName', ov).focus(); return; }
       if (!sj.value.trim() || !bd.value.trim()) { toast('หัวเรื่องและข้อความต้องไม่ว่าง', 'error'); return; }
       if (!over && TPLS.some(t => t.name === name)) { toast('มีฟอร์มชื่อ "' + name + '" แล้ว ใช้ "บันทึกทับ" หรือเปลี่ยนชื่อ', 'error'); return; }
-      const btn = $(over ? '#rsSaveOver' : '#rsSaveNew', ov); btn.disabled = true;
+      const btn = $(over ? '#rsSaveOver' : '#rsSaveNew', ov), btxt = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
       try {
         const r = await saveTplServer({ id: over ? curTpl : '', name, subject: sj.value, body: bd.value });
         const t = Object.assign({ by: meName(), at: new Date().toISOString() }, r.t);
@@ -36888,8 +36955,16 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
         applyTpl(t.id);
         toast(r.shared ? 'บันทึกฟอร์ม "' + name + '" แล้ว ทุกคนในแผนกเลือกใช้ได้' : 'บันทึกฟอร์ม "' + name + '" ไว้ในเครื่องนี้ (อัปเดต Apps Script เพื่อใช้ร่วมกันทั้งแผนก)', 'success');
       } catch (err) { toast('บันทึกฟอร์มไม่สำเร็จ: ' + err.message, 'error'); }
-      finally { btn.disabled = false; }
+      finally { btn.disabled = false; btn.textContent = btxt; }
     };
+    ov.addEventListener('keydown', e => {
+      if (!(e.ctrlKey || e.metaKey) || String(e.key).toLowerCase() !== 's') return;
+      e.preventDefault();
+      if (sigDirty && !$('#rsSigEd', ov).hidden) { $('#rsSigSave', ov).click(); return; }
+      if (tplEditing) { const t = allTpls().find(x => x.id === curTpl) || STD; doSave(!t.std); return; }
+      if (sigDirty) { $('#rsSigSave', ov).click(); return; }
+      toast('ไม่มีอะไรต้องบันทึก', 'info');
+    });
     $('#rsSaveNew', ov).onclick = () => doSave(false);
     $('#rsSaveOver', ov).onclick = () => doSave(true);
     $('#rsDel', ov).onclick = async () => {
@@ -36939,10 +37014,15 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
         if (!sigErrShown) { sigErrShown = true; toast('บันทึกลายเซ็นลงชีตไม่สำเร็จ: ' + err.message, 'error'); }
       }
     };
-    let sigLast = '';
-    // หยุดพิมพ์ 3 วินาที หรือคลิกออกจากช่อง จึงค่อยบันทึกลงชีต (บันทึกเงียบๆ ไม่บังจอ)
-    const flushSig = () => { if (!sigTimer) return; clearTimeout(sigTimer); sigTimer = 0; sigSt('กำลังบันทึก…'); const sn = sigSnap(); sigChain = sigChain.then(() => doPush(sn)); };
-    const pushSig = () => { clearTimeout(sigTimer); if (sigShared === false) return; sigSt('ยังไม่ได้บันทึก · จะบันทึกเมื่อหยุดพิมพ์'); sigTimer = setTimeout(() => { sigTimer = 0; sigSt('กำลังบันทึก…'); sigChain = sigChain.then(() => doPush()); }, 3000); };
+    let sigLast = '', sigDirty = false;
+    // แก้ลายเซ็นแล้วกด "บันทึกลายเซ็น" (หรือ Ctrl+S) จึงบันทึกลงชีต — บันทึกเงียบๆ ไม่ขึ้นหน้าต่างบังจอ
+    // สลับไปลายเซ็นคนอื่น / ปิดหน้าต่าง ขณะยังไม่ได้บันทึก → บันทึกของเดิมให้อัตโนมัติ กันงานหาย
+    const sigBtn = () => { const b = $('#rsSigSave', ov), t = $('#rsSigSaveSt', ov); if (!b) return;
+      b.disabled = !sigDirty || sigShared === false; t.className = 'st' + (sigDirty ? ' dirty' : '');
+      t.textContent = sigShared === false ? 'บันทึกลงชีตไม่ได้: ต้อง Deploy CCIP_RfqSend.gs ใหม่' : sigDirty ? 'มีการแก้ไข · ยังไม่ได้บันทึก' : 'บันทึกแล้ว'; secSum(); };
+    const flushSig = () => { if (!sigDirty) return; sigDirty = false; sigSt('กำลังบันทึก…'); sigBtn(); $('#rsSigSaveSt', ov).textContent = 'กำลังบันทึก…';
+      const sn = sigSnap(); sigChain = sigChain.then(() => doPush(sn)).then(() => { if (/ไม่สำเร็จ/.test(($('#rsSigSt', ov) || {}).textContent || '')) sigDirty = true; sigBtn(); }); };
+    const pushSig = () => { if (sigShared === false) return; sigDirty = true; sigSt('ยังไม่ได้บันทึก'); sigBtn(); };
     const saveSig = () => { SIG.at = Date.now(); setSig(SIG); drawSig(); pushSig(); };
     const useProfile = p => {
       flushSig();   // มีการแก้ค้างอยู่ → บันทึกของเดิมก่อนสลับลายเซ็น
@@ -36971,7 +37051,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     $('#rsHl', ov).onclick = () => wrapSel('==');
     $('#rsBold', ov).onclick = () => wrapSel('**');
     $('#rsClr', ov).onclick = () => wrapSel('');
-    $('#rsSigOn', ov).onchange = e => { SIG.on = e.target.checked; setSig(SIG); drawSig(); };
+    $('#rsSigOn', ov).onchange = e => { SIG.on = e.target.checked; setSig(SIG); drawSig(); secSum(); };
     $('#rsSigSel', ov).onchange = e => {
       const v = e.target.value;
       if (v === '__new') {
@@ -36990,9 +37070,9 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       SIGS = SIGS.filter(x => x.id !== SIG.id); LS.set(K_SIGS, SIGS); toast('ลบลายเซ็นแล้ว', 'success');
       if (SIGS.length) useProfile(SIGS[0]); else { SIG = { on: SIG.on, id: '', name: meName(), text: DEF_SIG, img: SIG.img, at: Date.now() }; setSig(SIG); drawSig(); drawSigSel(); }
     };
-    $('#rsSigEdit', ov).onclick = e => { const ed = $('#rsSigEd', ov); ed.hidden = !ed.hidden; e.currentTarget.textContent = ed.hidden ? 'แก้ลายเซ็น' : 'เสร็จ'; if (!ed.hidden) { $('#rsSigText', ov).value = SIG.text; $('#rsSigText', ov).focus(); } };
+    $('#rsSigEdit', ov).onclick = e => { const ed = $('#rsSigEd', ov); if (!ed.hidden && sigDirty && (SIG.name || '').trim()) flushSig(); ed.hidden = !ed.hidden; e.currentTarget.textContent = ed.hidden ? 'แก้ลายเซ็น' : 'เสร็จ'; if (!ed.hidden) { $('#rsSigText', ov).value = SIG.text; $('#rsSigText', ov).focus(); } };
     $('#rsSigText', ov).oninput = e => { SIG.text = e.target.value; saveSig(); };
-    $('#rsSigText', ov).onblur = $('#rsSigName', ov).onblur = flushSig;
+    $('#rsSigSave', ov).onclick = () => { if (!(SIG.name || '').trim()) { toast('ตั้งชื่อลายเซ็นก่อน เช่น ชื่อของคุณ', 'error'); $('#rsSigName', ov).focus(); return; } flushSig(); };
     $('#rsSigReset', ov).onclick = () => { SIG.text = DEF_SIG; $('#rsSigText', ov).value = DEF_SIG; saveSig(); };
     $('#rsSigDel', ov).onclick = () => { SIG.img = ''; saveSig(); };
     $('#rsSigPick', ov).onclick = () => $('#rsSigFile', ov).click();
@@ -37021,9 +37101,9 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
         let uid = ''; try { const a = CCIPAuth.get(); uid = (a && a.user && a.user.id) || ''; } catch (e) {}
         const p = SIGS.find(x => x.id === want) || (!want && SIGS.find(x => x.id === uid)) || (!hadLocal && SIGS.find(x => x.name === meName()));
         if (p) {
-          if (hadLocal && SIG.id === p.id && (SIG.at || 0) > (Date.parse(p.at) || 0)) { drawSigSel(); pushSig(); }
+          if (hadLocal && SIG.id === p.id && (SIG.at || 0) > (Date.parse(p.at) || 0)) { drawSigSel(); pushSig(); flushSig(); }
           else { useProfile(p); sigSt('โหลดจากชีตแล้ว'); }
-        } else if (hadLocal) { SIG.id = ''; drawSigSel(); pushSig(); }     // ลายเซ็นในเครื่องยังไม่เคยขึ้นชีต
+        } else if (hadLocal) { SIG.id = ''; drawSigSel(); pushSig(); flushSig(); }     // ลายเซ็นในเครื่องยังไม่เคยขึ้นชีต
         else drawSigSel();
       } catch (err) {
         if (/ยังไม่รองรับ|Web App URL/.test(err.message)) { sigShared = false; sigSt('ยังไม่ได้บันทึกลงชีต: ต้อง Deploy CCIP_RfqSend.gs ใหม่', err.message); }
