@@ -36469,15 +36469,16 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
   }
 
   /* ── บันทึกการส่ง (ชีต RFQ LOG + แคชในเครื่อง) ── */
-  let LOG = LS.get(K_LOG, []), loaded = false;
+  let LOG = LS.get(K_LOG, []), loaded = false, logAt = 0;
   async function loadLog() {
-    if (!wurl()) { draw(); return; }
+    if (!wurl()) { draw(); return false; }
+    let okLoad = false;
     try {
       const r = await fetch(wurl() + '?action=getRfqLog&_ts=' + Date.now());
       const j = await r.json();
-      if (j && j.success && Array.isArray(j.data)) { LOG = j.data; LS.set(K_LOG, LOG.slice(0, 300)); loaded = true; }
+      if (j && j.success && Array.isArray(j.data)) { LOG = j.data; LS.set(K_LOG, LOG.slice(0, 300)); loaded = true; okLoad = true; logAt = Date.now(); }
     } catch (e) {}
-    draw();
+    draw(); return okLoad;
   }
   const isLate = r => r.status === 'wait' && r.due && dayDiff(r.due, new Date()) > 0;
 
@@ -36588,7 +36589,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     if (v === 'mk') MK.draw();
     $$('.rfq-tabs [data-view]', pg).forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
     try { sessionStorage.setItem('ccip_rfq_view', v); } catch (e) {}
-    if (v === 'track' && loaded) draw();
+    if (v === 'track' && loaded) { draw(); if (Date.now() - logAt > 60000) loadLog(); }
   }
   function trackSets() { const w = LOG.filter(r => r.status === 'wait');
     return { wait: w, late: w.filter(isLate), bounce: w.filter(r => r.bounce), done: LOG.filter(r => r.status === 'done'), all: LOG }; }
@@ -36646,10 +36647,10 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       return delLog(rs.map(r => r.id), 'ลบทุกรายการในมุมมอง "' + fl + '" ' + rs.length + ' รายการ?'); }
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act, r = LOG.find(x => String(x.id) === String(b.dataset.id));
-    if (act === 'reload') { b.disabled = true; await loadLog(); toast('โหลดรายการล่าสุดแล้ว', 'success'); return; }
+    if (act === 'reload') { b.disabled = true; const okR = await loadLog(); toast(okR ? 'โหลดรายการล่าสุดแล้ว' : 'โหลดรายการไม่สำเร็จ ตรวจอินเทอร์เน็ต หรือ Web App URL', okR ? 'success' : 'error'); return; }
     if (!r) return;
     if (act === 'remind') {
-      if (!await ask({ title: 'ส่งอีเมลทวงใบเสนอราคาถึง ' + r.maker + '?', sub: 'ถึง ' + r.email + ' · Model ' + (r.model || '—') + ' · ส่ง RFQ ไปเมื่อ ' + dmy(r.sentAt), ok: 'ส่งอีเมลทวง' })) return;
+      if (!await ask({ title: 'ส่งอีเมลทวงใบเสนอราคาถึง ' + r.maker + '?', sub: (r.bounce ? '⚠ อีเมลนี้เคยส่งไม่ถึง (' + r.bounce + ') ควรแก้อีเมล Maker แล้วส่ง RFQ ใหม่ ไม่ใช่ทวง\n\n' : '') + 'ถึง ' + r.email + ' · Model ' + (r.model || '—') + ' · ส่ง RFQ ไปเมื่อ ' + dmy(r.sentAt), ok: 'ส่งอีเมลทวง' })) return;
       b.disabled = true;
       const pg = progress({ title: 'ส่งอีเมลทวงใบเสนอราคา', doneTitle: 'ส่งอีเมลทวงแล้ว', items: [{ code: r.maker, sub: 'ถึง ' + (r.email || '—') }] });
       pg.start(); pg.set(0, 'work', 'กำลังส่งอีเมลถึง ' + (r.email || '—') + '…');
@@ -36920,24 +36921,31 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       sel.innerHTML = opts.join('');
       $('#rsSigName', ov).value = SIG.name || ''; $('#rsSigRm', ov).hidden = !SIG.id;
     };
-    const doPush = async () => {
-      if (!(SIG.name || '').trim()) { sigSt('ตั้งชื่อลายเซ็นก่อน จึงจะบันทึกลงชีต'); return; }
-      const snap = { id: SIG.id || '', name: SIG.name.trim(), text: SIG.text, img: SIG.img || '', font: FMT.font, size: FMT.size };
+    const sigSnap = () => ({ id: SIG.id || '', name: (SIG.name || '').trim(), text: SIG.text, img: SIG.img || '', font: FMT.font, size: FMT.size });
+    const doPush = async (snap0) => {
+      const snap = snap0 || sigSnap(), cur = !snap0 || (SIG.id || '') === snap.id;
+      if (!snap.name) { if (cur) sigSt('ตั้งชื่อลายเซ็นก่อน จึงจะบันทึกลงชีต'); return; }
+      const sk = JSON.stringify(snap); if (sk === sigLast) { sigSt('บันทึกลงชีตแล้ว'); return; }   // ไม่มีอะไรเปลี่ยน ไม่ต้องส่ง
       try {
-        const j = await post(Object.assign({ action: 'saveRfqSig' }, snap)), d = (j && j.data) || {};
+        // _quiet = บันทึกเบื้องหลัง ไม่ขึ้นหน้าต่าง "กำลังบันทึกรายการ" บังจอระหว่างพิมพ์
+        const j = await post(Object.assign({ action: 'saveRfqSig', _quiet: 1 }, snap)), d = (j && j.data) || {};
         sigShared = true;
-        if (d.id) { if (!SIG.id) { SIG.id = d.id; setSig(SIG); LS.set(selKey(), d.id); }
+        if (d.id) { if (cur && !SIG.id) { SIG.id = d.id; setSig(SIG); LS.set(selKey(), d.id); }
           const p = Object.assign({}, snap, { id: d.id, at: d.at }); SIGS = SIGS.filter(x => x.id !== d.id).concat([p]); LS.set(K_SIGS, SIGS); }
-        sigSt('บันทึกลงชีตแล้ว'); drawSigSel();
+        sigLast = JSON.stringify(Object.assign({}, snap, { id: d.id || snap.id })); if (cur || (SIG.id || '') === (d.id || '')) sigSt('บันทึกลงชีตแล้ว'); drawSigSel();
       } catch (err) {
         if (/ยังไม่รองรับ|Web App URL/.test(err.message)) { sigShared = false; sigSt('ยังไม่ได้บันทึกลงชีต: ต้อง Deploy CCIP_RfqSend.gs ใหม่', err.message); drawSigSel(); return; }
         sigSt('บันทึกลงชีตไม่สำเร็จ (ชี้เพื่อดูสาเหตุ)', err.message);
         if (!sigErrShown) { sigErrShown = true; toast('บันทึกลายเซ็นลงชีตไม่สำเร็จ: ' + err.message, 'error'); }
       }
     };
-    const pushSig = () => { clearTimeout(sigTimer); if (sigShared === false) return; sigSt('กำลังบันทึก…'); sigTimer = setTimeout(() => { sigChain = sigChain.then(doPush); }, 1200); };
+    let sigLast = '';
+    // หยุดพิมพ์ 3 วินาที หรือคลิกออกจากช่อง จึงค่อยบันทึกลงชีต (บันทึกเงียบๆ ไม่บังจอ)
+    const flushSig = () => { if (!sigTimer) return; clearTimeout(sigTimer); sigTimer = 0; sigSt('กำลังบันทึก…'); const sn = sigSnap(); sigChain = sigChain.then(() => doPush(sn)); };
+    const pushSig = () => { clearTimeout(sigTimer); if (sigShared === false) return; sigSt('ยังไม่ได้บันทึก · จะบันทึกเมื่อหยุดพิมพ์'); sigTimer = setTimeout(() => { sigTimer = 0; sigSt('กำลังบันทึก…'); sigChain = sigChain.then(() => doPush()); }, 3000); };
     const saveSig = () => { SIG.at = Date.now(); setSig(SIG); drawSig(); pushSig(); };
     const useProfile = p => {
+      flushSig();   // มีการแก้ค้างอยู่ → บันทึกของเดิมก่อนสลับลายเซ็น
       SIG = { on: SIG.on, id: p.id, name: p.name || '', text: p.text || DEF_SIG, img: p.img || '', at: Date.parse(p.at) || Date.now() }; setSig(SIG); LS.set(selKey(), p.id);
       if (p.font) FMT.font = p.font; if (p.size) FMT.size = +p.size; LS.set(fmtKey(), FMT); FMT = getFmt();
       $('#rsSigText', ov).value = SIG.text; drawSig(); applyFmt(); drawSigSel();
@@ -36967,7 +36975,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     $('#rsSigSel', ov).onchange = e => {
       const v = e.target.value;
       if (v === '__new') {
-        clearTimeout(sigTimer); const img = SIG.img;
+        flushSig(); const img = SIG.img;
         SIG = { on: SIG.on, id: '', name: '', text: DEF_SIG, img, at: Date.now() }; setSig(SIG); drawSig(); drawSigSel();
         const ed = $('#rsSigEd', ov); ed.hidden = false; $('#rsSigEdit', ov).textContent = 'เสร็จ'; $('#rsSigText', ov).value = SIG.text; $('#rsSigName', ov).focus();
         sigSt('ตั้งชื่อลายเซ็น แล้วแก้ข้อความได้เลย'); return;
@@ -36984,6 +36992,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
     };
     $('#rsSigEdit', ov).onclick = e => { const ed = $('#rsSigEd', ov); ed.hidden = !ed.hidden; e.currentTarget.textContent = ed.hidden ? 'แก้ลายเซ็น' : 'เสร็จ'; if (!ed.hidden) { $('#rsSigText', ov).value = SIG.text; $('#rsSigText', ov).focus(); } };
     $('#rsSigText', ov).oninput = e => { SIG.text = e.target.value; saveSig(); };
+    $('#rsSigText', ov).onblur = $('#rsSigName', ov).onblur = flushSig;
     $('#rsSigReset', ov).onclick = () => { SIG.text = DEF_SIG; $('#rsSigText', ov).value = DEF_SIG; saveSig(); };
     $('#rsSigDel', ov).onclick = () => { SIG.img = ''; saveSig(); };
     $('#rsSigPick', ov).onclick = () => $('#rsSigFile', ov).click();
@@ -37147,10 +37156,11 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
   }
 
   let sending = false;
+  window.addEventListener('beforeunload', e => { if (sending) { e.preventDefault(); e.returnValue = ''; } });
   async function sendAll(list, o, pg) {
     if (sending) { toast('กำลังส่งชุดก่อนหน้าอยู่ รอสักครู่', 'info'); if (pg) pg.close(); return; }
     sending = true;
-    const ok = [], fail = [];
+    const ok = [], fail = []; let netUnsure = false;
     if (pg) pg.start('กำลังส่ง RFQ…');
     try {
       for (let i = 0; i < list.length; i++) {
@@ -37161,11 +37171,12 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
           if (pg) pg.set(i, 'work', 'กำลังส่งอีเมลถึง ' + (mails(m.email).join(', ') || '—') + '…');
           const j = await post({ action: 'sendRfq', replyTo: o.rp, item: { maker: m.code, attn: m.attn || '', email: m.email, subject: fill(o.subj, m, o.c), body: fill(o.body, m, o.c), ...o.sigOf(m, o.c), fileName: fileName(o.fi.model, m.code), pdf, cat: o.c.cat, catLabel: catLabel(o.c.cat), model: o.fi.model, items: o.fi.parts, due: o.c.due, files: o.files } });
           if (j.data) LOG.unshift(j.data);
+          if (j.warn) toast(j.warn, 'error');
           ok.push(m.code); if (pg) pg.set(i, 'ok', 'ส่งแล้ว → ' + (mails(m.email).join(', ') || '—'));
-        } catch (err) { fail.push(m.code + ' (' + err.message + ')'); if (pg) pg.set(i, 'err', err.message); if (/Web App URL|เข้าสู่ระบบ|ยังไม่รองรับ|โควต้า/.test(err.message)) { list.slice(i + 1).forEach(x => fail.push(x.code + ' (ยังไม่ได้ส่ง)')); break; } }
+        } catch (err) { const unsure = /Failed to fetch|NetworkError|Load failed|Unexpected (token|end)|JSON|timed? ?out/i.test(err.message); const em = unsure ? 'เครือข่ายขัดข้อง — อาจส่งไปแล้ว ตรวจแท็บ "ติดตาม" ก่อนส่งซ้ำ' : err.message; netUnsure = netUnsure || unsure; fail.push(m.code + ' (' + em + ')'); if (pg) pg.set(i, 'err', em); if (/Web App URL|เข้าสู่ระบบ|ยังไม่รองรับ|โควต้า/.test(err.message)) { list.slice(i + 1).forEach(x => fail.push(x.code + ' (ยังไม่ได้ส่ง)')); break; } }
       }
     } finally { restoreForm(o.fi); sending = false; }
-    LS.set(K_LOG, LOG.slice(0, 300)); flt = 'wait'; draw(); if (ok.length) setView('track');
+    LS.set(K_LOG, LOG.slice(0, 300)); flt = 'wait'; draw(); if (ok.length) setView('track'); if (netUnsure) loadLog();
     if (ok.length && !fail.length) ATT = [];   // ส่งครบแล้ว → ล้างไฟล์แนบ (ส่งรอบหน้าเลือกใหม่)
     if (pg) { list.forEach((m, i) => { const el = $(`.pg-list li[data-i="${i}"]`, pg.el); if (el && !/ok|err/.test(el.className)) pg.set(i, 'err', 'ยังไม่ได้ส่ง'); });
       pg.finish(ok.length && !fail.length ? 'ส่งอีเมลแล้ว ' + ok.length + ' ราย' : ok.length ? 'ส่งแล้ว ' + ok.length + ' ราย · ไม่สำเร็จ ' + fail.length + ' ราย' : 'ส่งไม่สำเร็จ ' + fail.length + ' ราย', !!fail.length,
