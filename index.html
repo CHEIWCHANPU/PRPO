@@ -35080,7 +35080,9 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
   const tok = () => { try { return (window.CCIPAuth && CCIPAuth.token && CCIPAuth.token()) || ''; } catch (e) { return ''; } };
   const meName = () => { try { const a = CCIPAuth.get(); return (a && a.user && (a.user.name || a.user.id)) || ''; } catch (e) { return ''; } };
   const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-  const K_LOG = 'ccip_rfq_log', K_REPLY = 'ccip_rfq_reply', K_TEST = 'ccip_rfq_testmail', K_TPL = 'ccip_rfq_mailtpl';
+  const K_LOG = 'ccip_rfq_log', K_REPLY = 'ccip_rfq_reply', K_TEST = 'ccip_rfq_testmail', K_TPL = 'ccip_rfq_mailtpl', K_FROM = 'ccip_rfq_fromname';
+  const DEF_FROM = 'Chiew Chan Industry (1989) Co.,Ltd.';
+  const fromName = () => (LS.get(K_FROM, '') || DEF_FROM);
   const EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
   // อีเมลรับคำตอบ ใส่ได้หลายอีเมล (คั่นด้วย , ; หรือเว้นวรรค) สูงสุด 5
   const rpList = v => String(v || '').split(/[\s,;]+/).filter(Boolean), rpNorm = v => rpList(v).join(', '), repOk = v => { const a = rpList(v); return a.length > 0 && a.length <= 5 && a.every(x => EMAIL_RE.test(x)); };
@@ -35378,7 +35380,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       b.disabled = true;
       const pg = progress({ title: 'ส่งอีเมลทวงใบเสนอราคา', doneTitle: 'ส่งอีเมลทวงแล้ว', items: [{ code: r.maker, sub: 'ถึง ' + (r.email || '—') }] });
       pg.start(); pg.set(0, 'work', 'กำลังส่งอีเมลถึง ' + (r.email || '—') + '…');
-      try { const j = await post({ action: 'remindRfq', id: r.id, replyTo: LS.get(K_REPLY, '') }); Object.assign(r, j.data || {}); pg.set(0, 'ok', 'ส่งแล้ว → ' + (r.email || '—')); pg.finish('ส่งอีเมลทวงถึง ' + r.maker + ' แล้ว'); }
+      try { const j = await post({ action: 'remindRfq', fromName: fromName(), id: r.id, replyTo: LS.get(K_REPLY, '') }); Object.assign(r, j.data || {}); pg.set(0, 'ok', 'ส่งแล้ว → ' + (r.email || '—')); pg.finish('ส่งอีเมลทวงถึง ' + r.maker + ' แล้ว'); }
       catch (err) { pg.set(0, 'err', err.message); pg.finish('ทวงไม่สำเร็จ', true); }
       LS.set(K_LOG, LOG); draw(); return;
     }
@@ -35464,7 +35466,8 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
         <div class="rs-files" id="rsFiles"></div>
         <div class="rs-row"><div><label class="rs-lb" for="rsDue">กำหนดส่งใบเสนอราคา</label><div class="rs-date"><input type="date" id="rsDue" value="${iso(due0)}"><span class="rs-dtxt" id="rsDueTxt" aria-hidden="true"></span></div></div>
           <div><label class="rs-lb" for="rsReply">อีเมลรับคำตอบ (Reply-To / CC) · ใส่ได้หลายอีเมล คั่นด้วย ,</label><input type="text" inputmode="email" id="rsReply" placeholder="เช่น purchase@cci.co.th, purchase_en2@cci.co.th" title="ใส่ได้หลายอีเมล คั่นด้วย ," value="${esc(LS.get(K_REPLY, ''))}"></div></div>
-        <div class="rs-row"><div><label class="rs-lb" for="rsTestTo">อีเมลสำหรับส่งทดสอบ (ส่งถึงคุณเองเท่านั้น)</label><input type="email" id="rsTestTo" placeholder="อีเมลของคุณ" value="${esc(LS.get(K_TEST, '') || LS.get(K_REPLY, ''))}"></div></div>
+        <div class="rs-row"><div><label class="rs-lb" for="rsTestTo">อีเมลสำหรับส่งทดสอบ (ส่งถึงคุณเองเท่านั้น)</label><input type="email" id="rsTestTo" placeholder="อีเมลของคุณ" value="${esc(LS.get(K_TEST, '') || LS.get(K_REPLY, ''))}"></div>
+          <div><label class="rs-lb" for="rsFrom">ชื่อผู้ส่ง (ที่ผู้รับเห็นในกล่องจดหมาย)</label><input type="text" id="rsFrom" maxlength="60" placeholder="${esc(DEF_FROM)}" value="${esc(fromName())}"></div></div>
         <div class="rs-tpl">
           <label class="rs-lb" for="rsTpl">ฟอร์มข้อความ</label>
           <div class="rs-tplrow"><select id="rsTpl"></select><button type="button" class="gx-btn ghost" id="rsEdit">แก้ไขข้อความ</button><button type="button" class="gx-btn ghost" id="rsDel" hidden>ลบฟอร์มนี้</button></div>
@@ -35581,6 +35584,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       show(); d.addEventListener('input', show); d.addEventListener('change', show);
       d.addEventListener('click', () => { try { d.showPicker && d.showPicker(); } catch (e) {} }); }
     ['#rsDue', '#rsReply', '#rsSubj', '#rsBody'].forEach(s => $(s, ov).addEventListener('input', () => { $('#rsAck', ov).checked = false; checks(); }));
+    $('#rsFrom', ov).addEventListener('change', e => { const v = e.target.value.trim(); LS.set(K_FROM, v && v !== DEF_FROM ? v : ''); if (!v) e.target.value = DEF_FROM; });
     $('#rsAck', ov).onchange = gate;
     const tplSel = $('#rsTpl', ov), sj = $('#rsSubj', ov), bd = $('#rsBody', ov);
     let curTpl = LS.get(K_TPLSEL, 'std');
@@ -35754,7 +35758,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       const m = chosen()[0] || (data[cat] || [])[0] || { code: 'MAKER', attn: 'K.ผู้ติดต่อ', email: '' }, c = ctx(), rp = rpNorm($('#rsReply', ov).value);
       const pv = document.createElement('div'); pv.className = 'rs-ov pv in';
       pv.innerHTML = `<div class="rs" role="dialog" aria-modal="true" aria-label="ตัวอย่างอีเมล"><div class="rs-h"><h3>ตัวอย่างอีเมล<small>สิ่งที่ ${esc(m.code)} จะได้รับ</small></h3><button type="button" class="rs-x" aria-label="ปิด">×</button></div>
-        <div class="rs-b"><div class="rs-mail"><div class="hd"><b>จาก</b> บัญชี Google ที่ Deploy Apps Script<br><b>ถึง</b> ${esc(m.attn || '')} &lt;${esc(mails(m.email).join(', ') || '—')}&gt;${rp ? `<br><b>ตอบกลับ</b> ${esc(rp)}<br><b>CC</b> ${esc(rp)}` : ''}<br><b>หัวเรื่อง</b> ${esc(fill($('#rsSubj', ov).value, m, c))}</div>
+        <div class="rs-b"><div class="rs-mail"><div class="hd"><b>จาก</b> ${esc(fromName())} (บัญชี Google ที่ Deploy Apps Script)<br><b>ถึง</b> ${esc(m.attn || '')} &lt;${esc(mails(m.email).join(', ') || '—')}&gt;${rp ? `<br><b>ตอบกลับ</b> ${esc(rp)}<br><b>CC</b> ${esc(rp)}` : ''}<br><b>หัวเรื่อง</b> ${esc(fill($('#rsSubj', ov).value, m, c))}</div>
         <div class="bd html" style="font-family:${fontCss(FMT.font)};font-size:${FMT.size}px">${escH(fill($('#rsBody', ov).value, m, c))}${SIG.on ? '<br><br>' + sigHtml(fill(SIG.text, m, c), SIG.img) : ''}</div><div class="rs-atts"><div class="rs-att" data-ext="PDF">${esc(fileName(fi.model, m.code))}</div>${previewAtts()}</div></div></div>
         <div class="rs-f"><span class="rs-sum">ตัวอย่างเท่านั้น ยังไม่ได้ส่ง</span><button type="button" class="gx-btn primary">กลับไปแก้ไข</button></div></div>`;
       document.body.appendChild(pv);
@@ -35771,7 +35775,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
       pg.start(); pg.set(0, 'work', 'กำลังสร้าง PDF…');
       try {
         const pdf = await pdfFor(m); pg.set(0, 'work', 'กำลังส่งอีเมลถึง ' + to + '…');
-        await post({ action: 'sendRfq', test: true, testTo: to, replyTo: rpNorm($('#rsReply', ov).value), item: { maker: m.code, attn: m.attn || '', email: m.email || '', subject: '[ทดสอบ] ' + fill($('#rsSubj', ov).value, m, c), body: fill($('#rsBody', ov).value, m, c), ...sigPayload(m, c), fileName: fileName(fi.model, m.code), pdf, cat, catLabel: catLabel(cat), model: fi.model, items: fi.parts, due: c.due, files: readyFiles() } });
+        await post({ action: 'sendRfq', fromName: fromName(), test: true, testTo: to, replyTo: rpNorm($('#rsReply', ov).value), item: { maker: m.code, attn: m.attn || '', email: m.email || '', subject: '[ทดสอบ] ' + fill($('#rsSubj', ov).value, m, c), body: fill($('#rsBody', ov).value, m, c), ...sigPayload(m, c), fileName: fileName(fi.model, m.code), pdf, cat, catLabel: catLabel(cat), model: fi.model, items: fi.parts, due: c.due, files: readyFiles() } });
         pg.set(0, 'ok', 'ส่งแล้ว → ' + to); pg.finish('ส่งอีเมลทดสอบไปที่ ' + to + ' แล้ว (ไม่ได้ส่งถึง Maker)');
       } catch (err) { pg.set(0, 'err', err.message); pg.finish('ส่งทดสอบไม่สำเร็จ', true); }
       finally { restoreForm(fi); btn.disabled = false; btn.textContent = 'ส่งทดสอบเข้าอีเมลฉัน'; }
@@ -35882,7 +35886,7 @@ html body:not(#_) #page-rfq .rfq-pdf-btn:hover{background:#B91C1C;border-color:#
         try {
           const pdf = await pdfFor(m);
           if (pg) pg.set(i, 'work', 'กำลังส่งอีเมลถึง ' + (mails(m.email).join(', ') || '—') + '…');
-          const j = await post({ action: 'sendRfq', replyTo: o.rp, item: { maker: m.code, attn: m.attn || '', email: m.email, subject: fill(o.subj, m, o.c), body: fill(o.body, m, o.c), ...o.sigOf(m, o.c), fileName: fileName(o.fi.model, m.code), pdf, cat: o.c.cat, catLabel: catLabel(o.c.cat), model: o.fi.model, items: o.fi.parts, due: o.c.due, files: o.files } });
+          const j = await post({ action: 'sendRfq', fromName: fromName(), replyTo: o.rp, item: { maker: m.code, attn: m.attn || '', email: m.email, subject: fill(o.subj, m, o.c), body: fill(o.body, m, o.c), ...o.sigOf(m, o.c), fileName: fileName(o.fi.model, m.code), pdf, cat: o.c.cat, catLabel: catLabel(o.c.cat), model: o.fi.model, items: o.fi.parts, due: o.c.due, files: o.files } });
           if (j.data) LOG.unshift(j.data);
           ok.push(m.code); if (pg) pg.set(i, 'ok', 'ส่งแล้ว → ' + (mails(m.email).join(', ') || '—'));
         } catch (err) { fail.push(m.code + ' (' + err.message + ')'); if (pg) pg.set(i, 'err', err.message); if (/Web App URL|เข้าสู่ระบบ|ยังไม่รองรับ|โควต้า/.test(err.message)) { list.slice(i + 1).forEach(x => fail.push(x.code + ' (ยังไม่ได้ส่ง)')); break; } }
