@@ -36361,7 +36361,7 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
     if (!wurl()) throw new Error('ยังไม่ได้ตั้งค่า Web App URL (หน้า ตั้งค่า)');
     let r;
     try { r = await fetch(wurl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token: tok() }, body)) }); }
-    catch (e) { throw new Error('เชื่อมต่อ Apps Script ไม่ได้ (Failed to fetch) — ตรวจอินเทอร์เน็ต หรือ Web App URL'); }
+    catch (e) { throw new Error('เชื่อมต่อ Apps Script ไม่ได้ — ส่วนใหญ่เกิดจาก Apps Script ยังไม่ได้กดอนุญาตสิทธิ์ใหม่ (รัน CCIP_rfqBounceInstall › อนุญาต) หรืออินเทอร์เน็ตหลุด'); }
     const raw = await r.text(); let j;
     try { j = JSON.parse(raw); }
     catch (e) {
@@ -36749,7 +36749,7 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
   async function saveTplServer(t) {
     try { const j = await post(Object.assign({ action: 'saveRfqTemplate', _quiet: 1 }, t)); return { t: j.data, shared: true }; }
     catch (err) {
-      if (!/ยังไม่รองรับ|Web App URL/.test(err.message)) throw err;
+      if (!/ยังไม่รองรับ|ยังไม่ได้ตั้งค่า Web App URL/.test(err.message)) throw err;
       const loc = Object.assign({}, t, { id: t.id && String(t.id).startsWith('L-') ? t.id : 'L-' + Date.now() });   // เซิร์ฟเวอร์ยังไม่อัปเดต → เก็บในเครื่องนี้ก่อน
       return { t: loc, shared: false };
     }
@@ -37018,7 +37018,7 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
           const p = Object.assign({}, snap, { id: d.id, at: d.at }); SIGS = SIGS.filter(x => x.id !== d.id).concat([p]); LS.set(K_SIGS, SIGS); }
         sigLast = JSON.stringify(Object.assign({}, snap, { id: d.id || snap.id })); if (cur || (SIG.id || '') === (d.id || '')) sigSt('บันทึกลงชีตแล้ว'); drawSigSel();
       } catch (err) {
-        if (/ยังไม่รองรับ|Web App URL/.test(err.message)) { sigShared = false; sigSt('ยังไม่ได้บันทึกลงชีต: ต้อง Deploy CCIP_RfqSend.gs ใหม่', err.message); drawSigSel(); return; }
+        if (/ยังไม่รองรับ|ยังไม่ได้ตั้งค่า Web App URL/.test(err.message)) { sigShared = false; sigSt('ยังไม่ได้บันทึกลงชีต: ต้อง Deploy CCIP_RfqSend.gs ใหม่', err.message); drawSigSel(); return; }
         sigSt('บันทึกลงชีตไม่สำเร็จ', err.message); sigErr = err.message;
         toast('บันทึกลายเซ็นลงชีตไม่สำเร็จ: ' + err.message, 'error');
       }
@@ -37116,8 +37116,8 @@ body.dark-theme .rs-sec .rs-n{color:#0B1430}
         } else if (hadLocal) { SIG.id = ''; drawSigSel(); pushSig(); flushSig(); }     // ลายเซ็นในเครื่องยังไม่เคยขึ้นชีต
         else drawSigSel();
       } catch (err) {
-        if (/ยังไม่รองรับ|Web App URL/.test(err.message)) { sigShared = false; sigSt('ยังไม่ได้บันทึกลงชีต: ต้อง Deploy CCIP_RfqSend.gs ใหม่', err.message); }
-        else sigSt('โหลดลายเซ็นจากชีตไม่สำเร็จ', err.message);
+        if (/ยังไม่รองรับ|ยังไม่ได้ตั้งค่า Web App URL/.test(err.message)) { sigShared = false; sigSt('ยังไม่ได้บันทึกลงชีต: ต้อง Deploy CCIP_RfqSend.gs ใหม่', err.message); }
+        else { sigSt('โหลดลายเซ็นไม่สำเร็จ: ' + err.message, err.message); toast('โหลดลายเซ็นจากชีตไม่สำเร็จ: ' + err.message, 'error'); }
         drawSigSel();
       }
     })();
