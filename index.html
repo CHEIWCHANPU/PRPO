@@ -23720,6 +23720,7 @@ function endTour() {
               <button type="button" class="${(typeof getCurrentLang === 'function' ? getCurrentLang() : 'th') === 'en' ? 'on' : ''}" onclick="CCIPTopbar.setLang('en')">English</button></div></div>
             <div class="pf-set-row"><span>ขนาดหน้าจอ</span><div class="pf-seg" data-uiz="1">${[80, 90, 100, 110].map(v => `<button type="button" data-v="${v}" class="${(window.CCIPZoom ? CCIPZoom.get() : 90) === v ? 'on' : ''}" onclick="CCIPZoom.set(${v})">${v}%</button>`).join('')}</div></div>
             <div class="pf-set-row"><span>สีหลัก</span><div class="pf-swatches">${(typeof ACCENT_PRESETS !== 'undefined' ? ACCENT_PRESETS : []).slice(0, 8).map((a, i) => `<button type="button" title="${esc(a.name)}" aria-label="${esc(a.name)}" class="${String(i) === (localStorage.getItem('prpo_accent') || '0') ? 'on' : ''}" style="--sw:${a.light}" onclick="CCIPTopbar.setAccent(${i})"></button>`).join('')}</div></div>
+            <div class="pf-set-row"><span>โหมดลื่น (Performance)<small class="pf-perf-note">ปิดแอนิเมชันและเอฟเฟกต์ ให้เครื่องช้าลื่นขึ้น</small></span><button type="button" class="pf-switch ${window.CCIPPerf && CCIPPerf.on() ? 'on' : ''}" data-perf-sw role="switch" aria-label="โหมดลื่น" aria-checked="${!!(window.CCIPPerf && CCIPPerf.on())}" onclick="CCIPPerf.toggle()"><i></i></button></div>
             <div class="pf-set-row"><span>ป๊อปอัปแจ้งเตือน</span><button type="button" class="pf-switch ${window.CCIPTopbar && CCIPTopbar.popupOn() ? 'on' : ''}" role="switch" aria-checked="${window.CCIPTopbar && CCIPTopbar.popupOn()}" onclick="CCIPTopbar.togglePopup()"><i></i></button></div>
           </div>
           <nav class="pf-pop-menu">
@@ -38564,6 +38565,46 @@ body.dark-theme .td2-cats button.on{color:#0B1430}
   }
   try { cerHome(); if (typeof todoTasks !== 'undefined') window.renderTodoHomeWidget(); } catch (e) {}
   setTimeout(() => cfuLoad(false), 2500);
+})();
+</script>
+
+<!-- ═══ โหมดลื่น (Performance) — ปิดแอนิเมชัน/เอฟเฟกต์เบลอ ให้เครื่องสเปกต่ำลื่นขึ้น ═══ -->
+<style id="perf-css">
+html.perf-lite body:not(#_) *:not([class*="spin"]):not([class*="load"]):not([class*="prog"]),
+html.perf-lite body:not(#_) *:not([class*="spin"]):not([class*="load"]):not([class*="prog"])::before,
+html.perf-lite body:not(#_) *:not([class*="spin"]):not([class*="load"]):not([class*="prog"])::after{animation:none !important;transition:none !important}
+html.perf-lite body:not(#_) *,html.perf-lite body:not(#_) *::before,html.perf-lite body:not(#_) *::after,html.perf-lite body:not(#_){backdrop-filter:none !important;-webkit-backdrop-filter:none !important;scroll-behavior:auto !important}
+html.perf-lite body::before,html.perf-lite body::after,html.perf-lite #mainWrap::before,html.perf-lite #mainWrap::after{filter:none !important;animation:none !important}
+html.perf-lite .chart-card,html.perf-lite .card,html.perf-lite .stat-card,html.perf-lite [class*="-card"]{box-shadow:0 1px 2px rgba(15,23,42,.06) !important}
+html.perf-lite .modal-overlay,html.perf-lite [class*="overlay"],html.perf-lite [class*="-ov"]{background-color:rgba(15,23,42,.5)}
+.pf-perf-note{display:block;font-size:.66rem;color:var(--muted,#64748B);font-weight:400;margin-top:.1rem}
+</style>
+<script id="perf-js">
+(function () {
+  var KEY = 'ccip_perf_lite';
+  function on() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
+  function applyCharts(lite) {
+    try {
+      if (!window.Chart || !Chart.defaults) return;
+      if (lite) { Chart.defaults.animation = false; Chart.defaults.transitions = Chart.defaults.transitions || {}; }
+      else if (Chart.defaults.animation === false) Chart.defaults.animation = { duration: 600 };
+      Object.values(Chart.instances || {}).forEach(function (c) { try { c.options.animation = lite ? false : c.options.animation; } catch (e) {} });
+    } catch (e) {}
+  }
+  function apply() { var lite = on(); document.documentElement.classList.toggle('perf-lite', lite); applyCharts(lite); }
+  function set(v) {
+    try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {}
+    apply();
+    document.querySelectorAll('[data-perf-sw]').forEach(function (b) { b.classList.toggle('on', !!v); b.setAttribute('aria-checked', String(!!v)); });
+    try { showToast(v ? 'เปิดโหมดลื่นแล้ว ปิดแอนิเมชันและเอฟเฟกต์เบลอ' : 'ปิดโหมดลื่นแล้ว', 'success'); } catch (e) {}
+  }
+  window.CCIPPerf = { on: on, set: set, toggle: function () { set(!on()); } };
+  apply();
+  // สคริปต์อื่นอาจเขียนทับ class ของ <html> ตอนเริ่ม → ใส่กลับให้
+  try { new MutationObserver(function () { var lite = on(); if (lite !== document.documentElement.classList.contains('perf-lite')) document.documentElement.classList.toggle('perf-lite', lite); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+  window.addEventListener('load', apply);
+  // Chart.js อาจโหลดทีหลัง
+  var n = 0, iv = setInterval(function () { n++; if (window.Chart) { applyCharts(on()); clearInterval(iv); } else if (n > 40) clearInterval(iv); }, 500);
 })();
 </script>
 
