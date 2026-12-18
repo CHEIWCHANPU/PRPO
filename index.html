@@ -38781,7 +38781,7 @@ html.perf-lite .modal-overlay,html.perf-lite [class*="overlay"],html.perf-lite [
     return [A[0][3] / A[0][0], A[1][3] / A[1][1], A[2][3] / A[2][2]];
   }
 
-  function analyzeMesh(pos, idx, faces) {
+  function analyzeMesh(pos, idx, faces, opt) {
     const nV = pos.length / 3, nT = idx.length / 3;
     let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
     const used = new Uint8Array(nV); for (let i = 0; i < idx.length; i++) used[idx[i]] = 1;
@@ -38798,7 +38798,7 @@ html.perf-lite .modal-overlay,html.perf-lite [class*="overlay"],html.perf-lite [
     const triFace = new Int32Array(nT).fill(-1);
     (faces || []).forEach((f, fi) => { for (let t = f.first; t <= f.last && t < nT; t++) triFace[t] = fi; });
     // ขอบ + ปริมาตร + พื้นที่
-    const edges = new Map(); let vol = 0, area = 0;
+    const edges = new Map(); let vol = 0, volC = 0, area = 0; const oc = [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2];
     const fCov = (faces || []).map(() => [0, 0, 0, 0, 0, 0]), fArea = (faces || []).map(() => 0), fN = (faces || []).map(() => [0, 0, 0]);
     const triN = new Float32Array(nT * 3), triA = new Float32Array(nT);
     for (let t = 0; t < nT; t++) {
@@ -38808,6 +38808,7 @@ html.perf-lite .modal-overlay,html.perf-lite [class*="overlay"],html.perf-lite [
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
       const l = Math.hypot(nx, ny, nz), ar = l / 2; area += ar;
       vol += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6;
+      { const Ax = ax - oc[0], Ay = ay - oc[1], Az = az - oc[2], Bx = bx - oc[0], By = by - oc[1], Bz = bz - oc[2], Cx = cx - oc[0], Cy = cy - oc[1], Cz = cz - oc[2]; volC += (Ax * (By * Cz - Bz * Cy) - Ay * (Bx * Cz - Bz * Cx) + Az * (Bx * Cy - By * Cx)) / 6; }
       if (l > 0) { nx /= l; ny /= l; nz /= l; }
       triN[t * 3] = nx; triN[t * 3 + 1] = ny; triN[t * 3 + 2] = nz; triA[t] = ar;
       const f = triFace[t];
@@ -38885,9 +38886,22 @@ html.perf-lite .modal-overlay,html.perf-lite [class*="overlay"],html.perf-lite [
     // กลุ่มผิวที่ต่อกัน (ใช้หาวัตถุลอยที่ไม่ใช่ชิ้นงาน)
     const nF = (faces || []).length, par = new Int32Array(Math.max(1, nF)).map((_, i) => i);
     const find = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
-    // เชื่อมแบบหยาบกว่า (ผิว IGES ที่ไม่ได้เย็บติดกันพอดี)
-    const q2 = diag * 2e-5, vFace = new Map();
-    for (let t = 0; t < nT; t++) { const f = triFace[t]; if (f < 0) continue; for (let e = 0; e < 3; e++) { const i = idx[t * 3 + e], k = Math.round(pos[i * 3] / q2) + ',' + Math.round(pos[i * 3 + 1] / q2) + ',' + Math.round(pos[i * 3 + 2] / q2), o = vFace.get(k); if (o === undefined) vFace.set(k, f); else { const a = find(o), b = find(f); if (a !== b) par[a] = b; } } }
+    // 1) ผิวที่ใช้จุดยอดร่วมกัน
+    const vF = new Int32Array(nW).fill(-1);
+    for (let t = 0; t < nT; t++) { const f = triFace[t]; if (f < 0) continue; for (let e = 0; e < 3; e++) { const w = weld[idx[t * 3 + e]]; if (vF[w] < 0) vF[w] = f; else { const a = find(vF[w]), b = find(f); if (a !== b) par[a] = b; } } }
+    // 2) ผิวที่ขอบอยู่ใกล้กันภายในระยะ tol (ไฟล์ IGES ที่ผิวไม่ได้เย็บติดกัน)
+    const jt = opt && opt.joinTol > 0 ? opt.joinTol : Math.max(diag * 1e-4, 0.02);
+    if (!(opt && opt.joinTol < 0)) {
+      const cell = new Map(), ck = (x, y, z) => x + ',' + y + ',' + z;
+      edges.forEach(ex => {
+        if (!(ex[0] === 1 || ex[2])) return; const f = ex[1]; if (f < 0) return;
+        for (const v of [ex[3], ex[4]]) {
+          const cx = Math.floor(pos[v * 3] / jt), cy = Math.floor(pos[v * 3 + 1] / jt), cz = Math.floor(pos[v * 3 + 2] / jt);
+          for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) { const o = cell.get(ck(cx + dx, cy + dy, cz + dz)); if (o !== undefined) { const a = find(o), b = find(f); if (a !== b) par[a] = b; } }
+          const k = ck(cx, cy, cz); if (!cell.has(k)) cell.set(k, f);
+        }
+      });
+    }
     const cm = new Map();
     for (let f = 0; f < nF; f++) { if (!fBox[f]) continue; const r = find(f); let c = cm.get(r); if (!c) cm.set(r, c = { faces: [], min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity], area: 0 }); c.faces.push(f); c.area += finfo[f].area || 0; for (let k = 0; k < 3; k++) { c.min[k] = Math.min(c.min[k], fBox[f][0][k]); c.max[k] = Math.max(c.max[k], fBox[f][1][k]); } }
     let comps = [...cm.values()];
@@ -38921,7 +38935,9 @@ html.perf-lite .modal-overlay,html.perf-lite [class*="overlay"],html.perf-lite [
       g.c = [(g.p0[0] + g.p1[0]) / 2, (g.p0[1] + g.p1[1]) / 2, (g.p0[2] + g.p1[2]) / 2];
       g.ax = axisName(g.axis);
     });
-    return { bbox: { min: mn, max: mx }, comps, diag, area, vol: Math.abs(vol), closed: open === 0, open, edges: new Float32Array(seg), triFace, faces: finfo, feats, nT };
+    // ผิวที่ไม่ได้เย็บติด (IGES) แต่เกือบปิด: ปริมาตรไม่ขึ้นกับจุดอ้างอิง → ใช้ได้แบบประมาณ
+    const approx = open > 0 && Math.abs(volC) > diag * diag * diag * 1e-9 && Math.abs(vol - volC) < Math.abs(volC) * 0.005;
+    return { bbox: { min: mn, max: mx }, comps, diag, area, vol: Math.abs(open ? volC : vol), closed: open === 0 || approx, approx, open, edges: new Float32Array(seg), triFace, faces: finfo, feats, nT };
   }
   /* ══ ไลบรารี ══ */
   const THREE_SRC = ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'];
@@ -39015,7 +39031,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     file: null, parts: [], bbox: null, diag: 1, tab: 'sum', mode: 'orbit', measures: [], pend: null, selFeat: null, selPart: -1,
     mat: localStorage.getItem('c3_mat') || 'steel', dens: +(localStorage.getItem('c3_dens') || 7.85), allow: +(localStorage.getItem('c3_allow') || 2),
     quality: localStorage.getItem('c3_q') || 'std', showDims: localStorage.getItem('c3_dims') !== '0', edges: true, xray: false, fileColor: localStorage.getItem('c3_fc') === '1', color: localStorage.getItem('c3_col') || '#8FA3B8', bg: localStorage.getItem('c3_bg') || 'light', strayEx: true,
-    clip: { axis: '', t: 0.5, flip: false }, split: localStorage.getItem('c3_split') !== '0', side: localStorage.getItem('c3_side') !== '0', bgc: localStorage.getItem('c3_bgc') || '#DDE3EA', pq: '', title: { part: '', by: localStorage.getItem('c3_by') || '', note: '' }, groups: []
+    clip: { axis: '', t: 0.5, flip: false }, join: localStorage.getItem('c3_join') || 'auto', side: localStorage.getItem('c3_side') !== '0', bgc: localStorage.getItem('c3_bgc') || '#DDE3EA', pq: '', title: { part: '', by: localStorage.getItem('c3_by') || '', note: '' }, groups: []
   };
   let R = null; // three.js runtime
   const fmt = (v, d = 2) => (v == null || !isFinite(v)) ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -39033,7 +39049,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity]; let vol = 0, area = 0, tris = 0, closed = true;
     ps.forEach(p => { const bb = S.strayEx ? p.ebox : p.a.bbox; if (bb) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], bb.min[k]); mx[k] = Math.max(mx[k], bb.max[k]); } vol += p.a.vol; area += p.a.area; tris += p.a.nT; closed = closed && p.a.closed; });
     if (!(mn[0] <= mx[0])) return null;
-    return { min: mn, max: mx, size: [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]], vol, area, tris, closed, n: ps.length };
+    return { min: mn, max: mx, size: [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]], vol, area, tris, closed, approx: ps.some(p => p.a.approx), n: ps.length };
   }
   function buildGroups() {
     const t = totals(), org = t ? t.min : [0, 0, 0], G = new Map();
@@ -39091,7 +39107,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
           <label style="justify-content:space-between"><span data-l="oMCol"></span><input type="color" data-col="model" style="width:42px;height:26px;border:0;background:none;padding:0;cursor:pointer"></label>
           <div style="padding:.3rem .55rem;font-size:.7rem;color:var(--c-sub)" data-l="oBg"></div>
           <div style="display:flex;gap:2px;padding:0 .4rem .4rem;flex-wrap:wrap"><button class="c3-b" data-bg="light" data-l="bgL"></button><button class="c3-b" data-bg="white" data-l="bgW"></button><button class="c3-b" data-bg="gray" data-l="bgG"></button><button class="c3-b" data-bg="dark" data-l="bgD"></button><label class="c3-b" data-bg="custom" style="padding:0 .4rem;gap:.3rem"><span data-l="bgC"></span><input type="color" data-col="bg" style="width:26px;height:20px;border:0;padding:0;background:none;cursor:pointer"></label></div>
-          <label><input type="checkbox" data-o="split"><span data-l="oSplit"></span></label>
+
           <div style="display:flex;gap:4px;padding:0 .55rem .45rem;flex-wrap:wrap">${['#8FA3B8', '#C9D3DE', '#9CC3E6', '#F2C46D', '#9FD8B0', '#E8A0A0', '#C7B8EA', '#D6B98C'].map(c => `<button data-preset="${c}" title="${c}" style="width:22px;height:22px;border-radius:6px;border:1px solid rgba(0,0,0,.2);background:${c};cursor:pointer"></button>`).join('')}</div>
           <hr><div style="padding:.3rem .55rem;font-size:.7rem;color:var(--c-sub)" data-l="oClip"></div>
           <div style="display:flex;gap:2px;padding:0 .4rem .4rem"><button class="c3-b" data-clip="" data-l="off"></button><button class="c3-b" data-clip="x">X</button><button class="c3-b" data-clip="y">Y</button><button class="c3-b" data-clip="z">Z</button><button class="c3-b" data-a="clipFlip">⇅</button></div>
@@ -39208,7 +39224,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       ${strayNote()}
       <div class="c3-h">${T('ปริมาตรและน้ำหนัก', 'Volume and mass')}</div>
       <dl class="c3-kv">
-        <dt>${T('ปริมาตร', 'Volume')}</dt><dd>${t.closed ? fmt(t.vol / 1000, 2) + ' cm³' : '— <small>' + T('ไฟล์เป็นผิว ไม่ใช่ทรงตัน', 'surfaces, not a solid') + '</small>'}</dd>
+        <dt>${T('ปริมาตร', 'Volume')}</dt><dd>${t.closed ? (t.approx ? '≈ ' : '') + fmt(t.vol / 1000, 2) + ' cm³' + (t.approx ? '<br><small>' + T('ประมาณจากผิวที่ไม่ได้เย็บติดกัน', 'estimated from unsewn surfaces') + '</small>' : '') : '— <small>' + T('ไฟล์เป็นผิว ไม่ใช่ทรงตัน', 'surfaces, not a solid') + '</small>'}</dd>
         <dt>${T('พื้นที่ผิว', 'Surface area')}</dt><dd>${fmt(t.area / 100, 2)} cm²<br><small>${fmt(t.area / 1e6, 4)} m²</small></dd>
         <dt>${T('น้ำหนัก', 'Mass')}</dt><dd>${t.closed ? fmtMass(massOf(t.vol)) : '—'}</dd>
       </dl>
@@ -39257,7 +39273,10 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     const q = (S.pq || '').trim().toLowerCase(), list = S.parts.map((p, i) => [p, i]).filter(([p]) => !q || p.name.toLowerCase().includes(q));
     const nv = S.parts.filter(p => p.visible).length;
     const sel = S.selPart >= 0 && S.parts[S.selPart] ? (() => { const p = S.parts[S.selPart], a = p.a; return `<div class="c3-selbox"><div class="c3-h" style="margin-top:0">${esc(p.name)}</div><dl class="c3-kv"><dt>${T('ขนาด', 'Size')}</dt><dd>${[0, 1, 2].map(k => fmt(a.bbox.max[k] - a.bbox.min[k])).join(' × ')}</dd><dt>${T('ปริมาตร', 'Volume')}</dt><dd>${a.closed ? fmt(a.vol / 1000) + ' cm³' : '—'}</dd><dt>${T('พื้นที่ผิว', 'Area')}</dt><dd>${fmt(a.area / 100)} cm²</dd><dt>${T('น้ำหนัก', 'Mass')}</dt><dd>${a.closed ? fmtMass(massOf(a.vol)) : '—'}</dd></dl><div class="c3-row" style="margin-top:.5rem;flex-wrap:wrap"><button class="c3-mini" data-a="isolate">${T('ดูเฉพาะชิ้นนี้', 'Show only this')}</button><button class="c3-mini" data-a="hidePart">${T('ซ่อนชิ้นนี้', 'Hide this')}</button><button class="c3-mini" data-a="zoomPart">${T('ซูม', 'Zoom')}</button></div></div>`; })() : '';
-    return `${sel}<input class="c3-in" data-f="pq" placeholder="${T('ค้นหาชื่อชิ้นส่วน…', 'Search parts…')}" value="${esc(S.pq || '')}">
+    const jo = [['auto', T('อัตโนมัติ', 'Auto')], ['0.5', '0.5 mm'], ['1', '1 mm'], ['2', '2 mm'], ['5', '5 mm'], ['off', T('ไม่แยก', 'Off')]];
+    return `<div class="c3-row" style="margin-bottom:.5rem"><span style="font-size:.7rem;color:var(--c-sub);flex:0 0 auto">${T('แยกชิ้น · เชื่อมผิวที่ห่างไม่เกิน', 'Split · join faces within')}</span><select class="c3-in" data-join>${jo.map(o => `<option value="${o[0]}" ${S.join === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>
+      <div class="c3-note" style="margin:-.2rem 0 .6rem">${T('ถ้าชิ้นแตกเป็นชิ้นเล็กเกินไป ให้เพิ่มระยะ (1–2 mm) ถ้าชิ้นที่ติดกันรวมเป็นชิ้นเดียว ให้ลดระยะ', 'Too many fragments? increase it (1–2 mm). Touching parts merged? decrease it')}</div>
+      ${sel}<input class="c3-in" data-f="pq" placeholder="${T('ค้นหาชื่อชิ้นส่วน…', 'Search parts…')}" value="${esc(S.pq || '')}">
       <div class="c3-row" style="margin:.5rem 0;flex-wrap:wrap"><button class="c3-mini" data-a="allOn">${T('แสดงทั้งหมด', 'Show all')}</button><button class="c3-mini" data-a="allOff">${T('ซ่อนทั้งหมด', 'Hide all')}</button><span style="font-size:.7rem;color:var(--c-sub);text-align:right">${T('แสดง', 'Visible')} ${nv}/${S.parts.length}</span></div>` +
       list.slice(0, 1500).map(([p, i]) => `<div class="c3-part${S.selPart === i ? ' sel' : ''}" data-p="${i}"><input type="checkbox" data-vis="${i}" ${p.visible ? 'checked' : ''}><input type="color" class="sw" data-pc="${i}" value="${p.hex}" title="${T('เปลี่ยนสีชิ้นนี้', 'Change this part color')}"><span class="nm" title="${esc(p.name)}">${esc(p.name)}</span><small>${fmt(p.a.bbox.max[0] - p.a.bbox.min[0], 1)}×${fmt(p.a.bbox.max[1] - p.a.bbox.min[1], 1)}×${fmt(p.a.bbox.max[2] - p.a.bbox.min[2], 1)}</small></div>`).join('') +
       (list.length > 1500 ? `<div class="c3-note">${T('แสดง 1,500 รายการแรก ใช้ช่องค้นหาเพื่อหาชิ้นอื่น', 'Showing first 1,500; use search for others')}</div>` : '') +
@@ -39266,15 +39285,23 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
   /* ══ BOM + ประเมินราคา ══ */
   const BC = Object.assign({ kg: 35, plate: false, rate: 280, proc: 40, basis: 'net', scrap: 5 }, (() => { try { return JSON.parse(localStorage.getItem('c3_bom') || '{}'); } catch (e) { return {}; } })());
   const saveBC = () => localStorage.setItem('c3_bom', JSON.stringify(BC));
+  async function resplit() {
+    if (!S.raw) return; BZ.t0 = 0;
+    busy(true, S.file.name, T('กำลังแยกชิ้นส่วนใหม่…', 'Re-splitting parts…'), { steps: [T('แยกและวิเคราะห์ชิ้นส่วน', 'Split and analyse parts')], step: 0, pct: 0 });
+    try { const keep = S.measures; await buildScene(S.raw, (i, n) => busy(true, S.file.name, T('วิเคราะห์ชิ้นส่วน ', 'Analysing part ') + i + ' / ' + n, { step: 0, pct: i / n })); S.measures = keep; S.selPart = -1; S.selFeat = null; buildGroups(); drawPane(); fit(); showToastSafe(T(`แยกได้ ${S.parts.length} ชิ้น`, `${S.parts.length} parts`), 'success'); }
+    finally { busy(false); }
+  }
+  const sig = (v, n) => v ? Number(v.toPrecision(n)) : 0;
   function bomRows() {
-    const G = new Map();
+    // ชิ้นที่ขนาด ปริมาตร และพื้นที่ผิวใกล้เคียงกัน (คลาดไม่เกิน 0.3 mm / 1%) = ชิ้นเดียวกัน
+    const G = [], near = (x, y, r, ab) => Math.abs(x - y) <= Math.max(ab || 0, Math.max(Math.abs(x), Math.abs(y)) * r);
     visParts().filter(p => !S.strayEx || p.ebox).forEach(p => {
       const a = p.a, d = [0, 1, 2].map(k => a.bbox.max[k] - a.bbox.min[k]).sort((x, y) => y - x);
-      const key = d.map(v => v.toFixed(1)).join('x') + '|' + (a.closed ? (a.vol / 1000).toFixed(1) : 'o') + '|' + (a.area / 100).toFixed(0);
-      if (!G.has(key)) G.set(key, { name: p.name.replace(/\s*(#\d+|· (ชิ้น|piece) \d+)$/, ''), d, a, qty: 0, parts: [] });
-      const g = G.get(key); g.qty++; g.parts.push(p);
+      let g = G.find(g => g.d.every((v, k) => near(v, d[k], 0.002, 0.3)) && near(g.a.area, a.area, 0.01) && g.a.closed === a.closed && (!a.closed || near(g.a.vol, a.vol, 0.01)));
+      if (!g) G.push(g = { name: p.name.replace(/\s*(#\d+|· (ชิ้น|piece) \d+)$/, ''), d, a, qty: 0, parts: [] });
+      g.qty++; g.parts.push(p);
     });
-    return [...G.values()].sort((x, y) => (y.a.closed ? y.a.vol : 0) * y.qty - (x.a.closed ? x.a.vol : 0) * x.qty || y.qty - x.qty).map((g, i) => {
+    return G.sort((x, y) => (y.a.closed ? y.a.vol : 0) * y.qty - (x.a.closed ? x.a.vol : 0) * x.qty || y.qty - x.qty).map((g, i) => {
       const net = g.a.closed ? massOf(g.a.vol) / 1000 : null, stock = massOf(g.d.reduce((s, v) => s * (v + 2 * S.allow), 1)) / 1000;
       const kg = BC.basis === 'stock' ? stock : net, m2 = g.a.area / 1e6;
       const mat = kg == null ? null : kg * (1 + BC.scrap / 100) * BC.kg, pl = BC.plate ? m2 * BC.rate : 0;
@@ -39360,6 +39387,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
   }
   function onChange(e) {
     const t = e.target;
+    if (t.dataset.join != null) { S.join = t.value; localStorage.setItem('c3_join', S.join); resplit(); return; }
     if (t.dataset.bc) { BC[t.dataset.bc] = t.type === 'checkbox' ? t.checked : t.value; saveBC(); drawPane(); return; }
     if (t.dataset.col === 'model') { setModelColor(t.value); return; }
     if (t.dataset.col === 'bg') { S.bgc = t.value; S.bg = 'custom'; localStorage.setItem('c3_bgc', t.value); localStorage.setItem('c3_bg', 'custom'); syncBar(); applyLook(); return; }
@@ -39368,7 +39396,6 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     if (t.dataset.vis != null) { const p = S.parts[+t.dataset.vis]; p.visible = t.checked; afterVis(); return; }
     if (t.dataset.o) {
       S[t.dataset.o] = t.checked; if (t.dataset.o === 'showDims') localStorage.setItem('c3_dims', t.checked ? '1' : '0');
-      if (t.dataset.o === 'split') { localStorage.setItem('c3_split', t.checked ? '1' : '0'); if (S.file) showToastSafe(T('เปิดไฟล์ใหม่อีกครั้งเพื่อให้มีผล', 'Re-open the file to apply'), 'info'); }
       if (t.dataset.o === 'fileColor') { localStorage.setItem('c3_fc', t.checked ? '1' : '0'); S.parts.forEach(p => { delete p.userHex; }); drawPane(); }
       applyLook(); req(); return;
     }
@@ -39523,10 +39550,11 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     R.root.clear(); clearHL(); S.parts = [];
     let names = partNames(r.root, r.meshes);
     // แยกชิ้น: mesh ที่มีหลายกลุ่มผิวไม่ต่อกัน (มักเป็นไฟล์ IGES ที่รวมทุกอย่างเป็นก้อนเดียว)
-    if (S.split) {
+    S.raw = r;
+    if (S.join !== 'off') {
       const meshes = [], nn = [];
       for (let i = 0; i < r.meshes.length; i++) {
-        const m = r.meshes[i], a0 = analyzeMesh(m.pos, m.idx, m.faces);
+        const m = r.meshes[i], a0 = analyzeMesh(m.pos, m.idx, m.faces, { joinTol: S.join === 'auto' ? 0 : +S.join });
         if (a0.comps.length > 1 && a0.comps.length <= 3000 && meshes.length < 5000) { splitMesh(m, a0, names[i]).forEach(sm => { meshes.push(sm); nn.push(sm.name); }); }
         else { meshes.push(m); nn.push(names[i]); }
         if (onProg && i % 5 === 0) { onProg(i, r.meshes.length * 2); await frame(); }
