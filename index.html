@@ -38722,7 +38722,6 @@ html.perf-lite .modal-overlay,html.perf-lite [class*="overlay"],html.perf-lite [
 .c3-clip input[type=range]{width:120px}
 .c3-body.noside{grid-template-columns:minmax(0,1fr)}
 .c3-body.noside .c3-side{display:none}
-.c3-view:fullscreen{border-radius:0;height:100vh}
 .c3-selbox{border:1px solid color-mix(in srgb,var(--c-acc) 40%,var(--c-line));background:color-mix(in srgb,var(--c-acc) 5%,var(--c-card));border-radius:10px;padding:.6rem .65rem;margin-bottom:.6rem}
 .c3-bom{table-layout:fixed}.c3-bom th:nth-child(1){width:22px}.c3-bom th:nth-child(3){width:34px}.c3-bom th:nth-child(4){width:112px}
 .c3-bom td{font-size:.7rem;vertical-align:top;overflow:hidden;text-overflow:ellipsis}
@@ -38733,6 +38732,15 @@ html.perf-lite .modal-overlay,html.perf-lite [class*="overlay"],html.perf-lite [
 .c3-bcfg .full{grid-column:1/-1}
 .c3-big{display:flex;justify-content:space-between;align-items:baseline;padding:.6rem .7rem;border-radius:10px;background:color-mix(in srgb,var(--c-acc) 8%,var(--c-card));margin-bottom:.6rem}
 .c3-big b{font-family:'IBM Plex Mono',monospace;font-size:1.15rem;color:var(--c-acc)}
+.c3-float{position:absolute;right:.7rem;bottom:.6rem;z-index:4;display:none;gap:.3rem}
+#page-cad3d.nobar .c3-float{display:flex}
+#page-cad3d.nobar .c3-bar{display:none}
+.c3-float .c3-b{background:var(--c-card);border:1px solid var(--c-line);box-shadow:0 4px 14px rgba(15,23,42,.14)}
+#page-cad3d:fullscreen{background:var(--bg,#F5F7FA);padding:.7rem;overflow:hidden;display:flex;flex-direction:column}
+#page-cad3d:fullscreen .c3-body{flex:1;min-height:0}
+#page-cad3d:fullscreen .c3-view{height:100%;min-height:0}
+#page-cad3d:fullscreen .c3-side{max-height:100%;min-height:0}
+#page-cad3d.nobar:not(:fullscreen) .c3-view{height:calc(100vh - 150px)}
 @media (max-width:1100px){.c3-body{grid-template-columns:1fr}.c3-side{max-height:none;min-height:0}.c3-pane{max-height:460px}.c3-view{height:62vh;min-height:380px}}
 </style>
 <!-- ═══ เปิดดู CAD 3D (STEP / IGES) · วัดระยะ · แบบงาน PDF (ทำงานในเบราว์เซอร์) ═══ -->
@@ -39031,7 +39039,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     file: null, parts: [], bbox: null, diag: 1, tab: 'sum', mode: 'orbit', measures: [], pend: null, selFeat: null, selPart: -1,
     mat: localStorage.getItem('c3_mat') || 'steel', dens: +(localStorage.getItem('c3_dens') || 7.85), allow: +(localStorage.getItem('c3_allow') || 2),
     quality: localStorage.getItem('c3_q') || 'std', showDims: localStorage.getItem('c3_dims') !== '0', edges: true, xray: false, fileColor: localStorage.getItem('c3_fc') === '1', color: localStorage.getItem('c3_col') || '#8FA3B8', bg: localStorage.getItem('c3_bg') || 'light', strayEx: true,
-    clip: { axis: '', t: 0.5, flip: false }, join: localStorage.getItem('c3_join') || 'auto', side: localStorage.getItem('c3_side') !== '0', bgc: localStorage.getItem('c3_bgc') || '#DDE3EA', pq: '', title: { part: '', by: localStorage.getItem('c3_by') || '', note: '' }, groups: []
+    clip: { axis: '', t: 0.5, flip: false }, bar: true, join: localStorage.getItem('c3_join') || 'auto', side: localStorage.getItem('c3_side') !== '0', bgc: localStorage.getItem('c3_bgc') || '#DDE3EA', pq: '', title: { part: '', by: localStorage.getItem('c3_by') || '', note: '' }, groups: []
   };
   let R = null; // three.js runtime
   const fmt = (v, d = 2) => (v == null || !isFinite(v)) ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -39078,6 +39086,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     dl: '<svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>',
     eye: '<svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
     cut: '<svg viewBox="0 0 24 24"><path d="M4 20 20 4"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>',
+    tools: '<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>',
     side: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>',
     up: '<svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>'
   };
@@ -39096,7 +39105,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
         <button class="c3-b" data-m="face" data-lt="mf">${IC.face}<span data-l="mfS"></span></button>
         <button class="c3-b" data-a="clearM" data-lt="clr">${IC.clear}</button>
       </span>
-      <span class="c3-grp"><button class="c3-b" data-a="side" data-lt="side">${IC.side}<span data-l="side"></span></button><button class="c3-b" data-a="full" data-lt="full">${IC.fit}</button></span>
+      <span class="c3-grp"><button class="c3-b" data-a="side" data-lt="side">${IC.side}<span data-l="side"></span></button><button class="c3-b" data-a="full" data-lt="full">${IC.fit}<span data-l="fullL"></span></button><button class="c3-b" data-a="bar" data-lt="bar">${IC.tools}<span data-l="barHide"></span></button></span>
       <span class="c3-grp c3-menu">
         <button class="c3-b" data-a="dispMenu">${IC.eye}<span data-l="disp"></span></button>
         <div class="c3-pop" id="c3Disp">
@@ -39133,6 +39142,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
         <svg class="c3-axes" id="c3Axes" viewBox="-35 -35 70 70"></svg>
         <div class="c3-tip" id="c3Tip"></div>
         <div class="c3-hint" id="c3Hint"></div>
+        <div class="c3-float"><button class="c3-b" data-a="side">${IC.side}<span data-l="side"></span></button><button class="c3-b" data-a="bar" title="">${IC.tools}<span data-l="barShow"></span></button><button class="c3-b" data-a="full">${IC.fit}<span data-l="fullX"></span></button></div>
         <div class="c3-empty" id="c3Empty" data-a="open"><div class="in">${IC.cube}<b data-l="dropT"></b><span data-l="dropS"></span></div></div>
         <div class="c3-busy" id="c3Busy"><div class="in"><div class="tt"><div class="sp"></div><span id="c3BusyT"></span></div><div class="c3-pbar" id="c3Bar"><i></i></div><div class="c3-prow"><span id="c3BusyS"></span><span id="c3BusyP"></span></div><ol class="c3-steps" id="c3Steps"></ol></div></div>
       </div>
@@ -39154,11 +39164,12 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     v.addEventListener('drop', e => { v.classList.remove('over'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) { e.preventDefault(); openFile(f); } });
     document.addEventListener('click', e => { if (!e.target.closest('.c3-menu')) $$('#page-cad3d .c3-pop.on').forEach(p => p.classList.remove('on')); });
     document.addEventListener('keydown', onKey);
+    document.addEventListener('fullscreenchange', () => { syncBar(); setTimeout(() => R && resize(), 80); });
   }
   function labels() {
     const L = {
       open: T('เปิดไฟล์ CAD', 'Open CAD file'), vf: T('หน้า', 'Front'), vt: T('บน', 'Top'), vr: T('ขวา', 'Right'), mpS: T('วัดจุด', 'Point'), mfS: T('วัดผิว', 'Face'),
-      disp: T('การแสดงผล', 'Display'), oDims: T('แสดงขนาดรวมบนจอ', 'Show overall dimensions'), oEdges: T('แสดงเส้นขอบ', 'Show edges'), oXray: T('โปร่งใส (X-ray)', 'Transparent (X-ray)'), oColor: T('ใช้สีจากไฟล์ CAD', 'Use CAD file colors'), oMCol: T('สีชิ้นงาน', 'Model color'), oBg: T('พื้นหลัง', 'Background'), bgL: T('สว่าง', 'Light'), bgW: T('ขาว', 'White'), bgG: T('เทา', 'Gray'), bgD: T('มืด', 'Dark'), bgC: T('เลือกเอง', 'Custom'), oSplit: T('แยกโมเดลเป็นชิ้นส่วนย่อย (มีผลตอนเปิดไฟล์)', 'Split model into pieces (applies on open)'), side: T('ซ่อนแผง', 'Hide panel'), full: T('เต็มจอ', 'Fullscreen'),
+      disp: T('การแสดงผล', 'Display'), oDims: T('แสดงขนาดรวมบนจอ', 'Show overall dimensions'), oEdges: T('แสดงเส้นขอบ', 'Show edges'), oXray: T('โปร่งใส (X-ray)', 'Transparent (X-ray)'), oColor: T('ใช้สีจากไฟล์ CAD', 'Use CAD file colors'), oMCol: T('สีชิ้นงาน', 'Model color'), oBg: T('พื้นหลัง', 'Background'), bgL: T('สว่าง', 'Light'), bgW: T('ขาว', 'White'), bgG: T('เทา', 'Gray'), bgD: T('มืด', 'Dark'), bgC: T('เลือกเอง', 'Custom'), oSplit: T('แยกโมเดลเป็นชิ้นส่วนย่อย (มีผลตอนเปิดไฟล์)', 'Split model into pieces (applies on open)'), side: T('ซ่อนแผง', 'Hide panel'), full: T('เต็มจอ', 'Fullscreen'), fullL: T('เต็มจอ', 'Fullscreen'), fullX: T('เต็มจอ', 'Fullscreen'), barHide: T('ซ่อนเครื่องมือ', 'Hide tools'), barShow: T('แสดงเครื่องมือ', 'Show tools'),
       oClip: T('ตัดดูหน้าตัด', 'Section cut'), off: T('ปิด', 'Off'), oQ: T('ความละเอียดของผิว (มีผลตอนเปิดไฟล์)', 'Mesh quality (applies on open)'), qStd: T('ปกติ', 'Normal'), qFine: T('ละเอียด', 'Fine'),
       exp: T('ส่งออก', 'Export'), ePdf: T('PDF แบบงานพร้อมระยะ', 'Dimensioned drawing PDF'), ePdfS: T('A4 แนวนอน 4 มุมมอง + ตารางรู + ข้อมูลชิ้นงาน', 'A4 landscape, 4 views + hole table + part data'),
       ePrint: T('พิมพ์แบบงาน', 'Print drawing'), ePrintS: T('เปิดหน้าต่างพิมพ์ของเบราว์เซอร์', 'Opens the browser print dialog'),
@@ -39170,7 +39181,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       tSum: T('สรุปขนาด', 'Summary'), tFeat: T('รู/เพลา', 'Holes'), tParts: T('ชิ้นส่วน', 'Parts'), tMeas: T('การวัด', 'Measures'), tBom: T('BOM/ราคา', 'BOM/Cost')
     };
     $$('#page-cad3d [data-l]').forEach(e => { e.textContent = L[e.dataset.l] || ''; });
-    const TT = { fit: T('พอดีจอ (F)', 'Fit (F)'), mp: T('วัดระยะจุดถึงจุด: คลิก 2 จุด · คลิกที่รูจะจับจุดศูนย์กลางให้ (M)', 'Point to point: click 2 points · clicking a hole snaps to its center (M)'), mf: T('คลิกผิว: ทรงกระบอกบอก Ø · ระนาบ 2 ผิวบอกระยะห่าง/มุม', 'Click faces: cylinder gives Ø · two planes give distance/angle'), clr: T('ล้างการวัดทั้งหมด', 'Clear all measurements'), side: T('ซ่อน/แสดงแผงข้อมูลด้านขวา', 'Hide/show the right panel'), full: T('เต็มจอ (Esc เพื่อออก)', 'Fullscreen (Esc to exit)') };
+    const TT = { fit: T('พอดีจอ (F)', 'Fit (F)'), mp: T('วัดระยะจุดถึงจุด: คลิก 2 จุด · คลิกที่รูจะจับจุดศูนย์กลางให้ (M)', 'Point to point: click 2 points · clicking a hole snaps to its center (M)'), mf: T('คลิกผิว: ทรงกระบอกบอก Ø · ระนาบ 2 ผิวบอกระยะห่าง/มุม', 'Click faces: cylinder gives Ø · two planes give distance/angle'), clr: T('ล้างการวัดทั้งหมด', 'Clear all measurements'), side: T('ซ่อน/แสดงแผงข้อมูลด้านขวา', 'Hide/show the right panel'), full: T('เต็มจอ (Esc เพื่อออก)', 'Fullscreen (Esc to exit)'), bar: T('ซ่อนแถบเครื่องมือด้านบน ให้ภาพใหญ่ขึ้น', 'Hide the top toolbar') };
     $$('#page-cad3d [data-lt]').forEach(e => { e.title = TT[e.dataset.lt] || ''; });
     hint();
   }
@@ -39189,6 +39200,9 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     $$('[data-o]', pg).forEach(c => { c.checked = !!S[c.dataset.o]; });
     $$('[data-bg]', pg).forEach(b => b.classList.toggle('on', b.dataset.bg === S.bg));
     const mc = $('[data-col="model"]', pg); if (mc) mc.value = S.color;
+    pg.classList.toggle('nobar', !S.bar); pg.classList.toggle('isfull', document.fullscreenElement === pg);
+    $$('.c3-float [data-a="full"] span', pg).forEach(s => s.textContent = document.fullscreenElement === pg ? T('ออกจากเต็มจอ', 'Exit fullscreen') : T('เต็มจอ', 'Fullscreen'));
+    $$('.c3-bar [data-a="full"] span', pg).forEach(s => s.textContent = document.fullscreenElement === pg ? T('ออกจากเต็มจอ', 'Exit fullscreen') : T('เต็มจอ', 'Fullscreen'));
     const bg = bgPair(), vw = $('#c3View'); $('.c3-body', pg).classList.toggle('noside', !S.side); $$('[data-a="side"]', pg).forEach(b => { b.classList.toggle('on', !S.side); const sp = $('span', b); if (sp) sp.textContent = S.side ? T('ซ่อนแผง', 'Hide panel') : T('แสดงแผง', 'Show panel'); }); const bc = $('[data-col="bg"]', pg); if (bc) bc.value = S.bgc; vw.style.background = `radial-gradient(ellipse at 50% 35%,${bg[0]} 0%,${bg[1]} 100%)`; vw.classList.toggle('bgdark', S.bg === 'dark');
     const has = S.parts.length > 0;
     $$('#c3Views .c3-b, [data-m], [data-a="clearM"], [data-a="expMenu"]', pg).forEach(b => b.disabled = !has);
@@ -39378,7 +39392,8 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     else if (a === 'bomCsv') bomCsv();
     else if (a === 'goSum') { e.preventDefault(); S.tab = 'sum'; drawPane(); }
     else if (a === 'side') { S.side = !S.side; localStorage.setItem('c3_side', S.side ? '1' : '0'); syncBar(); setTimeout(() => R && resize(), 50); }
-    else if (a === 'full') { const v = $('#c3View'); if (document.fullscreenElement) document.exitFullscreen(); else if (v.requestFullscreen) v.requestFullscreen().catch(() => showToastSafe(T('เบราว์เซอร์ไม่อนุญาตโหมดเต็มจอ', 'Fullscreen is not allowed here'), 'error')); }
+    else if (a === 'bar') { S.bar = !S.bar; syncBar(); setTimeout(() => R && resize(), 50); }
+    else if (a === 'full') { const v = $('#page-cad3d'); if (document.fullscreenElement) document.exitFullscreen(); else if (v.requestFullscreen) v.requestFullscreen().catch(() => showToastSafe(T('เบราว์เซอร์ไม่อนุญาตโหมดเต็มจอ', 'Fullscreen is not allowed here'), 'error')); }
     else if (a === 'hidePart') { S.parts[S.selPart].visible = false; S.selPart = -1; afterVis(); }
     else if (a === 'showStray') { S.selFeat = null; const o = S.strayEx; S.strayEx = false; fit(); S.strayEx = o; S.strayMark = true; highlightStray(); }
     else if (a === 'pdf' || a === 'print' || a === 'sheetPng') { $$('#page-cad3d .c3-pop').forEach(x => x.classList.remove('on')); exportSheet(a); }
