@@ -39231,6 +39231,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     <div class="c3-rib">
       <div class="c3-rg" style="--g:#2563EB"><div class="c3-rb" id="c3Views">
         <button class="c3-b" data-v="front" data-l="vf"></button><button class="c3-b" data-v="back" data-l="vb"></button><button class="c3-b" data-v="top" data-l="vt"></button><button class="c3-b" data-v="bottom" data-l="vbo"></button><button class="c3-b" data-v="left" data-l="vl"></button><button class="c3-b" data-v="right" data-l="vr"></button><button class="c3-b" data-v="iso">ISO</button><button class="c3-b" data-a="fit" data-lt="fit">${IC.fit}</button>
+        <button class="c3-b" data-m="front" data-lt="sfT">${IC.face}<span data-l="sfL"></span></button><button class="c3-b" data-a="rotReset" data-lt="rrT">↺</button>
       </div><div class="c3-rc" data-l="gView"></div></div>
       <div class="c3-rg" style="--g:#E11D48"><div class="c3-rb">
         <button class="c3-b" data-m="point" data-lt="mp">${IC.ruler}<span data-l="mpS"></span></button>
@@ -39289,7 +39290,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
   }
   function labels() {
     const L = {
-      open: T('เปิดไฟล์ CAD', 'Open CAD file'), vf: T('หน้า', 'Front'), vt: T('บน', 'Top'), vr: T('ขวา', 'Right'), mpS: T('วัดจุด', 'Point'), mfS: T('วัดผิว', 'Face'), mcS: T('Ø 3 จุด', 'Ø 3-pt'), d2L: T('เขียนแบบ 2D', '2D Drawing'), alL: T('จัดแนวตรง', 'Auto-align'), maS: T('มุม 3 จุด', 'Angle'), mxS: T('พิกัด', 'XYZ'), vb: T('หลัง', 'Back'), vbo: T('ล่าง', 'Bottom'), vl: T('ซ้าย', 'Left'),
+      open: T('เปิดไฟล์ CAD', 'Open CAD file'), vf: T('หน้า', 'Front'), vt: T('บน', 'Top'), vr: T('ขวา', 'Right'), mpS: T('วัดจุด', 'Point'), mfS: T('วัดผิว', 'Face'), mcS: T('Ø 3 จุด', 'Ø 3-pt'), d2L: T('เขียนแบบ 2D', '2D Drawing'), sfL: T('ตั้งวิวหน้า', 'Set front'), alL: T('จัดแนวตรง', 'Auto-align'), maS: T('มุม 3 จุด', 'Angle'), mxS: T('พิกัด', 'XYZ'), vb: T('หลัง', 'Back'), vbo: T('ล่าง', 'Bottom'), vl: T('ซ้าย', 'Left'),
       gView: T('มุมมอง', 'View'), gMeas: T('วัดขนาด', 'Measure'), gAcc: T('ความแม่นยำ', 'Precision'), gDisp: T('การแสดงผล', 'Display'),
       dpL: T('ทศนิยม', 'Decimals'), snL: T('จับจุด', 'Snap'), tgDims: T('ขนาดรวม', 'Overall'), tgEdges: T('เส้นขอบ', 'Edges'), tgXray: T('โปร่งแสง', 'X-ray'), colL: T('สีชิ้นงาน', 'Color'), clipOff: T('ไม่ตัด', 'No section'),
       disp: T('การแสดงผล', 'Display'), oDims: T('แสดงขนาดรวมบนจอ', 'Show overall dimensions'), oEdges: T('แสดงเส้นขอบ', 'Show edges'), oXray: T('โปร่งใส (X-ray)', 'Transparent (X-ray)'), oColor: T('ใช้สีจากไฟล์ CAD', 'Use CAD file colors'), oMCol: T('สีชิ้นงาน', 'Model color'), oBg: T('พื้นหลัง', 'Background'), bgL: T('สว่าง', 'Light'), bgW: T('ขาว', 'White'), bgG: T('เทา', 'Gray'), bgD: T('มืด', 'Dark'), bgC: T('เลือกเอง', 'Custom'), oSplit: T('แยกโมเดลเป็นชิ้นส่วนย่อย (มีผลตอนเปิดไฟล์)', 'Split model into pieces (applies on open)'), side: T('ซ่อนแผง', 'Hide panel'), full: T('เต็มจอ', 'Fullscreen'), fullL: T('เต็มจอ', 'Fullscreen'), fullX: T('เต็มจอ', 'Fullscreen'), barHide: T('ซ่อนเครื่องมือ', 'Hide tools'), barShow: T('แสดงเครื่องมือ', 'Show tools'),
@@ -39304,7 +39305,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       tSum: T('สรุปขนาด', 'Summary'), tFeat: T('รู/เพลา', 'Holes'), tParts: T('ชิ้นส่วน', 'Parts'), tMeas: T('การวัด', 'Measures'), tBom: T('BOM/ราคา', 'BOM/Cost')
     };
     $$('#page-cad3d [data-l]').forEach(e => { e.textContent = L[e.dataset.l] || ''; });
-    const TT = { fit: T('พอดีจอ (F)', 'Fit (F)'), mp: T('วัดระยะจุดถึงจุด: คลิก 2 จุด · คลิกที่รูจะจับจุดศูนย์กลางให้ (M)', 'Point to point: click 2 points · clicking a hole snaps to its center (M)'), mf: T('คลิกผิว: ทรงกระบอกบอก Ø · ระนาบ 2 ผิวบอกระยะห่าง/มุม', 'Click faces: cylinder gives Ø · two planes give distance/angle'), clr: T('ล้างการวัดทั้งหมด', 'Clear all measurements'), side: T('ซ่อน/แสดงแผงข้อมูลด้านขวา', 'Hide/show the right panel'), full: T('เต็มจอ (Esc เพื่อออก)', 'Fullscreen (Esc to exit)'), bar: T('ซ่อนแถบเครื่องมือด้านบน ให้ภาพใหญ่ขึ้น', 'Hide the top toolbar'), alT: T('จัดแนวชิ้นงานที่วางเอียงในไฟล์ ให้ผิวเรียบหลักตรงกับแกน เพื่อให้วิวหน้า/บน/ข้าง/ISO และขนาดรวมถูกต้อง (ค่าระยะ/Ø ไม่เปลี่ยน)', 'Straighten parts that are tilted in the file'), addF: T('เพิ่มไฟล์ CAD เข้ามาในโมเดลเดิม (รวมหลายไฟล์เป็นชุดประกอบ)', 'Add CAD files to the current model'), d2: T('เปิดหน้าเขียนแบบ 2D: ใส่ Dimension เองทีละวิว แบบ SolidWorks แล้วส่งออก PDF', 'Open the 2D drawing editor'), ma: T('วัดมุมจาก 3 จุด: จุดแรก → จุดยอดมุม → จุดสุดท้าย (A)', 'Angle from 3 points: first → vertex → last (A)'), mx: T('อ่านพิกัด X Y Z ของจุด ทั้งค่าจริงและค่าจากมุมชิ้นงาน (X)', 'Read X Y Z of a point (X)'), undo: T('ย้อนการวัดล่าสุด (Ctrl+Z)', 'Undo last measurement (Ctrl+Z)'),
+    const TT = { fit: T('พอดีจอ (F)', 'Fit (F)'), mp: T('วัดระยะจุดถึงจุด: คลิก 2 จุด · คลิกที่รูจะจับจุดศูนย์กลางให้ (M)', 'Point to point: click 2 points · clicking a hole snaps to its center (M)'), mf: T('คลิกผิว: ทรงกระบอกบอก Ø · ระนาบ 2 ผิวบอกระยะห่าง/มุม', 'Click faces: cylinder gives Ø · two planes give distance/angle'), clr: T('ล้างการวัดทั้งหมด', 'Clear all measurements'), side: T('ซ่อน/แสดงแผงข้อมูลด้านขวา', 'Hide/show the right panel'), full: T('เต็มจอ (Esc เพื่อออก)', 'Fullscreen (Esc to exit)'), bar: T('ซ่อนแถบเครื่องมือด้านบน ให้ภาพใหญ่ขึ้น', 'Hide the top toolbar'), alT: T('จัดแนวชิ้นงานที่วางเอียงในไฟล์ ให้ผิวเรียบหลักตรงกับแกน เพื่อให้วิวหน้า/บน/ข้าง/ISO และขนาดรวมถูกต้อง (ค่าระยะ/Ø ไม่เปลี่ยน)', 'Straighten parts that are tilted in the file'), addF: T('เพิ่มไฟล์ CAD เข้ามาในโมเดลเดิม (รวมหลายไฟล์เป็นชุดประกอบ)', 'Add CAD files to the current model'), sfT: T('คลิกผิวเรียบของชิ้นงาน เพื่อให้ผิวนั้นเป็นวิวหน้า (หมุนชิ้นงานให้ตรง) วิวอื่นและแบบ 2D จะจัดตาม', 'Click a flat face to make it the front view'), rrT: T('ยกเลิกการตั้งวิวหน้าเอง กลับไปใช้การจัดแนวอัตโนมัติ', 'Reset to automatic alignment'), d2: T('เปิดหน้าเขียนแบบ 2D: ใส่ Dimension เองทีละวิว แบบ SolidWorks แล้วส่งออก PDF', 'Open the 2D drawing editor'), ma: T('วัดมุมจาก 3 จุด: จุดแรก → จุดยอดมุม → จุดสุดท้าย (A)', 'Angle from 3 points: first → vertex → last (A)'), mx: T('อ่านพิกัด X Y Z ของจุด ทั้งค่าจริงและค่าจากมุมชิ้นงาน (X)', 'Read X Y Z of a point (X)'), undo: T('ย้อนการวัดล่าสุด (Ctrl+Z)', 'Undo last measurement (Ctrl+Z)'),
       dpT: T('จำนวนทศนิยมของทุกค่า (Ø แสดงอย่างน้อย 3 ตำแหน่ง)', 'Decimals for all values (Ø shows at least 3)'), inT: T('แสดงค่าเป็นนิ้วควบคู่ในการวัด', 'Also show inches in measurements'), snT: T('จับมุม/ศูนย์กลางรูอัตโนมัติ ปิดเพื่อคลิกตำแหน่งอิสระ', 'Snap to corners / hole centers; off = free point'),
       qT: T('ความละเอียดตาข่าย: “ละเอียด” ทำให้ผิวโค้งเรียบและวัดแม่นขึ้น (มีผลเมื่อเปิดไฟล์ใหม่)', 'Mesh quality: Fine gives smoother curves (applies on next open)'), colT: T('เลือกสีชิ้นงาน', 'Model color'), clipT: T('ตัดหน้าตัดตามแกน (ปรับตำแหน่งในเมนูการแสดงผล)', 'Section along an axis'),
       mc: T('วัด Ø จาก 3 จุดบนขอบวงกลม (ใช้เมื่อผิวไม่ใช่ทรงกระบอกสมบูรณ์ เช่น ขอบโค้ง/รูเซาะ)', 'Ø from 3 points on a circular edge') };
@@ -39317,6 +39318,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     h.textContent = S.mode === 'point' ? (S.pend ? T('คลิกจุดที่ 2 · Esc ยกเลิก', 'Click 2nd point · Esc cancels') : T('คลิกจุดที่ 1 (จับมุม/ศูนย์กลางรูอัตโนมัติ)', 'Click 1st point (snaps to corners / hole centers)'))
       : S.mode === 'c3' ? T(`คลิกจุดที่ ${(S.pend && S.pend.pts ? S.pend.pts.length : 0) + 1}/3 บนขอบวงกลม (จับมุมอัตโนมัติ) · Esc ยกเลิก`, `Click point ${(S.pend && S.pend.pts ? S.pend.pts.length : 0) + 1}/3 on the circular edge · Esc cancels`)
       : S.mode === 'a3' ? T(['คลิกจุดแรก', 'คลิกจุดยอดมุม', 'คลิกจุดสุดท้าย'][S.pend && S.pend.pts ? S.pend.pts.length : 0] + ' · Esc ยกเลิก', ['Click first point', 'Click the vertex', 'Click last point'][S.pend && S.pend.pts ? S.pend.pts.length : 0] + ' · Esc cancels')
+      : S.mode === 'front' ? T('คลิกผิวเรียบที่ต้องการให้เป็นวิวหน้า · Esc ยกเลิก', 'Click the flat face to use as the front · Esc cancels')
       : S.mode === 'xyz' ? T('คลิกจุดเพื่ออ่านพิกัด X Y Z', 'Click a point to read X Y Z')
       : S.mode === 'face' ? (S.pend ? T('คลิกระนาบที่ 2 เพื่อวัดระยะห่าง/มุม · Esc ยกเลิก', 'Click 2nd plane for distance/angle · Esc cancels') : T('คลิกผิวทรงกระบอกเพื่อดู Ø หรือคลิกระนาบ', 'Click a cylinder for Ø or a plane'))
       : T('ลากซ้าย = หมุน · ลากขวา/Shift = เลื่อน · ล้อ = ซูม · ดับเบิลคลิก = จุดหมุน', 'Left drag = rotate · Right/Shift drag = pan · Wheel = zoom · Double-click = pivot');
@@ -39548,7 +39550,8 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     else if (a === 'clearM') { S.measures = []; S.pend = null; drawPane(); req(); }
     else if (a === 'dispMenu' || a === 'expMenu') { const p = $(a === 'dispMenu' ? '#c3Disp' : '#c3Exp'); const on = !p.classList.contains('on'); $$('#page-cad3d .c3-pop').forEach(x => x.classList.remove('on')); p.classList.toggle('on', on); }
     else if (a === 'draw2d') openDraw();
-    else if (a === 'alignT') { S.align = !S.align; localStorage.setItem('c3_align', S.align ? '1' : '0'); S.measures = []; syncBar(); if (S.raw) resplit().then(() => { if (window.CAD3D) setView('iso'); D.imgKey = ''; D.G = null; dLoad(); }); }
+    else if (a === 'rotReset') { if (!S.rotM) return; S.rotM = null; S.measures = []; resplit().then(() => { setView('iso'); D.imgKey = ''; D.G = null; }); }
+    else if (a === 'alignT') { S.rotM = null; S.align = !S.align; localStorage.setItem('c3_align', S.align ? '1' : '0'); S.measures = []; syncBar(); if (S.raw) resplit().then(() => { if (window.CAD3D) setView('iso'); D.imgKey = ''; D.G = null; dLoad(); }); }
     else if (a === 'undoM') { if (S.pend) S.pend = null; else S.measures.pop(); drawPane(); syncBar(); req(); }
     else if (a === 'clipFlip') { S.clip.flip = !S.clip.flip; applyClip(); }
     else if (a === 'allOn' || a === 'allOff') { S.parts.forEach(p => { p.visible = a === 'allOn'; }); afterVis(); }
@@ -39705,7 +39708,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     return out;
   }
   /* ── จัดแนวชิ้นงานที่วางเอียงในไฟล์ ให้ผิวเรียบหลักตรงกับแกน X/Y/Z ── */
-  function frameOf(meshes) {
+  function frameOf(meshes, force) {
     const bins = new Map(); let tot = 0;
     meshes.forEach(m => {
       const P = m.pos, I = m.idx;
@@ -39723,8 +39726,8 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     // รวมถังข้างเคียง (ภายใน ~3°)
     const cl = []; B.forEach(b => { const c = cl.find(c => Math.abs(dot(c.n, b.n)) > 0.9986); if (c) { const s = dot(c.n, b.n) < 0 ? -1 : 1; c.s = [c.s[0] + b.n[0] * b.a * s, c.s[1] + b.n[1] * b.a * s, c.s[2] + b.n[2] * b.a * s]; c.a += b.a; c.n = norm(c.s); } else cl.push({ a: b.a, n: b.n, s: b.n.map(x => x * b.a) }); });
     cl.sort((x, y) => y.a - x.a);
-    if (!cl.length || cl[0].a < tot * 0.12) return null;
-    const a1 = cl[0].n, c2 = cl.find(c => Math.abs(dot(c.n, a1)) < 0.035 && c.a > tot * 0.01);
+    if (!force && (!cl.length || cl[0].a < tot * 0.12)) return null;
+    const a1 = force || cl[0].n, c2 = cl.find(c => Math.abs(dot(c.n, a1)) < 0.035 && c.a > tot * 0.01);
     let a2;
     if (c2) a2 = norm(c2.n.map((v, i) => v - dot(c2.n, a1) * a1[i]));
     else { const W = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].sort((x, y) => Math.abs(dot(x, a1)) - Math.abs(dot(y, a1)))[0]; a2 = norm(W.map((v, i) => v - dot(W, a1) * a1[i])); }
@@ -39741,12 +39744,15 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     const M = [0, 1, 2].map(r0 => [0, 1, 2].map(c0 => T3[0][r0] * F[0][c0] + T3[1][r0] * F[1][c0] + T3[2][r0] * F[2][c0]));
     const tr = M[0][0] + M[1][1] + M[2][2], ang = Math.acos(Math.max(-1, Math.min(1, (tr - 1) / 2))) * 180 / Math.PI;
     if (ang < 0.05) return null;
+    const o = rotRaw(r, M); o.info = { ang }; o.M = M; return o;
+  }
+  function rotRaw(r, M) {
     const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
     r.meshes.forEach(m => { for (let i = 0; i < m.pos.length; i += 3) for (let k = 0; k < 3; k++) { const v = m.pos[i + k]; if (v < mn[k]) mn[k] = v; if (v > mx[k]) mx[k] = v; } });
     const c = [0, 1, 2].map(k => (mn[k] + mx[k]) / 2);
     const rot = (A, off) => { const o = new Float32Array(A.length); for (let i = 0; i < A.length; i += 3) { const x = A[i] - (off ? c[0] : 0), y = A[i + 1] - (off ? c[1] : 0), z = A[i + 2] - (off ? c[2] : 0); o[i] = M[0][0] * x + M[0][1] * y + M[0][2] * z + (off ? c[0] : 0); o[i + 1] = M[1][0] * x + M[1][1] * y + M[1][2] * z + (off ? c[1] : 0); o[i + 2] = M[2][0] * x + M[2][1] * y + M[2][2] * z + (off ? c[2] : 0); } return o; };
     const meshes = r.meshes.map(m => Object.assign({}, m, { pos: rot(m.pos, true), nor: m.nor && m.nor.length === m.pos.length ? rot(m.nor, false) : m.nor }));
-    return { r: { root: r.root, meshes }, info: { ang } };
+    return { r: { root: r.root, meshes } };
   }
   async function buildScene(r, onProg) {
     const THREE = window.THREE; initR();
@@ -39756,7 +39762,9 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     // แยกชิ้น: mesh ที่มีหลายกลุ่มผิวไม่ต่อกัน (มักเป็นไฟล์ IGES ที่รวมทุกอย่างเป็นก้อนเดียว)
     r.meshes.forEach((m, i) => { if (m.src == null) m.src = i; });
     S.raw = r; S.alignInfo = null;
-    if (S.align) { const al = alignRaw(r); if (al) { r = al.r; S.alignInfo = al.info; showToastSafe(T(`ชิ้นงานวางเอียงในไฟล์ ${fmt(al.info.ang, 1)}° · จัดแนวให้ตรงแกนแล้ว`, `Part was tilted ${fmt(al.info.ang, 1)}° · straightened`), 'info'); } }
+    S.lastM = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    if (S.rotM) { r = rotRaw(r, S.rotM).r; S.lastM = S.rotM; }
+    else if (S.align) { const al = alignRaw(r); if (al) { S.lastM = al.M; r = al.r; S.alignInfo = al.info; showToastSafe(T(`ชิ้นงานวางเอียงในไฟล์ ${fmt(al.info.ang, 1)}° · จัดแนวให้ตรงแกนแล้ว`, `Part was tilted ${fmt(al.info.ang, 1)}° · straightened`), 'info'); } }
     if (S.join !== 'off') {
       const meshes = [], nn = [];
       for (let i = 0; i < r.meshes.length; i++) {
@@ -39969,6 +39977,21 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       const s = snapPoint(h, e);
       if (!S.pend) { S.pend = { type: 'pp', a: s.p }; }
       else { const a = S.pend.a, b = s.p; S.measures.push({ type: 'pp', a, b, d: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) }); S.pend = null; S.tab = 'meas'; drawPane(); }
+    } else if (S.mode === 'front') {
+      const f = h.face; if (!f || f.type !== 'plane') { showToastSafe(T('คลิกผิวที่เป็นระนาบเรียบ', 'Click a flat face'), 'info'); return; }
+      const camDir = [R.cam.position.x - R.tgt.x, R.cam.position.y - R.tgt.y, R.cam.position.z - R.tgt.z];
+      let n = norm(f.n); if (dot(n, camDir) < 0) n = n.map(x => -x);
+      // ทิศขึ้น: ใช้ขอบ/ผิวตั้งฉากของชิ้นงานเอง แล้วเลือกทิศที่ใกล้ "ขึ้น" ของจอมากที่สุด
+      const cu = [R.cam.up.x, R.cam.up.y, R.cam.up.z], Fr = frameOf(visParts().map(p => ({ pos: p.mesh.geometry.attributes.position.array, idx: p.mesh.geometry.index.array })), n);
+      let up = null; if (Fr) { const c = [Fr[1], Fr[2], Fr[1].map(x => -x), Fr[2].map(x => -x)]; up = c.sort((a, b) => dot(b, cu) - dot(a, cu))[0]; }
+      if (!up) { up = cu.map((v, i) => v - dot(cu, n) * n[i]); if (Math.hypot(...up) < 1e-6) up = Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0]; }
+      up = norm(up.map((v, i) => v - dot(up, n) * n[i]));
+      const right = norm(cross(up, n)), Mn = [right, n.map(x => -x), up];
+      // ประกอบกับการหมุนที่ใช้อยู่ (พิกัดปัจจุบัน = lastM · ไฟล์เดิม)
+      const L = S.lastM || [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+      S.rotM = Mn.map(row => [0, 1, 2].map(j => row[0] * L[0][j] + row[1] * L[1][j] + row[2] * L[2][j]));
+      S.mode = 'orbit'; S.measures = []; syncBar();
+      resplit().then(() => { setView('front'); D.imgKey = ''; D.G = null; showToastSafe(T('ตั้งผิวที่เลือกเป็นวิวหน้าแล้ว', 'Selected face is now the front view'), 'success'); });
     } else if (S.mode === 'xyz') {
       const s = snapPoint(h, e); S.measures.push({ type: 'xyz', p: s.p }); S.tab = 'meas'; drawPane();
     } else if (S.mode === 'a3') {
@@ -41263,7 +41286,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       S.file = list.length === 1 ? { name: list[0].name, size: list[0].size, ext: list[0].ext } : { name: T(`${list.length} ไฟล์`, `${list.length} files`) + ' · ' + list.map(x => x.name).join(', '), size: list.reduce((a, x) => a + x.size, 0), ext: 'multi' };
       S.title.part = list.length === 1 ? base(list[0].name) : base(list[0].name) + (list.length > 1 ? ' +' + (list.length - 1) : '');
       S.mesh = list.some(x => x.ext === 'stl' || x.ext === 'obj');
-      S.treeOpen = {};
+      S.treeOpen = {}; if (!append) S.rotM = null;
       await buildScene(raw, (i, n) => busy(true, label, T('วิเคราะห์ชิ้นส่วน ', 'Analysing part ') + i + ' / ' + n, { step: 2, pct: i / n }));
       S.measures = []; S.pend = null; S.strayMark = false; S.selFeat = null; S.selPart = -1; S.tab = list.length > 1 || S.parts.length > 1 ? 'parts' : 'sum'; S.mode = 'orbit';
       buildGroups(); drawPane(); setView('iso');
