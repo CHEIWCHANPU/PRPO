@@ -238,6 +238,7 @@ html.boot-in body{animation:bootIn .22s ease-out}
     var base = (seen === DEFAULT_URL && localStorage.getItem('prpo_url')) || DEFAULT_URL;
     if (base && isGAS(base)) {
       BATCHABLE.forEach(function (a) {
+        if (a === 'getGoWork') return;   // GO WORK ใหญ่ (~2 MB) → โหลดตอนเปิดหน้า GO WORK เท่านั้น (แยกงานใหม่/เก่า)
         var u = base + '?action=' + a;
         var p = window.fetch(u);
         p.catch(function () {});
@@ -22097,16 +22098,31 @@ function endTour() {
       }
       return this.refresh();
     },
+    async fetchSplit() {
+      const full = async () => { const j = await api.get('getGoWork'); this._sig = ''; return Array.isArray(j.data) ? j.data : []; };
+      let rec;
+      try { rec = await api.get('getGoWorkRecent'); }
+      catch (e) { if (/unknown|getGoWorkRecent/i.test(e.message)) return full(); throw e; }   // เซิร์ฟเวอร์ยังไม่ได้ติดตั้ง GoWorkSplit.gs
+      if (!Array.isArray(rec.data) || rec.oldSig == null) return full();
+      const recent = rec.data, ids = new Set(recent.map(r => r.id));
+      let sig = ''; try { sig = localStorage.getItem('ccip_gowork_oldsig') || ''; } catch (e) {}
+      const cachedOld = (this.rows || []).filter(r => !ids.has(r.id));
+      this._sig = rec.oldSig;
+      if (sig === rec.oldSig && cachedOld.length === rec.oldCount) return recent.concat(cachedOld);   // งานเก่าไม่เปลี่ยน → ไม่ต้องโหลดซ้ำ
+      if (!this.loaded || !(this.rows || []).length) { this.rows = recent; this.loaded = true; this.partial = true; if (this.active()) this.render(); }   // ยังไม่มีอะไรบนจอ → แสดงงานใหม่ก่อน
+      try { const old = await api.get('getGoWorkOld'); this._sig = old.sig || rec.oldSig; return recent.concat(Array.isArray(old.data) ? old.data : []); }
+      finally { this.partial = false; }
+    },
     async refresh() {
       try {
-        const j = await api.get('getGoWork');
-        const data = Array.isArray(j.data) ? j.data : [];
+        const data = await this.fetchSplit();
         if (data.length && !('cusCode' in data[0])) throw Object.assign(new Error('unsupported'), { unsupported: true });
         this.supported = true;
         const raw = JSON.stringify(data);
         const changed = raw !== this._raw;
         this._raw = raw; this.rows = data; this.loaded = true;
         localStorage.setItem(GW_KEY, raw);
+        try { if (this._sig && (localStorage.getItem(GW_KEY) || '').length === raw.length) localStorage.setItem('ccip_gowork_oldsig', this._sig); else localStorage.removeItem('ccip_gowork_oldsig'); } catch (e) {}
         if (changed && this.active()) this.render();
         if (changed && GWDash.active()) GWDash.render();
       } catch (e) {
