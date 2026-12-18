@@ -37672,6 +37672,22 @@ body.dark-theme .td2-seg button.on,body.dark-theme .td2-view button.on{color:#0B
 body.dark-theme .td2-add{color:#0B1430}
 .td2-seg button:focus-visible,.td2-view button:focus-visible,.td2-add:focus-visible,.td2-cat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .td2-sec{margin:0 0 1.1rem}
+.td2-shw{display:flex;align-items:center;gap:.5rem;margin:0 0 .5rem}
+.td2-shw .td2-sh{margin:0}
+.td2-clr{margin-left:auto;border:1px solid #DC2626;background:transparent;color:#DC2626;border-radius:8px;padding:.28rem .7rem;font:600 .74rem var(--font);cursor:pointer;white-space:nowrap}
+.td2-clr:hover{background:#DC2626;color:#fff}
+.td2-clr:focus-visible{outline:2px solid #DC2626;outline-offset:2px}
+.td2-selb{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:999px;padding:.34rem .8rem;font:600 .78rem var(--font);cursor:pointer;white-space:nowrap}
+.td2-selb.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.td2-selb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.td2-sbar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:-.4rem 0 1rem;padding:.55rem .8rem;border:1px solid var(--accent);border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,var(--surface));font:600 .82rem var(--font)}
+.td2-sbar[hidden]{display:none}
+.td2-sbar span{margin-right:auto}
+.td2-sel{flex:none;width:22px;height:22px;margin-top:.05rem;border-radius:6px;border:2px solid var(--accent);background:var(--surface);display:flex;align-items:center;justify-content:center;color:#fff;padding:0;cursor:pointer}
+.td2-sel.on{background:var(--accent)}
+.td2-card.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.td2-busy{position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.42);display:flex;align-items:center;justify-content:center}
+.td2-busy div{background:var(--surface,#fff);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:1.1rem 1.5rem;font:700 .9rem var(--font);min-width:220px;text-align:center}
 .td2-sh{display:flex;align-items:center;gap:.5rem;margin:0 0 .5rem;padding:0 .2rem;font:700 .8rem var(--font);color:var(--muted);border:0;background:none;cursor:pointer}
 .td2-sh b{color:var(--text)}
 .td2-sh.late b{color:var(--accent)}
@@ -37813,6 +37829,7 @@ body.dark-theme .td2-cats button.on{color:#0B1430}
   const ss = (k, d) => { try { return sessionStorage.getItem(k) || d; } catch (e) { return d; } }, ssSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} };
   let flt = ss('td2_f', 'all'), cat = ss('td2_c', ''), q = '', view = 'list';
   const OPEN = new Set(JSON.parse(ss('td2_open', '["done:0"]')));   // ส่วนที่พับ/กาง (done พับไว้เป็นค่าเริ่ม)
+  let selMode = false; const SEL = new Set();   // โหมดเลือกหลายงานเพื่อลบ
   let IDX = {}, idxAt = 0;           // สรุปสตอรี่ต่องาน (จำนวนรูป/ข้อความ + รูปย่อ)
   const STORY = {};                  // สตอรี่เต็มที่โหลดแล้ว (ตามงาน)
 
@@ -37830,7 +37847,7 @@ body.dark-theme .td2-cats button.on{color:#0B1430}
   }
   async function loadIndex(force) {
     if (!force && Date.now() - idxAt < 60000) return;
-    try { const j = await post({ action: 'getTodoStoryIndex' }, 30000); IDX = j.data || {}; idxAt = Date.now(); render(); } catch (e) { /* ไม่มีสตอรี่ก็ใช้งานได้ */ }
+    try { const j = await post({ action: 'getTodoStoryIndex' }, 30000); IDX = j.data || {}; idxAt = Date.now(); render(); idxEvt(); } catch (e) { /* ไม่มีสตอรี่ก็ใช้งานได้ */ }
   }
 
   /* ── วันที่ ── */
@@ -37885,19 +37902,26 @@ body.dark-theme .td2-cats button.on{color:#0B1430}
         <div class="td2-q">${IC.search}<input type="search" id="td2Q" placeholder="ค้นหางาน…" aria-label="ค้นหางาน"></div>
         <div class="td2-seg" role="group" aria-label="กรองสถานะ" id="td2Seg"></div>
         <select class="td2-cat" id="td2Cat" aria-label="กรองหมวดหมู่"><option value="">ทุกหมวด</option>${CATS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
+        <button type="button" class="td2-selb" id="td2SelB" aria-pressed="false">เลือกหลายงาน</button>
         <div class="td2-view" role="group" aria-label="มุมมอง"><button type="button" data-v="list" class="on" aria-pressed="true">รายการ</button><button type="button" data-v="calendar" aria-pressed="false">ปฏิทิน</button></div>
         <button type="button" class="td2-add" id="td2Add">${IC.plus}เพิ่มงาน</button>
-      </div><div id="td2List" aria-live="polite"></div>`;
+      </div><div class="td2-sbar" id="td2SBar" hidden><span id="td2SN">เลือก 0 งาน</span><button type="button" class="td2-btn" data-sall>เลือกทั้งหมดที่แสดง</button><button type="button" class="td2-btn" data-snone>ยกเลิก</button><button type="button" class="td2-btn danger" data-sdel disabled>ลบที่เลือก</button></div><div id="td2List" aria-live="polite"></div>`;
     anchor.parentNode.insertBefore(box, anchor);
     $('#td2Cat', box).value = cat;
     $('#td2Q', box).addEventListener('input', e => { q = e.target.value; render(); });
     $('#td2Cat', box).addEventListener('change', e => { cat = e.target.value; ssSet('td2_c', cat); render(); });
     $('#td2Add', box).onclick = () => openForm(null);
+    $('#td2SelB', box).onclick = () => { selMode = !selMode; SEL.clear(); render(); };
+    $('#td2SBar', box).addEventListener('click', e => {
+      if (e.target.closest('[data-snone]')) { selMode = false; SEL.clear(); render(); }
+      else if (e.target.closest('[data-sall]')) { filtered().forEach(t => SEL.add(String(t.id))); render(); }
+      else if (e.target.closest('[data-sdel]')) { const ids = [...SEL]; bulkDelete(ids, 'ลบงานที่เลือก ' + ids.length + ' งาน?'); }
+    });
     $('.td2-view', box).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) setView(b.dataset.v); });
     $('#td2Seg', box).addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; flt = b.dataset.f; ssSet('td2_f', flt); render(); });
     const L = $('#td2List', box);
     L.addEventListener('click', onListClick);
-    L.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.td2-card')) { e.preventDefault(); openStory(e.target.dataset.id); } });
+    L.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.td2-card')) { e.preventDefault(); if (selMode) e.target.click(); else openStory(e.target.dataset.id); } });
     return box;
   }
   function setView(v) {
@@ -37911,25 +37935,34 @@ body.dark-theme .td2-cats button.on{color:#0B1430}
     const all = tasks(), late = all.filter(t => !t.done && dLeft(t.date) !== null && dLeft(t.date) < 0).length;
     const seg = [['all', 'ทั้งหมด', all.length], ['pending', 'ค้างอยู่', all.filter(t => !t.done).length], ['late', 'เลยกำหนด', late], ['done', 'เสร็จแล้ว', all.filter(t => t.done).length]];
     $('#td2Seg', box).innerHTML = seg.map(([k, l, n]) => `<button type="button" data-f="${k}" class="${k === flt ? 'on' : ''}" aria-pressed="${k === flt}">${l}<i>${n}</i></button>`).join('');
+    const sb = $('#td2SelB', box); sb.classList.toggle('on', selMode); sb.setAttribute('aria-pressed', String(selMode)); sb.textContent = selMode ? 'เลิกเลือก' : 'เลือกหลายงาน';
+    const ids = new Set(all.map(t => String(t.id))); [...SEL].forEach(x => { if (!ids.has(x)) SEL.delete(x); });
+    const bar = $('#td2SBar', box); bar.hidden = !selMode; $('#td2SN', box).textContent = SEL.size ? 'เลือก ' + SEL.size + ' งาน' : 'กดที่งานเพื่อเลือก';
+    const sd = $('[data-sdel]', bar); sd.disabled = !SEL.size; sd.textContent = SEL.size ? 'ลบที่เลือก (' + SEL.size + ')' : 'ลบที่เลือก';
     const L = $('#td2List', box), list = filtered();
     if (!all.length) { L.innerHTML = `<div class="td2-empty"><b>ยังไม่มีงาน</b>กด "เพิ่มงาน" เพื่อจดงานที่ต้องติดตาม แนบรูปอีเมลหรือหน้าจอไว้เตือนตัวเองได้</div>`; return; }
     if (!list.length) { L.innerHTML = `<div class="td2-empty"><b>ไม่พบงาน</b>ลองเปลี่ยนตัวกรอง หรือคำค้นหา</div>`; return; }
     L.innerHTML = sections(list).map(s => {
       const col = s.k === 'done' ? (flt !== 'done' && !OPEN.has('done:1')) : OPEN.has(s.k + ':0');
-      return `<section class="td2-sec"><button type="button" class="td2-sh${s.k === 'late' ? ' late' : ''}" data-sec="${s.k}" aria-expanded="${!col}"><span class="ar" aria-hidden="true">${col ? '▸' : '▾'}</span><b>${s.l}</b><i>${s.items.length}</i></button>${col ? '' : s.items.map(card).join('')}</section>`;
+      const clr = s.k === 'done' ? `<button type="button" class="td2-clr" data-clrdone title="ลบงานที่เสร็จแล้วทั้งหมดในรายการนี้">เคลียร์งานที่เสร็จ (${s.items.length})</button>` : '';
+      return `<section class="td2-sec"><div class="td2-shw"><button type="button" class="td2-sh${s.k === 'late' ? ' late' : ''}" data-sec="${s.k}" aria-expanded="${!col}"><span class="ar" aria-hidden="true">${col ? '▸' : '▾'}</span><b>${s.l}</b><i>${s.items.length}</i></button>${clr}</div>${col ? '' : s.items.map(card).join('')}</section>`;
     }).join('');
   }
   function card(t) {
     const ix = IDX[String(t.id)] || {}, n = dLeft(t.date), late = !t.done && n !== null && n < 0;
     const st = (ix.notes ? `<span class="td2-st" title="บันทึก ${ix.notes} รายการ">${IC.note}${ix.notes}</span>` : '') + (ix.imgs ? `<span class="td2-st" title="รูป ${ix.imgs} รูป">${IC.img}${ix.imgs}</span>` : '');
     const th = ix.thumb ? `<div class="td2-th"><img src="data:image/jpeg;base64,${ix.thumb}" alt="" loading="lazy">${ix.imgs > 1 ? `<span>+${ix.imgs - 1}</span>` : ''}</div>` : '';
-    return `<div class="td2-card${late ? ' late' : ''}${t.done ? ' done' : ''}" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="เปิดสตอรี่: ${esc(t.title)}">
-      <button type="button" class="td2-ck${t.done ? ' on' : ''}" data-ck="${esc(t.id)}" aria-pressed="${!!t.done}" aria-label="${t.done ? 'ทำเครื่องหมายว่ายังไม่เสร็จ' : 'ทำเครื่องหมายว่าเสร็จแล้ว'}">${t.done ? IC.check : ''}</button>
+    const on = SEL.has(String(t.id));
+    const box = selMode ? `<span class="td2-sel${on ? ' on' : ''}" aria-hidden="true">${on ? IC.check : ''}</span>` : `<button type="button" class="td2-ck${t.done ? ' on' : ''}" data-ck="${esc(t.id)}" aria-pressed="${!!t.done}" aria-label="${t.done ? 'ทำเครื่องหมายว่ายังไม่เสร็จ' : 'ทำเครื่องหมายว่าเสร็จแล้ว'}">${t.done ? IC.check : ''}</button>`;
+    return `<div class="td2-card${late ? ' late' : ''}${t.done ? ' done' : ''}${on ? ' sel' : ''}" data-id="${esc(t.id)}" tabindex="0" role="${selMode ? 'checkbox' : 'button'}"${selMode ? ` aria-checked="${on}"` : ''} aria-label="${selMode ? 'เลือก' : 'เปิดสตอรี่'}: ${esc(t.title)}">
+      ${box}
       <div class="td2-mid"><div class="tt">${esc(t.title)}</div><div class="td2-meta"><span class="td2-chip">${esc(catLabel(t.category))}</span>${dueChip(t)}${st}${ix.last ? `<span>อัปเดต ${esc(thDT(ix.last))}</span>` : ''}</div></div>${th}</div>`;
   }
   async function onListClick(e) {
     const sh = e.target.closest('[data-sec]');
     if (sh) { const k = sh.dataset.sec; if (k === 'done') { OPEN.has('done:1') ? OPEN.delete('done:1') : OPEN.add('done:1'); } else { OPEN.has(k + ':0') ? OPEN.delete(k + ':0') : OPEN.add(k + ':0'); } ssSet('td2_open', JSON.stringify([...OPEN])); render(); const nb = $(`#td2List [data-sec="${k}"]`); if (nb) nb.focus(); return; }
+    if (e.target.closest('[data-clrdone]')) { const sec = sections(filtered()).find(x => x.k === 'done'); if (sec) bulkDelete(sec.items.map(t => String(t.id)), 'เคลียร์งานที่เสร็จแล้ว ' + sec.items.length + ' งาน?'); return; }
+    if (selMode) { const c = e.target.closest('.td2-card'); if (c) { const id = c.dataset.id; SEL.has(id) ? SEL.delete(id) : SEL.add(id); render(); const nc = $(`#td2List .td2-card[data-id="${CSS.escape(id)}"]`); if (nc) nc.focus(); } return; }
     const ck = e.target.closest('[data-ck]');
     if (ck) { e.stopPropagation(); try { await toggleTodoDone(ck.dataset.ck); } catch (x) {} return; }
     const c = e.target.closest('.td2-card'); if (c) openStory(c.dataset.id);
@@ -38062,9 +38095,10 @@ body.dark-theme .td2-cats button.on{color:#0B1430}
   function bumpIndex(id) {
     const S = STORY[id] || [], imgs = S.filter(e => e.img), last = S.reduce((a, e) => e.at > a ? e.at : a, '');
     if (!S.length) delete IDX[id];
-    else { const lastImg = imgs.slice().sort((a, b) => a.at.localeCompare(b.at)).pop(); IDX[id] = { notes: S.filter(e => e.text).length, imgs: imgs.length, last, thumb: lastImg ? (IDX[id] && IDX[id].thumbFor === lastImg.id ? IDX[id].thumb : thumbOf(lastImg.img)) : '', thumbFor: lastImg ? lastImg.id : '' }; }
-    render(); setTimeout(() => loadIndex(true), 1500);
+    else { const lastImg = imgs.slice().sort((a, b) => a.at.localeCompare(b.at)).pop(), lt = S.filter(e => e.text).sort((a, b) => a.at.localeCompare(b.at)).pop(); IDX[id] = { lastText: lt ? lt.text : '', lastBy: lt ? lt.by || '' : '', notes: S.filter(e => e.text).length, imgs: imgs.length, last, thumb: lastImg ? (IDX[id] && IDX[id].thumbFor === lastImg.id ? IDX[id].thumb : thumbOf(lastImg.img)) : '', thumbFor: lastImg ? lastImg.id : '' }; }
+    render(); idxEvt(); setTimeout(() => loadIndex(true), 1500);
   }
+  const idxEvt = () => { try { window.dispatchEvent(new CustomEvent('ccip:todoidx')); } catch (e) {} };
   function thumbOf(b64) { return b64; }   // ชั่วคราวจนกว่า index จากเซิร์ฟเวอร์จะโหลดใหม่ (ใช้รูปเต็มแสดงในกรอบเล็ก)
   async function delEntry(id, postId) {
     if (!await ask({ title: 'ลบบันทึกนี้ออกจากสตอรี่?', sub: 'ข้อความและรูปในบันทึกนี้จะถูกลบถาวร', ok: 'ลบ', no: 'กลับ', danger: true })) return;
@@ -38161,6 +38195,32 @@ body.dark-theme .td2-cats button.on{color:#0B1430}
     toast('ลบงานแล้ว', 'success');
   }
 
+  /* ── ลบหลายงาน (เคลียร์งานที่เสร็จ / ลบที่เลือก) ── */
+  async function bulkDelete(ids, title) {
+    ids = ids.filter(id => !/^pending-/.test(id)); if (!ids.length) return;
+    const nImg = ids.reduce((a, id) => a + ((IDX[id] && IDX[id].imgs) || 0), 0);
+    if (!await ask({ title, sub: 'ลบออกจากชีต TODO ถาวร กู้คืนไม่ได้' + (nImg ? ' รวมสตอรี่และรูป ' + nImg + ' รูป' : ''), ok: 'ลบ ' + ids.length + ' งาน', no: 'กลับ', danger: true })) return;
+    const ov = document.createElement('div'); ov.className = 'td2-busy'; ov.setAttribute('role', 'status'); ov.innerHTML = '<div>กำลังลบ ' + ids.length + ' งาน…</div>'; document.body.appendChild(ov);
+    let gone = [];
+    try {
+      let j = null; try { j = await rawPost({ action: 'deleteTodoItems', ids }); } catch (e) { j = null; }
+      if (j && j.success) gone = (j.ids || ids).map(String);
+      else {   // เซิร์ฟเวอร์ยังไม่อัปเดต → ลบทีละงาน
+        for (let i = 0; i < ids.length; i++) {
+          ov.firstChild.textContent = 'กำลังลบ ' + (i + 1) + ' / ' + ids.length + ' …';
+          try { const r = await rawPost({ action: 'deleteTodoItem', id: ids[i] }); if (r && r.success) { gone.push(ids[i]); if (IDX[ids[i]]) post({ action: 'deleteTodoStory', todoId: ids[i], all: true }).catch(() => {}); } } catch (e) {}
+        }
+      }
+    } finally { ov.remove(); }
+    const G = new Set(gone);
+    try { const arr = tasks(); for (let i = arr.length - 1; i >= 0; i--) if (G.has(String(arr[i].id))) arr.splice(i, 1); } catch (e) {}
+    gone.forEach(id => { delete IDX[id]; delete STORY[id]; SEL.delete(id); });
+    if (!SEL.size) selMode = false;
+    try { renderTodoList(); } catch (e) { render(); }
+    if (gone.length === ids.length) toast('ลบแล้ว ' + gone.length + ' งาน', 'success');
+    else toast('ลบได้ ' + gone.length + ' จาก ' + ids.length + ' งาน ที่เหลือลบไม่สำเร็จ ลองใหม่อีกครั้ง', 'error');
+  }
+
   /* ── เชื่อมกับโค้ดเดิม ── */
   function hook() {
     if (typeof window.renderTodoList !== 'function' || window.renderTodoList.__td2) return typeof window.renderTodoList === 'function';
@@ -38173,7 +38233,266 @@ body.dark-theme .td2-cats button.on{color:#0B1430}
     return true;
   }
   let n = 0; const iv = setInterval(() => { n++; if (hook() || n > 60) clearInterval(iv); }, 300);
-  window.CCIPTodo2 = { render, openStory, openForm, loadIndex };
+  window.CCIPTodo2 = { render, openStory, openForm, loadIndex, index: () => IDX, indexAge: () => idxAt };
+})();
+</script>
+
+<!-- ═══ หน้าหลัก · กล่อง To-Do + ใบรับรอง แบบเห็นรายละเอียด (hd2) ═══ -->
+<style id="hd2-css">
+#page-home .hd2-h{display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:1rem 1.15rem .75rem}
+#page-home .hd2-h h2{margin:0;font-size:1rem;font-weight:700;color:var(--dx-ink)}
+#page-home .hd2-h h2 em{font-style:normal;font-weight:600;color:var(--dx-sub);font-size:.8rem;margin-left:.4rem}
+#page-home .hd2-h .hd2-act{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}
+.hd2-btn{display:inline-flex;align-items:center;gap:.3rem;border:1px solid var(--dx-line);background:var(--dx-card);color:var(--dx-ink);border-radius:8px;font:inherit;font-size:.74rem;font-weight:600;padding:.36rem .7rem;cursor:pointer;white-space:nowrap}
+.hd2-btn:hover{border-color:color-mix(in srgb,var(--dx-blu) 45%,var(--dx-line));color:var(--dx-blu)}
+.hd2-btn.pri{background:var(--dx-blu);border-color:var(--dx-blu);color:#fff}
+.hd2-btn.pri:hover{filter:brightness(1.07);color:#fff}
+.hd2-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.hd2-btn:focus-visible,.hd2-seg button:focus-visible,.hd2-row:focus-visible,.hd2-ck:focus-visible,.hd2-sup:focus-visible,.hd2-nb:focus-visible{outline:2px solid var(--dx-blu);outline-offset:2px}
+
+/* แถบสรุป/ตัวกรอง */
+.hd2-seg{display:flex;gap:.4rem;padding:0 1.15rem .8rem;flex-wrap:wrap;border-bottom:1px solid var(--dx-line)}
+.hd2-seg button{flex:1 1 0;min-width:84px;display:flex;flex-direction:column;align-items:flex-start;gap:.05rem;border:1px solid var(--dx-line);background:var(--dx-card);border-radius:10px;padding:.45rem .65rem;font:inherit;cursor:pointer;text-align:left;color:var(--dx-sub)}
+.hd2-seg button b{font-size:1.15rem;line-height:1.15;font-weight:700;color:var(--dx-ink)}
+.hd2-seg button span{font-size:.68rem;font-weight:600;white-space:nowrap}
+.hd2-seg button.bad b{color:var(--dx-red)}
+.hd2-seg button.zero{opacity:.55}
+.hd2-seg button:hover{border-color:color-mix(in srgb,var(--dx-blu) 45%,var(--dx-line))}
+.hd2-seg button.on{border-color:var(--dx-blu);background:color-mix(in srgb,var(--dx-blu) 7%,var(--dx-card));box-shadow:inset 0 0 0 1px var(--dx-blu)}
+.hd2-seg button.on span{color:var(--dx-blu)}
+
+#todoHomeWidget.hd2 > .dsx-card-h{display:none !important}
+.hd2-list{max-height:440px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.hd2-list:has(.bc-panel.open){max-height:none}
+.hd2-none{padding:2.2rem 1rem;text-align:center;font-size:.8rem;color:var(--dx-sub)}
+.hd2-none b{display:block;color:var(--dx-ink);font-size:.86rem;margin-bottom:.2rem}
+
+/* แถวงาน To-Do */
+.hd2-row{display:flex;gap:.75rem;align-items:flex-start;padding:.8rem 1.15rem;border-bottom:1px solid color-mix(in srgb,var(--dx-line) 70%,transparent);cursor:pointer;transition:background .12s,opacity .2s}
+.hd2-row:hover{background:color-mix(in srgb,var(--dx-blu) 4%,transparent)}
+.hd2-row.going{opacity:.35}
+.hd2-ck{flex:0 0 22px;height:22px;margin-top:.05rem;border-radius:7px;border:1.6px solid color-mix(in srgb,var(--dx-sub) 55%,transparent);background:var(--dx-card);cursor:pointer;display:grid;place-items:center;padding:0;color:#fff}
+.hd2-ck{min-height:0 !important;min-width:0 !important;box-sizing:border-box}
+.hd2-ck svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.hd2-ck:hover{border-color:var(--dx-blu);color:var(--dx-blu)}
+.hd2-ck:hover svg{opacity:1}
+.hd2-row.going .hd2-ck{background:var(--dx-blu);border-color:var(--dx-blu);color:#fff}
+.hd2-row.going .hd2-ck svg{opacity:1}
+.hd2-m{flex:1;min-width:0}
+.hd2-t{font-size:.86rem;font-weight:600;color:var(--dx-ink);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hd2-meta{display:flex;flex-wrap:wrap;gap:.3rem .55rem;align-items:center;margin-top:.25rem;font-size:.7rem;color:var(--dx-sub)}
+.hd2-meta .c{font-weight:600;color:var(--dx-ink);opacity:.8}
+.hd2-meta .st{display:inline-flex;align-items:center;gap:.2rem}
+.hd2-meta svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hd2-note{margin-top:.4rem;padding:.4rem .55rem;border-left:2px solid color-mix(in srgb,var(--dx-blu) 55%,transparent);background:var(--dx-soft);border-radius:0 7px 7px 0;font-size:.74rem;line-height:1.45;color:var(--dx-ink)}
+.hd2-note p{margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.hd2-note small{display:block;margin-top:.1rem;font-size:.66rem;color:var(--dx-sub)}
+.hd2-add{margin-top:.35rem;font-size:.7rem;color:var(--dx-sub)}
+.hd2-row:hover .hd2-add{color:var(--dx-blu)}
+.hd2-r{display:flex;flex-direction:column;align-items:flex-end;gap:.4rem;flex:0 0 auto}
+.hd2-th{position:relative;width:64px;height:48px;border-radius:8px;overflow:hidden;border:1px solid var(--dx-line);background:var(--dx-soft)}
+.hd2-th img{width:100%;height:100%;object-fit:cover;display:block}
+.hd2-th span{position:absolute;right:3px;bottom:3px;background:rgba(15,23,42,.72);color:#fff;font-size:.6rem;font-weight:700;border-radius:5px;padding:0 .3rem}
+.hd2-pill{display:inline-flex;align-items:center;font-size:.68rem;font-weight:700;padding:.16rem .55rem;border-radius:999px;white-space:nowrap;color:var(--dx-sub);border:1px solid var(--dx-line);background:var(--dx-card)}
+.hd2-pill.soon{color:var(--dx-blu);border-color:color-mix(in srgb,var(--dx-blu) 35%,transparent);background:color-mix(in srgb,var(--dx-blu) 8%,transparent)}
+.hd2-pill.late{color:var(--dx-red);border-color:color-mix(in srgb,var(--dx-red) 35%,transparent);background:color-mix(in srgb,var(--dx-red) 8%,transparent)}
+
+/* ใบรับรอง: 1 แถวต่อผู้ขาย กดขยายดูรายละเอียด */
+.hd2-sup{display:grid;grid-template-columns:1fr auto;gap:.2rem .7rem;align-items:center;padding:.75rem 1.15rem;border-bottom:1px solid color-mix(in srgb,var(--dx-line) 70%,transparent);cursor:pointer;transition:background .12s}
+.hd2-sup:hover{background:color-mix(in srgb,var(--dx-blu) 4%,transparent)}
+.hd2-sup.open{background:color-mix(in srgb,var(--dx-blu) 5%,transparent)}
+.hd2-sup b{font-size:.86rem;color:var(--dx-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hd2-sup .r{display:flex;align-items:center;gap:.4rem}
+.hd2-cv{width:16px;height:16px;fill:none;stroke:var(--dx-sub);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.hd2-sup.open .hd2-cv{transform:rotate(180deg)}
+.hd2-chips{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:.3rem}
+.hd2-chip{font-size:.68rem;color:var(--dx-sub);border:1px solid var(--dx-line);border-radius:6px;padding:.05rem .4rem;white-space:nowrap;background:var(--dx-card)}
+.hd2-chip b{font-size:inherit;color:var(--dx-ink);font-weight:700;margin-right:.25rem}
+.hd2-chip.late{border-color:color-mix(in srgb,var(--dx-red) 35%,transparent)}
+.hd2-chip.late b{color:var(--dx-red)}
+.hd2-nc{display:inline-flex;align-items:center;gap:.2rem;font-size:.68rem;color:var(--dx-sub)}
+.hd2-nc svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2}
+.hd2-x{display:none;padding:.2rem 1.15rem .9rem;border-bottom:1px solid var(--dx-line);background:color-mix(in srgb,var(--dx-blu) 2.5%,transparent)}
+.hd2-x.open{display:block}
+.hd2-ct .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hd2-ct{width:100%;border-collapse:collapse;font-size:.76rem}
+.hd2-ct th{text-align:left;font-size:.66rem;font-weight:600;color:var(--dx-sub);padding:.45rem .4rem;border-bottom:1px solid var(--dx-line)}
+.hd2-ct td{padding:.5rem .4rem;border-bottom:1px solid color-mix(in srgb,var(--dx-line) 60%,transparent);color:var(--dx-ink);vertical-align:middle}
+.hd2-ct td:first-child{font-weight:700;white-space:nowrap}
+.hd2-ct tr.na td{color:var(--dx-sub);font-weight:400}
+.hd2-ct .badge{font-size:.62rem !important;padding:.05rem .4rem !important}
+.hd2-ct tr.fu td{border-bottom:0;padding-top:0}
+.hd2-ct tr.fu .bc-latest{margin:.1rem 0 0 !important}
+.hd2-nb{display:inline-flex;align-items:center;gap:.25rem;border:1px solid var(--dx-line);background:var(--dx-card);color:var(--dx-sub);border-radius:7px;padding:.2rem .5rem;font:inherit;font-size:.68rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.hd2-nb:hover,.hd2-nb.open{border-color:var(--dx-blu);color:var(--dx-blu)}
+.hd2-nb svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2}
+.hd2-xf{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-top:.6rem;font-size:.7rem;color:var(--dx-sub);flex-wrap:wrap}
+@media (max-width:640px){
+  #page-home .hd2-h{flex-wrap:wrap}
+  .hd2-seg button{min-width:calc(50% - .2rem);flex:1 1 calc(50% - .2rem)}
+  .hd2-th{width:52px;height:40px}
+  .hd2-ck{flex-basis:26px;width:26px;height:26px !important}
+  .hd2-ct th:nth-child(2),.hd2-ct td:nth-child(2){display:none}
+}
+@media (prefers-reduced-motion:reduce){.hd2-row,.hd2-sup,.hd2-cv{transition:none}}
+</style>
+<script id="hd2-js">
+(function () {
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const MS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const thD = d => d ? `${d.getDate()} ${MS[d.getMonth()]} ${String(d.getFullYear() + 543).slice(-2)}` : '';
+  const isoD = s => { if (!s) return null; const d = new Date(String(s).length <= 10 ? s + 'T00:00:00' : s); return isNaN(d) ? null : d; };
+  const ago = v => { const d = new Date(v); if (isNaN(d)) return ''; const m = Math.round((Date.now() - d) / 60000); if (m < 1) return 'เมื่อสักครู่'; if (m < 60) return m + ' นาทีก่อน'; const h = Math.round(m / 60); if (h < 24) return h + ' ชม.ก่อน'; const dd = Math.round(h / 24); return dd <= 30 ? dd + ' วันก่อน' : thD(d); };
+  const dayTh = d => d < 0 ? `เลยกำหนด ${-d} วัน` : d === 0 ? 'วันนี้' : d === 1 ? 'พรุ่งนี้' : `อีก ${d} วัน`;
+  const pill = d => d === null ? '<span class="hd2-pill">ไม่มีกำหนด</span>' : `<span class="hd2-pill${d < 0 ? ' late' : d <= 3 ? ' soon' : ''}">${dayTh(d)}</span>`;
+  const IC = {
+    ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    note: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    img: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg>',
+    cv: '<svg class="hd2-cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+  };
+  const go = p => { try { showPage(p, document.getElementById('nav-' + p)); } catch (e) {} };
+  const T2 = () => window.CCIPTodo2 || null;
+
+  /* ══════════ งานที่ค้าง / ต้องติดตาม ══════════ */
+  let tf = 'all';
+  const TF = [['all', 'ค้างทั้งหมด'], ['late', 'เลยกำหนด'], ['soon', 'ภายใน 3 วัน'], ['week', 'ภายใน 7 วัน']];
+  const inTf = (k, d) => k === 'all' ? true : k === 'late' ? d !== null && d < 0 : k === 'soon' ? d !== null && d >= 0 && d <= 3 : d !== null && d >= 0 && d <= 7;
+  function todoHome() {
+    const wid = document.getElementById('todoHomeWidget'), box = document.getElementById('todoHomeList');
+    if (!wid || !box || typeof todoTasks === 'undefined') return;
+    wid.classList.add('hd2');
+    let head = wid.querySelector('.hd2-h');
+    if (!head) {
+      wid.insertAdjacentHTML('afterbegin', `<div class="hd2-h"><h2>งานที่ค้าง / ต้องติดตาม<em id="hd2TdN"></em></h2><div class="hd2-act">
+        <button type="button" class="hd2-btn" data-hd2go="todo">ดูทั้งหมด</button><button type="button" class="hd2-btn pri" data-hd2add>${IC.plus}เพิ่มงาน</button></div></div><div class="hd2-seg" id="hd2TdSeg" role="group" aria-label="กรองงานค้าง"></div>`);
+      head = wid.querySelector('.hd2-h');
+      wid.addEventListener('click', onTodoClick);
+      wid.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('hd2-row')) { e.preventDefault(); openTask(e.target.dataset.id); } });
+    }
+    box.classList.remove('dsx-scroll'); box.classList.add('hd2-list');
+    const ix = (T2() && T2().index && T2().index()) || {};
+    const pend = todoTasks.filter(t => !t.done).map(t => ({ t, d: (() => { try { return todoDaysLeft(t.date); } catch (e) { return null; } })() }))
+      .sort((a, b) => (a.d === null) - (b.d === null) || (a.d || 0) - (b.d || 0) || String(a.t.title).localeCompare(String(b.t.title), 'th'));
+    const n = document.getElementById('hd2TdN'); if (n) n.textContent = pend.length ? pend.length + ' งาน' : '';
+    const seg = document.getElementById('hd2TdSeg');
+    if (seg) seg.innerHTML = TF.map(([k, l]) => { const c = pend.filter(x => inTf(k, x.d)).length; return `<button type="button" data-tf="${k}" class="${tf === k ? 'on' : ''}${k === 'late' && c ? ' bad' : ''}${!c && k !== 'all' ? ' zero' : ''}" aria-pressed="${tf === k}"><b>${c}</b><span>${l}</span></button>`; }).join('');
+    const list = pend.filter(x => inTf(tf, x.d));
+    if (!pend.length) { box.innerHTML = '<div class="hd2-none"><b>ไม่มีงานค้าง</b>กด "เพิ่มงาน" เพื่อจดสิ่งที่ต้องติดตาม</div>'; return; }
+    if (!list.length) { box.innerHTML = `<div class="hd2-none"><b>ไม่มีงานในกลุ่มนี้</b><button type="button" class="hd2-btn" data-tf="all">แสดงงานค้างทั้งหมด</button></div>`; return; }
+    box.innerHTML = list.map(({ t, d }) => {
+      const s = ix[String(t.id)] || {}, cat = (typeof TODO_CATEGORIES !== 'undefined' && (TODO_CATEGORIES[t.category] || TODO_CATEGORIES.other)) || { label: '' };
+      const due = isoD(t.date);
+      const meta = [cat.label ? `<span class="c">${esc(cat.label)}</span>` : '', due ? `<span>กำหนด ${thD(due)}</span>` : '',
+        s.notes ? `<span class="st" title="บันทึก ${s.notes} รายการ">${IC.note}${s.notes}</span>` : '', s.imgs ? `<span class="st" title="รูป ${s.imgs} รูป">${IC.img}${s.imgs}</span>` : '',
+        t.creator ? `<span>โดย ${esc(t.creator)}</span>` : ''].filter(Boolean).join('');
+      const note = s.lastText ? `<div class="hd2-note"><p>${esc(s.lastText)}</p><small>${esc(s.lastBy || '')}${s.lastBy && s.last ? ' · ' : ''}${s.last ? esc(ago(s.last)) : ''}</small></div>`
+        : s.last ? `<div class="hd2-add">อัปเดตสตอรี่ ${esc(ago(s.last))} · กดเพื่อดู</div>` : '<div class="hd2-add">ยังไม่มีบันทึก · กดเพื่อจดความคืบหน้าหรือแนบรูป</div>';
+      const th = s.thumb ? `<div class="hd2-th"><img src="data:image/jpeg;base64,${s.thumb}" alt="รูปล่าสุดของงานนี้" loading="lazy">${s.imgs > 1 ? `<span>+${s.imgs - 1}</span>` : ''}</div>` : '';
+      return `<div class="hd2-row" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="เปิดสตอรี่: ${esc(t.title)}">
+        <button type="button" class="hd2-ck" data-done="${esc(t.id)}" aria-label="ทำเครื่องหมายว่าเสร็จ: ${esc(t.title)}" title="ทำเสร็จแล้ว">${IC.ok}</button>
+        <div class="hd2-m"><div class="hd2-t">${esc(t.title)}</div><div class="hd2-meta">${meta}</div>${note}</div>
+        <div class="hd2-r">${pill(d)}${th}</div></div>`;
+    }).join('');
+  }
+  function openTask(id) {
+    const t = T2();
+    if (t && t.openStory) t.openStory(id); else go('todo');
+  }
+  async function onTodoClick(e) {
+    const f = e.target.closest('[data-tf]'); if (f) { tf = f.dataset.tf; todoHome(); const b = document.querySelector(`#hd2TdSeg [data-tf="${tf}"]`); if (b) b.focus(); return; }
+    if (e.target.closest('[data-hd2go]')) return go('todo');
+    if (e.target.closest('[data-hd2add]')) { const t = T2(); return t && t.openForm ? t.openForm(null) : go('todo'); }
+    const ck = e.target.closest('[data-done]');
+    if (ck) {
+      e.stopPropagation(); const row = ck.closest('.hd2-row'); if (row) row.classList.add('going');
+      const id = ck.dataset.done, task = todoTasks.find(x => String(x.id) === id);
+      setTimeout(async () => { try { await toggleTodoDone(task ? task.id : id); } catch (x) {} window.renderTodoHomeWidget(); }, 260);
+      return;
+    }
+    const row = e.target.closest('.hd2-row'); if (row) openTask(row.dataset.id);
+  }
+  const prevTodo = window.renderTodoHomeWidget;
+  window.renderTodoHomeWidget = function () {
+    try { if (typeof prevTodo === 'function') prevTodo(); } catch (e) {}   // จัดโครงการ์ด 2 คอลัมน์ (dsx)
+    try { todoHome(); } catch (e) { console.error('hd2 todo', e); }
+    const t = T2(); if (t && t.loadIndex && t.indexAge && Date.now() - t.indexAge() > 60000) t.loadIndex(false);
+  };
+  window.addEventListener('ccip:todoidx', () => { try { todoHome(); } catch (e) {} });
+
+  /* ══════════ ใบรับรอง (CER) ใกล้หมดอายุ ══════════ */
+  let cf = 'all'; const OPEN = new Set();
+  const CERTS = [['iso9001Date', 'ISO 9001', 'iso9001Has'], ['iso14001Date', 'ISO 14001', 'iso14001Has'], ['iatfDate', 'IATF 16949', 'iatfHas']];
+  const CF = [['all', 'ทั้งหมด'], ['late', 'หมดอายุแล้ว'], ['d7', 'ภายใน 7 วัน'], ['d30', '8 วันขึ้นไป']];
+  const inCf = (k, d) => k === 'all' ? true : k === 'late' ? d < 0 : k === 'd7' ? d >= 0 && d <= 7 : d > 7;
+  function cerHome() {
+    const body = document.getElementById('briefingBodyCer'), wid = document.getElementById('briefingCerWidget');
+    if (!body || !wid || wid.style.display === 'none' || typeof cerData === 'undefined' || typeof parseThaiDate !== 'function') return;
+    // เก็บแผงบันทึกการติดตามเดิม (สร้างโดยหน้าหลักเดิม) ไว้ใช้ต่อ
+    const P = {};
+    body.querySelectorAll('.bc-panel[id^="bcp-"]').forEach(p => { (P[p.id.slice(4)] = P[p.id.slice(4)] || {}).panel = p; });
+    body.querySelectorAll('.bc-latest[id^="bcLatest-"]').forEach(p => { (P[p.id.slice(9)] = P[p.id.slice(9)] || {}).latest = p; });
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    const lead = typeof CER_BRIEFING_LEAD_DAYS !== 'undefined' ? CER_BRIEFING_LEAD_DAYS : 30;
+    const sup = [];
+    cerData.forEach(r => {
+      const certs = CERTS.map(([k, l, h]) => { const e = r[k] ? parseThaiDate(r[k]) : null; return { supplier: r, certLabel: l, dateStr: r[k] || '', has: r[h] || '', exp: e, daysLeft: e ? Math.round((e - t0) / 864e5) : null }; });
+      const due = certs.filter(c => c.daysLeft !== null && c.daysLeft <= lead).sort((a, b) => a.daysLeft - b.daysLeft);
+      if (due.length) sup.push({ r, certs, due, min: due[0].daysLeft, key: String(r.id || r.name || '') });
+    });
+    sup.sort((a, b) => a.min - b.min || String(a.r.name).localeCompare(String(b.r.name), 'th'));
+    const allDue = sup.flatMap(s => s.due);
+    const list = sup.filter(s => s.due.some(c => inCf(cf, c.daysLeft)));
+    const noteN = id => { try { return (bcLoad(id) || []).length; } catch (e) { return 0; } };
+    const expired = allDue.filter(c => c.daysLeft < 0).length;
+    body.innerHTML = `<div class="hd2-h"><h2>ใบรับรอง (CER) ใกล้หมดอายุ<em>${allDue.length} ใบ · ${sup.length} ราย</em></h2><div class="hd2-act"><button type="button" class="hd2-btn" data-hd2go="cer">ดูทั้งหมด</button></div></div>
+      <div class="hd2-seg" role="group" aria-label="กรองใบรับรอง">${CF.map(([k, l]) => { const c = allDue.filter(x => inCf(k, x.daysLeft)).length; return `<button type="button" data-cf="${k}" class="${cf === k ? 'on' : ''}${k === 'late' && c ? ' bad' : ''}${!c && k !== 'all' ? ' zero' : ''}" aria-pressed="${cf === k}"><b>${c}</b><span>${k === 'd30' ? `8–${lead} วัน` : l}</span></button>`; }).join('')}</div>
+      <div class="hd2-list">${!sup.length ? `<div class="hd2-none"><b>ไม่มีใบรับรองที่ใกล้หมดอายุ</b>ภายใน ${lead} วันข้างหน้า</div>` : !list.length ? '<div class="hd2-none"><b>ไม่มีใบรับรองในกลุ่มนี้</b><button type="button" class="hd2-btn" data-cf="all">แสดงทั้งหมด</button></div>' : list.map(s => {
+        const op = OPEN.has(s.key), ids = s.due.map(c => cerCommentId(c)), nn = ids.reduce((a, id) => a + noteN(id), 0);
+        const chips = s.due.map(c => `<span class="hd2-chip${c.daysLeft < 0 ? ' late' : ''}"><b>${esc(c.certLabel)}</b>${thD(c.exp)}</span>`).join('');
+        const rows = s.certs.map(c => {
+          const id = cerCommentId(c), isDue = c.daysLeft !== null && c.daysLeft <= lead, n = noteN(id);
+          if (!c.dateStr) return `<tr class="na"><td>${esc(c.certLabel)}</td><td>—</td><td colspan="2">${typeof cerBadge === 'function' ? cerBadge('', c.has) : 'ไม่มี'}</td></tr>`;
+          return `<tr><td>${esc(c.certLabel)}</td><td>${typeof cerBadge === 'function' ? cerBadge(c.dateStr, c.has) : ''}</td><td>${thD(c.exp)}<br>${pill(c.daysLeft)}</td>
+            <td style="text-align:right">${isDue && P[id] ? `<button type="button" class="hd2-nb" id="bcb-${esc(id)}" data-cnote="${esc(id)}" aria-label="บันทึกการติดตาม ${esc(c.certLabel)}">${IC.note}ติดตาม<span id="bcc-${esc(id)}">${n || ''}</span></button>` : ''}</td></tr>
+            ${isDue && P[id] ? `<tr class="fu"><td colspan="4" data-cslot="${esc(id)}"></td></tr>` : ''}`;
+        }).join('');
+        return `<div class="hd2-sup${op ? ' open' : ''}" data-sup="${esc(s.key)}" tabindex="0" role="button" aria-expanded="${op}"><b title="${esc(s.r.name)}">${esc(s.r.name || '—')}</b>
+            <span class="r">${nn ? `<span class="hd2-nc" title="บันทึกการติดตาม ${nn} รายการ">${IC.note}${nn}</span>` : ''}${pill(s.min)}${IC.cv}</span><div class="hd2-chips">${chips}</div></div>
+          <div class="hd2-x${op ? ' open' : ''}" data-supx="${esc(s.key)}"><table class="hd2-ct"><tbody><tr><th scope="col">ใบรับรอง</th><th scope="col">สถานะ</th><th scope="col">วันหมดอายุ</th><th scope="col"><span class="sr-only">บันทึก</span></th></tr>${rows}</tbody></table>
+            <div class="hd2-xf"><span>${s.r.id ? 'รหัส ' + esc(s.r.id) : ''}</span><button type="button" class="hd2-btn" data-hd2go="cer">เปิดหน้าใบรับรอง</button></div></div>`;
+      }).join('')}</div>`;
+    body.querySelectorAll('[data-cslot]').forEach(slot => { const x = P[slot.dataset.cslot]; if (!x) return; if (x.latest) slot.appendChild(x.latest); if (x.panel) slot.appendChild(x.panel); });
+    body.dataset.hd2 = '1';
+    if (!body.__hd2) {
+      body.__hd2 = true;
+      body.addEventListener('click', e => {
+        if (e.target.closest('.bc-panel')) return;
+        const f = e.target.closest('[data-cf]'); if (f) { cf = f.dataset.cf; cerHome(); const b = body.querySelector(`[data-cf="${cf}"]`); if (b) b.focus(); return; }
+        const g = e.target.closest('[data-hd2go]'); if (g) return go(g.dataset.hd2go);
+        const nb = e.target.closest('[data-cnote]'); if (nb) { bcToggle(nb.dataset.cnote, e); return; }
+        const s = e.target.closest('[data-sup]'); if (s) toggleSup(s);
+      });
+      body.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-sup]')) { e.preventDefault(); toggleSup(e.target); } });
+    }
+  }
+  function toggleSup(el) {
+    const k = el.dataset.sup, x = [...document.querySelectorAll('#briefingBodyCer [data-supx]')].find(n => n.dataset.supx === k), op = !OPEN.has(k);
+    op ? OPEN.add(k) : OPEN.delete(k);
+    el.classList.toggle('open', op); el.setAttribute('aria-expanded', String(op)); if (x) x.classList.toggle('open', op);
+  }
+
+  const base = window.renderDailyBriefing;
+  if (typeof base === 'function') {
+    window.renderDailyBriefing = function () {
+      const r = base.apply(this, arguments);
+      try { cerHome(); } catch (e) { console.error('hd2 cer', e); }
+      try { todoHome(); } catch (e) {}
+      return r;
+    };
+  }
+  try { cerHome(); if (typeof todoTasks !== 'undefined') window.renderTodoHomeWidget(); } catch (e) {}
 })();
 </script>
 
