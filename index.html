@@ -38825,6 +38825,8 @@ html.perf-lite .modal-overlay,html.perf-lite [class*="overlay"],html.perf-lite [
 .c3-tr .ey.off{color:#94A3B8}.c3-tr .ey.mix{color:#93C5FD}
 .c3-tr .ey svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:640px){.c3-view canvas.c3-cube{width:84px!important;height:84px!important}.c3-view .c3-tip{right:.5rem;top:96px}}
+.c3-banner{position:absolute;left:50%;top:.6rem;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:.6rem;padding:.4rem .5rem .4rem .8rem;border-radius:10px;background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;font-size:.78rem;box-shadow:0 6px 18px rgba(15,23,42,.15);max-width:calc(100% - 260px)}
+.c3-banner .c3-b{height:28px}
 </style>
 <!-- ═══ เปิดดู CAD 3D (STEP / IGES) · วัดระยะ · แบบงาน PDF (ทำงานในเบราว์เซอร์) ═══ -->
 <script id="cad3d-js">
@@ -39130,7 +39132,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     file: null, parts: [], bbox: null, diag: 1, tab: 'sum', mode: 'orbit', measures: [], pend: null, selFeat: null, selPart: -1,
     mat: localStorage.getItem('c3_mat') || 'steel', dens: +(localStorage.getItem('c3_dens') || 7.85), allow: +(localStorage.getItem('c3_allow') || 2),
     quality: localStorage.getItem('c3_q') || 'std', showDims: localStorage.getItem('c3_dims') !== '0', edges: true, xray: false, fileColor: localStorage.getItem('c3_fc') === '1', color: localStorage.getItem('c3_col') || '#8FA3B8', bg: localStorage.getItem('c3_bg') || 'light', strayEx: true,
-    clip: { axis: '', t: 0.5, flip: false }, bar: true, join: localStorage.getItem('c3_join') || 'auto', side: localStorage.getItem('c3_side') !== '0', bgc: localStorage.getItem('c3_bgc') || '#DDE3EA', dp: +(localStorage.getItem('c3_dp') || 2), align: localStorage.getItem('c3_align') !== '0', inch: localStorage.getItem('c3_in') === '1', snap: localStorage.getItem('c3_snap') !== '0', pq: '', title: { part: '', by: localStorage.getItem('c3_by') || '', note: '' }, groups: []
+    clip: { axis: '', t: 0.5, flip: false }, bar: true, join: localStorage.getItem('c3_join') || 'auto', side: localStorage.getItem('c3_side') !== '0', bgc: localStorage.getItem('c3_bgc') || '#DDE3EA', dp: +(localStorage.getItem('c3_dp') || 2), align: localStorage.getItem('c3_align2') !== '0', inch: localStorage.getItem('c3_in') === '1', snap: localStorage.getItem('c3_snap') !== '0', pq: '', title: { part: '', by: localStorage.getItem('c3_by') || '', note: '' }, groups: []
   };
   let R = null; // three.js runtime
   const fmt = (v, d = S.dp) => (v == null || !isFinite(v)) ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -39263,6 +39265,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
         <svg class="c3-axes" id="c3Axes" viewBox="-35 -35 70 70"></svg>
         <div class="c3-tip" id="c3Tip"></div>
         <div class="c3-hint" id="c3Hint"></div>
+        <div class="c3-banner" id="c3Tilt"></div>
         <div class="c3-float"><button class="c3-b" data-a="side">${IC.side}<span data-l="side"></span></button><button class="c3-b" data-a="bar" title="">${IC.tools}<span data-l="barShow"></span></button><button class="c3-b" data-a="full">${IC.fit}<span data-l="fullX"></span></button></div>
         <div class="c3-empty" id="c3Empty" data-a="open"><div class="in">${IC.cube}<b data-l="dropT"></b><span data-l="dropS"></span></div></div>
         <div class="c3-busy" id="c3Busy"><div class="in"><div class="tt"><div class="sp"></div><span id="c3BusyT"></span></div><div class="c3-pbar" id="c3Bar"><i></i></div><div class="c3-prow"><span id="c3BusyS"></span><span id="c3BusyP"></span></div><ol class="c3-steps" id="c3Steps"></ol></div></div>
@@ -39338,6 +39341,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     $$('.c3-float [data-a="full"] span', pg).forEach(s => s.textContent = document.fullscreenElement === pg ? T('ออกจากเต็มจอ', 'Exit fullscreen') : T('เต็มจอ', 'Fullscreen'));
     $$('.c3-bar [data-a="full"] span', pg).forEach(s => s.textContent = document.fullscreenElement === pg ? T('ออกจากเต็มจอ', 'Exit fullscreen') : T('เต็มจอ', 'Fullscreen'));
     const bg = bgPair(), vw = $('#c3View'); $('.c3-body', pg).classList.toggle('noside', !S.side); $$('[data-a="side"]', pg).forEach(b => { b.classList.toggle('on', !S.side); const sp = $('span', b); if (sp) sp.textContent = S.side ? T('ซ่อนแผง', 'Hide panel') : T('แสดงแผง', 'Show panel'); }); const bc = $('[data-col="bg"]', pg); if (bc) bc.value = S.bgc; vw.style.background = `radial-gradient(ellipse at 50% 35%,${bg[0]} 0%,${bg[1]} 100%)`; vw.classList.toggle('bgdark', S.bg === 'dark');
+    const tb = $('#c3Tilt'); if (tb) { const w = S.tiltWarn && !S.align && !S.rotM && S.parts.length; tb.style.display = w ? '' : 'none'; if (w) tb.innerHTML = `${T(`ชิ้นงานวางเอียงในไฟล์ประมาณ ${fmt(S.tiltWarn, 1)}° วิวหน้า/ข้างจะไม่ตรง`, `Part is tilted about ${fmt(S.tiltWarn, 1)}° in the file`)} <button class="c3-b pri" data-a="alignT">${T('จัดแนวให้ตรง', 'Straighten')}</button>`; }
     const has = S.parts.length > 0;
     $$('#c3Views .c3-b, [data-m], [data-a="clearM"], [data-a="undoM"], [data-a="expMenu"], [data-a="draw2d"]', pg).forEach(b => b.disabled = !has);
     $('#c3Empty').style.display = has ? 'none' : '';
@@ -39551,7 +39555,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     else if (a === 'dispMenu' || a === 'expMenu') { const p = $(a === 'dispMenu' ? '#c3Disp' : '#c3Exp'); const on = !p.classList.contains('on'); $$('#page-cad3d .c3-pop').forEach(x => x.classList.remove('on')); p.classList.toggle('on', on); }
     else if (a === 'draw2d') openDraw();
     else if (a === 'rotReset') { if (!S.rotM) return; S.rotM = null; S.measures = []; resplit().then(() => { setView('iso'); D.imgKey = ''; D.G = null; }); }
-    else if (a === 'alignT') { S.rotM = null; S.align = !S.align; localStorage.setItem('c3_align', S.align ? '1' : '0'); S.measures = []; syncBar(); if (S.raw) resplit().then(() => { if (window.CAD3D) setView('iso'); D.imgKey = ''; D.G = null; dLoad(); }); }
+    else if (a === 'alignT') { S.rotM = null; S.align = !S.align; localStorage.setItem('c3_align2', S.align ? '1' : '0'); S.measures = []; syncBar(); if (S.raw) resplit().then(() => { if (window.CAD3D) setView('iso'); D.imgKey = ''; D.G = null; dLoad(); }); }
     else if (a === 'undoM') { if (S.pend) S.pend = null; else S.measures.pop(); drawPane(); syncBar(); req(); }
     else if (a === 'clipFlip') { S.clip.flip = !S.clip.flip; applyClip(); }
     else if (a === 'allOn' || a === 'allOff') { S.parts.forEach(p => { p.visible = a === 'allOn'; }); afterVis(); }
@@ -39762,7 +39766,8 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     // แยกชิ้น: mesh ที่มีหลายกลุ่มผิวไม่ต่อกัน (มักเป็นไฟล์ IGES ที่รวมทุกอย่างเป็นก้อนเดียว)
     r.meshes.forEach((m, i) => { if (m.src == null) m.src = i; });
     S.raw = r; S.alignInfo = null;
-    S.lastM = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    S.lastM = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; S.tiltWarn = 0;
+    if (!S.align && !S.rotM) { try { const F = frameOf(r.meshes); if (F) { const m = Math.min(...F.map(a => 1 - Math.max(...a.map(Math.abs)))); S.tiltWarn = Math.max(...F.map(a => Math.acos(Math.min(1, Math.max(...a.map(Math.abs)))) * 180 / Math.PI)); if (S.tiltWarn < 0.5) S.tiltWarn = 0; void m; } } catch (e) {} }
     if (S.rotM) { r = rotRaw(r, S.rotM).r; S.lastM = S.rotM; }
     else if (S.align) { const al = alignRaw(r); if (al) { S.lastM = al.M; r = al.r; S.alignInfo = al.info; showToastSafe(T(`ชิ้นงานวางเอียงในไฟล์ ${fmt(al.info.ang, 1)}° · จัดแนวให้ตรงแกนแล้ว`, `Part was tilted ${fmt(al.info.ang, 1)}° · straightened`), 'info'); } }
     if (S.join !== 'off') {
