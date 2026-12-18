@@ -38483,16 +38483,71 @@ body.dark-theme .td2-cats button.on{color:#0B1430}
     el.classList.toggle('open', op); el.setAttribute('aria-expanded', String(op)); if (x) x.classList.toggle('open', op);
   }
 
+  /* ══════════ ประวัติการติดตามใบรับรอง → ชีต CER FOLLOWUP (CerFollow.gs) ══════════ */
+  const isCer = id => /^cer-/.test(String(id || ''));
+  async function cfuPost(body) {
+    const url = typeof WEB_APP_URL !== 'undefined' ? WEB_APP_URL : '';
+    if (!url) throw new Error('ยังไม่ได้ตั้งค่า Web App URL');
+    let tk = ''; try { tk = (window.CCIPAuth && CCIPAuth.token && CCIPAuth.token()) || ''; } catch (e) {}
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token: tk }, body)) });
+    const t = await r.text(); let j;
+    try { j = JSON.parse(t); } catch (e) { throw new Error('เซิร์ฟเวอร์ยังไม่รองรับ (ต้อง deploy CerFollow.gs + Router.gs ใหม่)'); }
+    if (!j || !j.success) throw new Error((j && j.error) || 'ไม่สำเร็จ');
+    return j;
+  }
+  function cerOf(id) {   // หา ผู้ขาย + ชื่อใบรับรอง จากรหัส
+    try { for (const r of cerData) for (const [, l] of CERTS) { const c = { supplier: r, certLabel: l }; if (cerCommentId(c) === id) return { supplier: r.name || '', cert: l }; } } catch (e) {}
+    return { supplier: '', cert: '' };
+  }
+  let cfuAt = 0, cfuP = null; const cfuPushed = new Set();
+  function cfuLoad(force) {
+    if (!force && cfuP) return cfuP;
+    if (!force && Date.now() - cfuAt < 60000) return Promise.resolve();
+    cfuP = (async () => {
+      try {
+        const j = await cfuPost({ action: 'getCerFollow' }), D = j.data || {};
+        Object.keys(D).forEach(id => { try { localStorage.setItem(bcKey(id), JSON.stringify(D[id])); } catch (e) {} });
+        // บันทึกเก่าที่เคยค้างอยู่ในเครื่องนี้ → ส่งขึ้นชีต (ครั้งเดียว)
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i); if (!/^comments_cer-/.test(k)) continue;
+          const id = k.slice(9); if (D[id] || cfuPushed.has(id)) continue;
+          let arr = []; try { arr = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) {}
+          if (Array.isArray(arr) && arr.length) { cfuPushed.add(id); cfuPost(Object.assign({ action: 'setCerFollow', id, comments: arr }, cerOf(id))).catch(() => cfuPushed.delete(id)); }
+        }
+        cfuAt = Date.now();
+        try { if (!document.querySelector('#briefingBodyCer .bc-panel.open')) cerHome(); } catch (e) {}
+        document.querySelectorAll('.bc-panel.open[id^="bcp-cer-"]').forEach(pn => { try { bcRender(pn.id.slice(4)); } catch (e) {} });
+      } catch (e) { /* ยังไม่ deploy ก็ใช้ข้อมูลในเครื่องไปก่อน */ }
+      finally { cfuP = null; }
+    })();
+    return cfuP;
+  }
+  if (typeof window.bcSave === 'function') {
+    const prevSave = window.bcSave;
+    window.bcSave = async function (rowIndex, arr) {
+      if (!isCer(rowIndex)) return prevSave.apply(this, arguments);
+      try { localStorage.setItem(bcKey(rowIndex), JSON.stringify(arr)); } catch (e) {}
+      try { await cfuPost(Object.assign({ action: 'setCerFollow', id: rowIndex, comments: arr }, cerOf(rowIndex))); cfuAt = Date.now(); return true; }
+      catch (e) { try { showToast('บันทึกการติดตามยังไม่ขึ้นชีต: ' + e.message, 'error'); } catch (x) {} return false; }
+    };
+  }
+  if (typeof window.bcFetchFromSheet === 'function') {
+    const prevFetch = window.bcFetchFromSheet;
+    window.bcFetchFromSheet = function (rowIndex) { return isCer(rowIndex) ? cfuLoad(true) : prevFetch.apply(this, arguments); };
+  }
+
   const base = window.renderDailyBriefing;
   if (typeof base === 'function') {
     window.renderDailyBriefing = function () {
       const r = base.apply(this, arguments);
       try { cerHome(); } catch (e) { console.error('hd2 cer', e); }
+      cfuLoad(false);
       try { todoHome(); } catch (e) {}
       return r;
     };
   }
   try { cerHome(); if (typeof todoTasks !== 'undefined') window.renderTodoHomeWidget(); } catch (e) {}
+  setTimeout(() => cfuLoad(false), 2500);
 })();
 </script>
 
