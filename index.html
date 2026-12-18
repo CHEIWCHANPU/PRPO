@@ -38807,6 +38807,24 @@ html.perf-lite .modal-overlay,html.perf-lite [class*="overlay"],html.perf-lite [
 @media (max-width:1100px){.c3-dbody{grid-template-columns:1fr}.c3-dside{max-height:none;min-height:0}.c3-dview{height:62vh;min-height:360px}}
 @media (max-width:640px){.c3-2d span{display:none}.c3-dview{height:60vh;min-height:300px}}
 #page-cad3d.nobar .c3-drib{display:flex}
+.c3-view canvas.c3-cube{position:absolute;right:.5rem;top:.5rem;left:auto;bottom:auto;width:112px!important;height:112px!important;z-index:3}
+.c3-view .c3-tip{right:132px}
+.c3-tree{border:1px solid var(--c-line);border-radius:10px;padding:.3rem 0;max-height:none;font-size:.78rem}
+.c3-tr{display:flex;align-items:center;gap:.25rem;padding:2px .4rem 2px calc(.3rem + var(--d) * 14px);min-height:28px;cursor:pointer;border-radius:6px;margin:0 .25rem}
+.c3-tr:hover{background:var(--c-soft)}
+.c3-tr.sel{background:color-mix(in srgb,var(--c-acc) 13%,transparent)}
+.c3-tr.off .nm{color:var(--c-sub);opacity:.6}
+.c3-tr .tw{width:16px;height:20px;border:0;background:none;color:var(--c-sub);cursor:pointer;padding:0;font-size:.75rem;flex:0 0 16px}
+.c3-tr .ti svg{width:15px;height:15px;fill:none;stroke:#64748B;stroke-width:1.8;stroke-linejoin:round;display:block}
+.c3-tr .ti.f svg{stroke:#2563EB}
+.c3-tr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--c-ink)}
+.c3-tr .nm small{color:var(--c-sub)}
+.c3-tr .sw{width:16px;height:16px;border:0;padding:0;background:none;cursor:pointer;flex:0 0 16px}
+.c3-tr .ey{width:26px;height:24px;border:0;background:none;border-radius:6px;cursor:pointer;color:#2563EB;display:inline-flex;align-items:center;justify-content:center;flex:0 0 26px}
+.c3-tr .ey:hover{background:var(--c-soft)}
+.c3-tr .ey.off{color:#94A3B8}.c3-tr .ey.mix{color:#93C5FD}
+.c3-tr .ey svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:640px){.c3-view canvas.c3-cube{width:84px!important;height:84px!important}.c3-view .c3-tip{right:.5rem;top:96px}}
 </style>
 <!-- ═══ เปิดดู CAD 3D (STEP / IGES) · วัดระยะ · แบบงาน PDF (ทำงานในเบราว์เซอร์) ═══ -->
 <script id="cad3d-js">
@@ -39175,6 +39193,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     pg.innerHTML = `
     <div class="c3-bar">
       <button class="c3-b pri" data-a="open">${IC.open}<span data-l="open"></span></button>
+      <button class="c3-b" data-a="addFile" data-lt="addF" style="border:1px solid var(--c-line)">+<span data-l="addL"></span></button>
       <span class="c3-file" id="c3File"></span>
       <span class="sp"></span>
       <button class="c3-b c3-2d" data-a="draw2d" data-lt="d2">${IC.sheet2}<span data-l="d2L"></span></button>
@@ -39254,15 +39273,16 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
         <div class="c3-pane" id="c3Pane"></div>
       </aside>
     </div>
-    <input type="file" id="c3In" hidden accept=".stp,.step,.igs,.iges,.brep,.brp">`;
+    <input type="file" id="c3In" hidden multiple accept=".stp,.step,.igs,.iges,.brep,.brp,.stl,.obj"><input type="file" id="c3InAdd" hidden multiple accept=".stp,.step,.igs,.iges,.brep,.brp,.stl,.obj">`;
     pg.addEventListener('click', onClick);
     pg.addEventListener('change', onChange);
     pg.addEventListener('input', onInput);
-    $('#c3In').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); });
+    $('#c3In').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) openFiles(fs, false); });
+    $('#c3InAdd').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) openFiles(fs, true); });
     const v = $('#c3View');
     v.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); v.classList.add('over'); } });
     v.addEventListener('dragleave', e => { if (!v.contains(e.relatedTarget)) v.classList.remove('over'); });
-    v.addEventListener('drop', e => { v.classList.remove('over'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) { e.preventDefault(); openFile(f); } });
+    v.addEventListener('drop', e => { v.classList.remove('over'); const fs = e.dataTransfer && e.dataTransfer.files ? [...e.dataTransfer.files] : []; if (fs.length) { e.preventDefault(); openFiles(fs, !!(S.parts.length && (e.shiftKey || e.ctrlKey))); } });
     document.addEventListener('click', e => { if (!e.target.closest('.c3-menu')) $$('#page-cad3d .c3-pop.on').forEach(p => p.classList.remove('on')); });
     document.addEventListener('keydown', onKey);
     document.addEventListener('fullscreenchange', () => { syncBar(); setTimeout(() => R && resize(), 80); });
@@ -39279,12 +39299,12 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       ePng: T('รูป PNG มุมมองปัจจุบัน', 'PNG of current view'), ePngS: T('รวมเส้นบอกระยะและการวัดที่เห็นบนจอ', 'Includes dimensions and measurements on screen'),
       eSheetPng: T('รูป PNG แบบงาน', 'Drawing sheet as PNG'), eSheetPngS: T('หน้าแรกของแบบงานเป็นรูปภาพ', 'First sheet page as an image'),
       eCsv: T('ตารางขนาด (Excel CSV)', 'Dimension table (CSV)'), eCsvS: T('ขนาดรวม รู และการวัดทั้งหมด', 'Overall size, holes and all measurements'),
-      dropT: T('ลากไฟล์ STEP / IGES มาวาง หรือคลิกเพื่อเลือก', 'Drop a STEP / IGES file or click to choose'),
-      dropS: T('รองรับ .stp .step .igs .iges · เปิดในเครื่องนี้ ไม่อัปโหลดไฟล์ · ครั้งแรกจะโหลดตัวอ่าน CAD ประมาณ 8 MB', 'Supports .stp .step .igs .iges · opened on this device, nothing is uploaded · first use downloads an ~8 MB CAD reader'),
+      dropT: T('ลากไฟล์ CAD มาวาง (หลายไฟล์ได้) หรือคลิกเพื่อเลือก', 'Drop CAD files (several at once) or click to choose'), addL: T('เพิ่มไฟล์', 'Add file'),
+      dropS: T('รองรับ .stp .step .igs .iges .brep .stl .obj · เปิดในเครื่องนี้ ไม่อัปโหลดไฟล์ · ครั้งแรกจะโหลดตัวอ่าน CAD ประมาณ 8 MB', 'Supports .stp .step .igs .iges .brep .stl .obj · opened on this device, nothing is uploaded · first use downloads an ~8 MB CAD reader'),
       tSum: T('สรุปขนาด', 'Summary'), tFeat: T('รู/เพลา', 'Holes'), tParts: T('ชิ้นส่วน', 'Parts'), tMeas: T('การวัด', 'Measures'), tBom: T('BOM/ราคา', 'BOM/Cost')
     };
     $$('#page-cad3d [data-l]').forEach(e => { e.textContent = L[e.dataset.l] || ''; });
-    const TT = { fit: T('พอดีจอ (F)', 'Fit (F)'), mp: T('วัดระยะจุดถึงจุด: คลิก 2 จุด · คลิกที่รูจะจับจุดศูนย์กลางให้ (M)', 'Point to point: click 2 points · clicking a hole snaps to its center (M)'), mf: T('คลิกผิว: ทรงกระบอกบอก Ø · ระนาบ 2 ผิวบอกระยะห่าง/มุม', 'Click faces: cylinder gives Ø · two planes give distance/angle'), clr: T('ล้างการวัดทั้งหมด', 'Clear all measurements'), side: T('ซ่อน/แสดงแผงข้อมูลด้านขวา', 'Hide/show the right panel'), full: T('เต็มจอ (Esc เพื่อออก)', 'Fullscreen (Esc to exit)'), bar: T('ซ่อนแถบเครื่องมือด้านบน ให้ภาพใหญ่ขึ้น', 'Hide the top toolbar'), alT: T('จัดแนวชิ้นงานที่วางเอียงในไฟล์ ให้ผิวเรียบหลักตรงกับแกน เพื่อให้วิวหน้า/บน/ข้าง/ISO และขนาดรวมถูกต้อง (ค่าระยะ/Ø ไม่เปลี่ยน)', 'Straighten parts that are tilted in the file'), d2: T('เปิดหน้าเขียนแบบ 2D: ใส่ Dimension เองทีละวิว แบบ SolidWorks แล้วส่งออก PDF', 'Open the 2D drawing editor'), ma: T('วัดมุมจาก 3 จุด: จุดแรก → จุดยอดมุม → จุดสุดท้าย (A)', 'Angle from 3 points: first → vertex → last (A)'), mx: T('อ่านพิกัด X Y Z ของจุด ทั้งค่าจริงและค่าจากมุมชิ้นงาน (X)', 'Read X Y Z of a point (X)'), undo: T('ย้อนการวัดล่าสุด (Ctrl+Z)', 'Undo last measurement (Ctrl+Z)'),
+    const TT = { fit: T('พอดีจอ (F)', 'Fit (F)'), mp: T('วัดระยะจุดถึงจุด: คลิก 2 จุด · คลิกที่รูจะจับจุดศูนย์กลางให้ (M)', 'Point to point: click 2 points · clicking a hole snaps to its center (M)'), mf: T('คลิกผิว: ทรงกระบอกบอก Ø · ระนาบ 2 ผิวบอกระยะห่าง/มุม', 'Click faces: cylinder gives Ø · two planes give distance/angle'), clr: T('ล้างการวัดทั้งหมด', 'Clear all measurements'), side: T('ซ่อน/แสดงแผงข้อมูลด้านขวา', 'Hide/show the right panel'), full: T('เต็มจอ (Esc เพื่อออก)', 'Fullscreen (Esc to exit)'), bar: T('ซ่อนแถบเครื่องมือด้านบน ให้ภาพใหญ่ขึ้น', 'Hide the top toolbar'), alT: T('จัดแนวชิ้นงานที่วางเอียงในไฟล์ ให้ผิวเรียบหลักตรงกับแกน เพื่อให้วิวหน้า/บน/ข้าง/ISO และขนาดรวมถูกต้อง (ค่าระยะ/Ø ไม่เปลี่ยน)', 'Straighten parts that are tilted in the file'), addF: T('เพิ่มไฟล์ CAD เข้ามาในโมเดลเดิม (รวมหลายไฟล์เป็นชุดประกอบ)', 'Add CAD files to the current model'), d2: T('เปิดหน้าเขียนแบบ 2D: ใส่ Dimension เองทีละวิว แบบ SolidWorks แล้วส่งออก PDF', 'Open the 2D drawing editor'), ma: T('วัดมุมจาก 3 จุด: จุดแรก → จุดยอดมุม → จุดสุดท้าย (A)', 'Angle from 3 points: first → vertex → last (A)'), mx: T('อ่านพิกัด X Y Z ของจุด ทั้งค่าจริงและค่าจากมุมชิ้นงาน (X)', 'Read X Y Z of a point (X)'), undo: T('ย้อนการวัดล่าสุด (Ctrl+Z)', 'Undo last measurement (Ctrl+Z)'),
       dpT: T('จำนวนทศนิยมของทุกค่า (Ø แสดงอย่างน้อย 3 ตำแหน่ง)', 'Decimals for all values (Ø shows at least 3)'), inT: T('แสดงค่าเป็นนิ้วควบคู่ในการวัด', 'Also show inches in measurements'), snT: T('จับมุม/ศูนย์กลางรูอัตโนมัติ ปิดเพื่อคลิกตำแหน่งอิสระ', 'Snap to corners / hole centers; off = free point'),
       qT: T('ความละเอียดตาข่าย: “ละเอียด” ทำให้ผิวโค้งเรียบและวัดแม่นขึ้น (มีผลเมื่อเปิดไฟล์ใหม่)', 'Mesh quality: Fine gives smoother curves (applies on next open)'), colT: T('เลือกสีชิ้นงาน', 'Model color'), clipT: T('ตัดหน้าตัดตามแกน (ปรับตำแหน่งในเมนูการแสดงผล)', 'Section along an axis'),
       mc: T('วัด Ø จาก 3 จุดบนขอบวงกลม (ใช้เมื่อผิวไม่ใช่ทรงกระบอกสมบูรณ์ เช่น ขอบโค้ง/รูเซาะ)', 'Ø from 3 points on a circular edge') };
@@ -39424,8 +39444,10 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       <div class="c3-note" style="margin:-.2rem 0 .6rem">${T('ถ้าชิ้นแตกเป็นชิ้นเล็กเกินไป ให้เพิ่มระยะ (1–2 mm) ถ้าชิ้นที่ติดกันรวมเป็นชิ้นเดียว ให้ลดระยะ', 'Too many fragments? increase it (1–2 mm). Touching parts merged? decrease it')}</div>
       ${sel}<input class="c3-in" data-f="pq" placeholder="${T('ค้นหาชื่อชิ้นส่วน…', 'Search parts…')}" value="${esc(S.pq || '')}">
       <div class="c3-row" style="margin:.5rem 0;flex-wrap:wrap"><button class="c3-mini" data-a="allOn">${T('แสดงทั้งหมด', 'Show all')}</button><button class="c3-mini" data-a="allOff">${T('ซ่อนทั้งหมด', 'Hide all')}</button><span style="font-size:.7rem;color:var(--c-sub);text-align:right">${T('แสดง', 'Visible')} ${nv}/${S.parts.length}</span></div>` +
+      `<div class="c3-seg" style="margin:.1rem 0 .5rem"><button data-a="pvTree" class="${S.pview !== 'list' ? 'on' : ''}">${T('แผนผัง (Tree)', 'Tree')}</button><button data-a="pvList" class="${S.pview === 'list' ? 'on' : ''}">${T('รายการ', 'List')}</button></div>` +
+      (S.pview !== 'list' && S.raw && S.raw.root ? `<div class="c3-tree">${paneTree()}</div>` :
       list.slice(0, 1500).map(([p, i]) => `<div class="c3-part${S.selPart === i ? ' sel' : ''}" data-p="${i}"><input type="checkbox" data-vis="${i}" ${p.visible ? 'checked' : ''}><input type="color" class="sw" data-pc="${i}" value="${p.hex}" title="${T('เปลี่ยนสีชิ้นนี้', 'Change this part color')}"><span class="nm" title="${esc(p.name)}">${esc(p.name)}</span><small>${fmt(p.a.bbox.max[0] - p.a.bbox.min[0], 1)}×${fmt(p.a.bbox.max[1] - p.a.bbox.min[1], 1)}×${fmt(p.a.bbox.max[2] - p.a.bbox.min[2], 1)}</small></div>`).join('') +
-      (list.length > 1500 ? `<div class="c3-note">${T('แสดง 1,500 รายการแรก ใช้ช่องค้นหาเพื่อหาชิ้นอื่น', 'Showing first 1,500; use search for others')}</div>` : '') +
+      '') + (S.pview === 'list' && list.length > 1500 ? `<div class="c3-note">${T('แสดง 1,500 รายการแรก ใช้ช่องค้นหาเพื่อหาชิ้นอื่น', 'Showing first 1,500; use search for others')}</div>` : '') +
       `<div class="c3-note">${T('คลิกชิ้นบนโมเดลหรือในรายการเพื่อเลือก · ติ๊กออกเพื่อซ่อน · กดช่องสีเพื่อเปลี่ยนสี', 'Click a part on the model or in the list to select · untick to hide · click the swatch to recolor')}</div>`;
   }
   /* ══ BOM + ประเมินราคา ══ */
@@ -39502,7 +39524,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
 
   /* ══ เหตุการณ์ ══ */
   function onClick(e) {
-    const t = e.target.closest('[data-a],[data-v],[data-m],[data-tg],[data-t],[data-g],[data-p],[data-del],[data-clip],[data-q],[data-bg],[data-preset],[data-bomsel]'); if (!t) return;
+    const t = e.target.closest('[data-tt],[data-te],[data-a],[data-v],[data-m],[data-tg],[data-tn],[data-t],[data-g],[data-p],[data-del],[data-clip],[data-q],[data-bg],[data-preset],[data-bomsel]'); if (!t) return;
     if (t.dataset.bg === 'custom') return;
     if (t.dataset.bg) { S.bg = t.dataset.bg; localStorage.setItem('c3_bg', S.bg); syncBar(); applyLook(); return; }
     if (t.dataset.preset) { setModelColor(t.dataset.preset); return; }
@@ -39516,9 +39538,12 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     if (t.dataset.del != null) { S.measures.splice(+t.dataset.del, 1); drawPane(); req(); return; }
     if (t.dataset.clip != null) { S.clip.axis = t.dataset.clip; applyClip(); syncBar(); return; }
     if (t.dataset.q) { S.quality = t.dataset.q; localStorage.setItem('c3_q', S.quality); syncBar(); if (S.file && S.file.buf) showToastSafe(T('ความละเอียดใหม่จะใช้เมื่อเปิดไฟล์ครั้งถัดไป', 'New quality applies the next time you open a file')); return; }
+    if ((t.dataset.tt != null || t.dataset.te != null || (t.dataset.tn != null && t.dataset.p == null)) && treeClick(t)) return;
     if (t.dataset.p != null && !e.target.matches('input')) { S.selPart = S.selPart === +t.dataset.p ? -1 : +t.dataset.p; highlightPart(); drawPane(); return; }
     const a = t.dataset.a;
     if (a === 'open') $('#c3In').click();
+    else if (a === 'addFile') $('#c3InAdd').click();
+    else if (a === 'pvTree' || a === 'pvList') { S.pview = a === 'pvList' ? 'list' : 'tree'; drawPane(); }
     else if (a === 'fit') fit();
     else if (a === 'clearM') { S.measures = []; S.pend = null; drawPane(); req(); }
     else if (a === 'dispMenu' || a === 'expMenu') { const p = $(a === 'dispMenu' ? '#c3Disp' : '#c3Exp'); const on = !p.classList.contains('on'); $$('#page-cad3d .c3-pop').forEach(x => x.classList.remove('on')); p.classList.toggle('on', on); }
@@ -39618,34 +39643,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     tick(); BZ.tm = setInterval(tick, 500);
   }
   const frame = () => new Promise(r => setTimeout(r, 0));
-  async function openFile(f) {
-    const ext = /\.(igs|iges)$/i.test(f.name) ? 'iges' : /\.(brep|brp)$/i.test(f.name) ? 'brep' : /\.(stp|step)$/i.test(f.name) ? 'step' : '';
-    if (!ext) { showToastSafe(T('รองรับเฉพาะไฟล์ .stp .step .igs .iges', 'Only .stp .step .igs .iges files are supported'), 'error'); return; }
-    const steps = [T('โหลดตัวอ่านไฟล์ CAD (ครั้งแรกประมาณ 8 MB)', 'Load CAD reader (~8 MB the first time)'), T('อ่านไฟล์และแปลงเป็นรูปทรง 3D', 'Read file and build 3D shapes'), T('สร้างโมเดลและวิเคราะห์ขนาด / รู', 'Build model and analyse size / holes')];
-    BZ.t0 = 0;
-    busy(true, f.name, T('กำลังโหลดตัวอ่านไฟล์ CAD…', 'Loading CAD reader…'), { steps, step: 0, pct: occtReady ? 1 : 0 });
-    try {
-      occtProg = (p, n) => busy(true, f.name, T('กำลังโหลดตัวอ่านไฟล์ CAD… ', 'Loading CAD reader… ') + fmtSize(n), { step: 0, pct: p });
-      await Promise.all([needThree(), needOcct()]);
-      occtProg = null;
-      busy(true, f.name, T('กำลังอ่านไฟล์ ', 'Reading ') + fmtSize(f.size) + T(' · ไฟล์ใหญ่อาจใช้เวลาเป็นนาที', ' · large files can take minutes'), { step: 1, pct: null });
-      const buf = await f.arrayBuffer();
-      const params = S.quality === 'fine' ? { linearUnit: 'millimeter', linearDeflectionType: 'bounding_box_ratio', linearDeflection: 0.0003, angularDeflection: 0.2 } : { linearUnit: 'millimeter', linearDeflectionType: 'bounding_box_ratio', linearDeflection: 0.001, angularDeflection: 0.5 };
-      const r = await readCad(buf, ext, params);
-      if (!r.meshes || !r.meshes.length) throw new Error('empty');
-      S.file = { name: f.name, size: f.size, ext };
-      S.title.part = base(f.name);
-      await buildScene(r, (i, n) => busy(true, f.name, T('วิเคราะห์ชิ้นส่วน ', 'Analysing part ') + i + ' / ' + n, { step: 2, pct: i / n }));
-      S.measures = []; S.pend = null; S.strayMark = false; S.selFeat = null; S.selPart = -1; S.tab = 'sum'; S.mode = 'orbit';
-      buildGroups(); drawPane(); setView('iso');
-      showToastSafe(T(`เปิด ${f.name} แล้ว`, `Opened ${f.name}`), 'success');
-    } catch (e) {
-      console.error('[cad3d]', e);
-      const m = String(e && e.message || e);
-      showToastSafe(m === 'occt' || m === 'load' ? T('โหลดตัวอ่านไฟล์ CAD ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่', 'Could not load the CAD reader. Check the internet connection and retry')
-        : T('อ่านไฟล์นี้ไม่ได้ อาจไม่ใช่ STEP/IGES ที่ถูกต้อง หรือไม่มีรูปทรง 3D', 'Could not read this file. It may not be a valid STEP/IGES or has no 3D shape'), 'error');
-    } finally { busy(false); }
-  }
+  async function openFile(f) { return openFiles([f]); }
   function partNames(root, meshes) {
     const names = meshes.map((m, i) => m.name || ''), walk = (n, path) => { (n.meshes || []).forEach(i => { if (!names[i] || /^(SOLID|Open CASCADE.*|)$/i.test(names[i])) names[i] = n.name || path || names[i]; }); (n.children || []).forEach(c => walk(c, c.name || path)); };
     try { walk(root, ''); } catch (e) {}
@@ -39684,7 +39682,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     cam.left = -R.vh * a / 2; cam.right = R.vh * a / 2; cam.top = R.vh / 2; cam.bottom = -R.vh / 2; cam.near = 0.01 * S.diag; cam.far = d * 3;
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
-  function render() { updCam(); R.renderer.render(R.scene, R.cam); drawOverlay(); drawAxes(); }
+  function render() { updCam(); R.renderer.render(R.scene, R.cam); drawOverlay(); drawAxes(); try { cubeRender(); } catch (e) {} }
 
   function colorHex(c) { return '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join(''); }
   // แยกโมเดลก้อนเดียวออกเป็นชิ้นตามกลุ่มผิวที่ต่อกัน
@@ -39702,7 +39700,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       vs.forEach((v, i) => { for (let q = 0; q < 3; q++) { pos[i * 3 + q] = m.pos[v * 3 + q]; if (nor) nor[i * 3 + q] = m.nor[v * 3 + q]; } });
       tris.forEach((t, i) => { for (let e = 0; e < 3; e++) idx[i * 3 + e] = remap[m.idx[t * 3 + e]]; });
       vs.forEach(v => { remap[v] = -1; });
-      out.push({ name: name + ' · ' + T('ชิ้น', 'piece') + ' ' + (k + 1), color: m.color, pos, nor, idx, faces });
+      out.push({ name: name + ' · ' + T('ชิ้น', 'piece') + ' ' + (k + 1), color: m.color, pos, nor, idx, faces, src: m.src });
     });
     return out;
   }
@@ -39756,6 +39754,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     R.root.clear(); clearHL(); S.parts = [];
     let names = partNames(r.root, r.meshes);
     // แยกชิ้น: mesh ที่มีหลายกลุ่มผิวไม่ต่อกัน (มักเป็นไฟล์ IGES ที่รวมทุกอย่างเป็นก้อนเดียว)
+    r.meshes.forEach((m, i) => { if (m.src == null) m.src = i; });
     S.raw = r; S.alignInfo = null;
     if (S.align) { const al = alignRaw(r); if (al) { r = al.r; S.alignInfo = al.info; showToastSafe(T(`ชิ้นงานวางเอียงในไฟล์ ${fmt(al.info.ang, 1)}° · จัดแนวให้ตรงแกนแล้ว`, `Part was tilted ${fmt(al.info.ang, 1)}° · straightened`), 'info'); } }
     if (S.join !== 'off') {
@@ -39787,7 +39786,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(a.edges, 3));
       const edge = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.75 }));
       R.root.add(mesh); R.root.add(edge);
-      S.parts.push({ name: names[i], hex, fileHex: hex, mesh, edge, a, visible: true, faces: m.faces });
+      S.parts.push({ src: m.src, name: names[i], hex, fileHex: hex, mesh, edge, a, visible: true, faces: m.faces });
     }
     if (onProg) { onProg(r.meshes.length, r.meshes.length); await frame(); }
     S.bbox = { min: mn, max: mx }; S.diag = Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) || 1;
@@ -40542,9 +40541,56 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
         });
       });
       // ผสานเส้นตรงที่ต่อกันเป็นแนวเดียว (ให้คลิกเส้นแล้วได้ความยาวเต็ม)
+      edgeCircles(pts, segs, circ);
       G[id] = { pts, segs: mergeSegs(pts, segs), circ };
     });
     D.G = G;
+  }
+  // หาวงกลม/ส่วนโค้งจากเส้นขอบที่มองเห็นในวิวโดยตรง (ใช้ได้กับขอบลบมุม รูเคาเตอร์ซิงค์ ฯลฯ ที่ไม่ใช่ผิวทรงกระบอก)
+  function fitCircle2(P) {
+    let mx = 0, my = 0; P.forEach(p => { mx += p[0]; my += p[1]; }); mx /= P.length; my /= P.length;
+    let suu = 0, svv = 0, suv = 0, suuu = 0, svvv = 0, suvv = 0, svuu = 0;
+    P.forEach(p => { const u = p[0] - mx, v = p[1] - my; suu += u * u; svv += v * v; suv += u * v; suuu += u * u * u; svvv += v * v * v; suvv += u * v * v; svuu += v * u * u; });
+    const det = suu * svv - suv * suv; if (Math.abs(det) < 1e-18) return null;
+    const bu = (suuu + suvv) / 2, bv = (svvv + svuu) / 2; let cx = (bu * svv - bv * suv) / det, cy = (suu * bv - suv * bu) / det;
+    let r = Math.sqrt(cx * cx + cy * cy + (suu + svv) / P.length); cx += mx; cy += my;
+    for (let it = 0; it < 6; it++) { // Gauss-Newton
+      let a11 = 0, a12 = 0, a13 = 0, a22 = 0, a23 = 0, a33 = 0, g1 = 0, g2 = 0, g3 = 0;
+      P.forEach(p => { const dx = p[0] - cx, dy = p[1] - cy, d = Math.hypot(dx, dy) || 1e-12, e = d - r, j1 = -dx / d, j2 = -dy / d, j3 = -1; a11 += j1 * j1; a12 += j1 * j2; a13 += j1 * j3; a22 += j2 * j2; a23 += j2 * j3; a33 += j3 * j3; g1 -= j1 * e; g2 -= j2 * e; g3 -= j3 * e; });
+      const st = solve3([[a11, a12, a13], [a12, a22, a23], [a13, a23, a33]], [g1, g2, g3]); if (!st) break; cx += st[0]; cy += st[1]; r += st[2];
+    }
+    let err = 0; P.forEach(p => { err = Math.max(err, Math.abs(Math.hypot(p[0] - cx, p[1] - cy) - r)); });
+    return { c: [cx, cy], r, err };
+  }
+  function edgeCircles(pts, segs, circ) {
+    const adj = new Map(); segs.forEach(([a, b]) => { if (!adj.has(a)) adj.set(a, []); if (!adj.has(b)) adj.set(b, []); adj.get(a).push(b); adj.get(b).push(a); });
+    const used = new Set(), key = (a, b) => a < b ? a + '_' + b : b + '_' + a, chains = [];
+    // เดินตามโซ่ของเส้นสั้นๆ ที่ต่อกันเป็นแนวโค้ง
+    segs.forEach(([a0, b0]) => {
+      if (used.has(key(a0, b0))) return; used.add(key(a0, b0));
+      const ch = [a0, b0];
+      const ext = (fwd) => { for (;;) { const end = fwd ? ch[ch.length - 1] : ch[0], prev = fwd ? ch[ch.length - 2] : ch[1], nb = adj.get(end) || []; if (nb.length !== 2) return; const nx = nb[0] === prev ? nb[1] : nb[0]; const k = key(end, nx); if (used.has(k)) return; used.add(k); if (fwd) ch.push(nx); else ch.unshift(nx); if (nx === ch[fwd ? 0 : ch.length - 1]) return; } };
+      ext(true); ext(false);
+      if (ch.length >= 6) chains.push(ch);
+    });
+    const found = [];
+    chains.forEach(ch => {
+      const P = ch.map(i => pts[i]); let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+      const f = fitCircle2(P); if (!f || !(f.r > 0) || f.r > S.diag) return;
+      if (f.err > Math.max(f.r * 0.004, S.diag * 1e-6)) return;
+      // ส่วนโค้งต้องเลี้ยวจริง (ไม่ใช่เส้นตรงยาว)
+      const span = L / f.r; if (span < 0.35) return;
+      const angs = P.map(p => Math.atan2(p[1] - f.c[1], p[0] - f.c[0]));
+      found.push({ c: f.c, r: f.r, span, closed: ch[0] === ch[ch.length - 1], angs });
+    });
+    // รวมส่วนโค้งที่เป็นวงเดียวกัน
+    const tol = r => Math.max(r * 0.003, S.diag * 2e-6);
+    const groups = [];
+    found.forEach(a => { const g = groups.find(g => Math.abs(g.r - a.r) < tol(a.r) && Math.hypot(g.c[0] - a.c[0], g.c[1] - a.c[1]) < tol(a.r)); if (g) { g.span += a.span; g.closed = g.closed || a.closed; } else groups.push(Object.assign({}, a)); });
+    groups.forEach(g => {
+      if (circ.some(c => Math.abs(c.r - g.r) < tol(g.r) && Math.hypot(c.c[0] - g.c[0], c.c[1] - g.c[1]) < tol(g.r))) return;
+      circ.push({ c: g.c, r: g.r, full: g.closed || g.span > Math.PI * 2 * 0.97, kind: 'edge' });
+    });
   }
   function mergeSegs(pts, segs) {
     const adj = new Map(); segs.forEach((s, i) => s.forEach(p => { if (!adj.has(p)) adj.set(p, []); adj.get(p).push(i); }));
@@ -40574,7 +40620,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     if (best) return best;
     g.pts.forEach(p => { const d = len2(v2(p, L)); if (d < bd) { bd = d; best = { k: 'pt', p, v }; } });
     // จุดบนเส้นรอบวงกลม (จุดแบ่งของตาข่าย) ไม่ใช่มุมจริง → เลือกวงกลมแทน
-    if (best) { const onC = g.circ.find(c => Math.abs(len2(v2(c.c, best.p)) - c.r) < Math.max(1e-6, c.r * 1e-4)); if (onC && Math.abs(len2(v2(onC.c, L)) - onC.r) < tol) return { k: 'circ', c: onC, v }; return best; }
+    if (best) { const onC = g.circ.find(c => Math.abs(len2(v2(c.c, best.p)) - c.r) < Math.max(1e-6, c.r * 5e-3)); if (onC && Math.abs(len2(v2(onC.c, L)) - onC.r) < tol) return { k: 'circ', c: onC, v }; return best; }
     bd = tol;
     g.circ.forEach(c => { const d = Math.abs(len2(v2(c.c, L)) - c.r); if (d < bd) { bd = d; best = { k: 'circ', c, v }; } });
     if (best) return best;
@@ -40753,7 +40799,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     if (D.tool === 'sel') return T('คลิก Dimension เพื่อเลือก · ลากเพื่อย้าย · ลากวิวเพื่อย้ายวิว · ล้อเมาส์ซูม · ลากพื้นที่ว่างเพื่อเลื่อน · Delete ลบ', 'Click a dimension to select · drag to move · drag a view to move it · wheel zooms · drag empty space to pan · Delete removes');
     if (D.tool === 'note') return T('คลิกตำแหน่งที่จะวางข้อความ', 'Click where to place the note');
     if (D.tool === 'ang') return !p ? T('คลิกเส้นที่ 1', 'Click the first line') : p.stage === 'line2' ? T('คลิกเส้นที่ 2', 'Click the second line') : T('เลื่อนเมาส์เลือกด้านของมุม แล้วคลิกวาง · Esc ยกเลิก', 'Move to pick the angle side, click to place · Esc cancels');
-    if (D.tool === 'dia') return !p ? T('คลิกขอบวงกลม/ส่วนโค้ง', 'Click a circle or arc edge') : T('คลิกวางตำแหน่ง · Esc ยกเลิก', 'Click to place · Esc cancels');
+    if (D.tool === 'dia' || D.tool === 'rad') return !p ? T('คลิกขอบวงกลม/ส่วนโค้ง', 'Click a circle or arc edge') : T('คลิกวางตำแหน่ง · Esc ยกเลิก', 'Click to place · Esc cancels');
     const lk = D.lock === 'h' ? T(' (ล็อกแนวนอน)', ' (horizontal)') : D.lock === 'v' ? T(' (ล็อกแนวตั้ง)', ' (vertical)') : '';
     if (!p) return T('คลิกเส้น / จุด / วงกลม (เหมือน Smart Dimension)', 'Click a line, point or circle (Smart Dimension)') + lk;
     if (p.stage === 'second') return T('คลิกจุดที่ 2 หรือศูนย์กลางรู', 'Click the 2nd point or a hole center') + lk;
@@ -40767,6 +40813,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     h: '<svg viewBox="0 0 24 24"><path d="M3 17h18M3 14v6M21 14v6"/><rect x="6" y="5" width="12" height="6" rx="1"/></svg>',
     v: '<svg viewBox="0 0 24 24"><path d="M17 3v18M14 3h6M14 21h6"/><rect x="5" y="6" width="6" height="12" rx="1"/></svg>',
     dia: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6 18 18 6"/></svg>',
+    rad: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 12 18 6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>',
     ang: '<svg viewBox="0 0 24 24"><path d="M4 20h16M4 20 15 5"/><path d="M11 20a7 7 0 0 0-2.2-5.1"/></svg>',
     note: '<svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M9 19h6"/></svg>',
     auto: '<svg viewBox="0 0 24 24"><path d="m12 3 1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>',
@@ -40782,7 +40829,8 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
           <button class="c3-b" data-dt="dim" data-dtt="dim">${DI.dim}<span data-l="dDim"></span></button>
           <button class="c3-b" data-dt="h" data-dtt="h">${DI.h}<span data-l="dH"></span></button>
           <button class="c3-b" data-dt="v" data-dtt="v">${DI.v}<span data-l="dV"></span></button>
-          <button class="c3-b" data-dt="dia" data-dtt="dia">${DI.dia}<span>Ø / R</span></button>
+          <button class="c3-b" data-dt="dia" data-dtt="dia">${DI.dia}<span>Ø</span></button>
+          <button class="c3-b" data-dt="rad" data-dtt="rad">${DI.rad}<span>R</span></button>
           <button class="c3-b" data-dt="ang" data-dtt="ang">${DI.ang}<span data-l="dAng"></span></button>
           <button class="c3-b" data-dt="note" data-dtt="note">${DI.note}<span data-l="dNote"></span></button>
         </div><div class="c3-rc" data-l="dgDim"></div></div>
@@ -40827,7 +40875,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       dHid: T('เส้นซ่อน', 'Hidden'), dBase: T('วิวหน้า =', 'Front ='), db_front: T('ด้านหน้า', 'Front'), db_top: T('ด้านบน', 'Top'), db_bottom: T('ด้านล่าง', 'Bottom'), db_back: T('ด้านหลัง', 'Back'), db_right: T('ด้านขวา', 'Right'), db_left: T('ด้านซ้าย', 'Left'), dCm: T('เส้นศูนย์', 'Center marks'), dgView: T('มุมมอง', 'Views'), dPrint: T('พิมพ์', 'Print'), exp: T('ส่งออก', 'Export')
     };
     $$('#c3Draw [data-l]').forEach(e => { if (L[e.dataset.l] != null) e.textContent = L[e.dataset.l]; });
-    const TT = { sel: T('เลือก ย้าย Dimension/วิว (S)', 'Select / move (S)'), dim: T('Smart Dimension: คลิกเส้น = ความยาว, 2 จุด = ระยะ, วงกลม = Ø, 2 เส้น = ระยะ/มุม (D)', 'Smart Dimension (D)'), h: T('ระยะแนวนอน (H)', 'Horizontal (H)'), v: T('ระยะแนวตั้ง (V)', 'Vertical (V)'), dia: T('เส้นผ่านศูนย์กลาง / รัศมี: คลิกขอบวงกลม (ส่วนโค้งจะเป็น R)', 'Diameter / radius'), ang: T('มุมระหว่าง 2 เส้น', 'Angle between 2 lines'), note: T('ใส่ข้อความ (T)', 'Note (T)'), auto: T('ใส่ขนาดรวม + ตำแหน่งรู + Ø ให้อัตโนมัติ', 'Overall sizes + hole positions + Ø'), undo: T('ย้อนกลับ (Ctrl+Z)', 'Undo (Ctrl+Z)'), redo: T('ทำซ้ำ (Ctrl+Y)', 'Redo (Ctrl+Y)'), del: T('ลบที่เลือก (Delete)', 'Delete selected'), fit: T('พอดีจอ', 'Fit'), base: T('เลือกด้านของชิ้นงานที่จะใช้เป็นวิวหน้า (วิวอื่นจะจัดตามให้)', 'Which side of the part is the front view'), spin: T('หมุนวิวหน้า 90° (วิวอื่นหมุนตาม)', 'Rotate the front view 90°') };
+    const TT = { sel: T('เลือก ย้าย Dimension/วิว (S)', 'Select / move (S)'), dim: T('Smart Dimension: คลิกเส้น = ความยาว, 2 จุด = ระยะ, วงกลม = Ø, 2 เส้น = ระยะ/มุม (D)', 'Smart Dimension (D)'), h: T('ระยะแนวนอน (H)', 'Horizontal (H)'), v: T('ระยะแนวตั้ง (V)', 'Vertical (V)'), dia: T('เส้นผ่านศูนย์กลาง Ø: คลิกขอบวงกลมหรือส่วนโค้ง', 'Diameter: click a circle or arc'), rad: T('รัศมี R: คลิกขอบวงกลมหรือส่วนโค้ง', 'Radius: click a circle or arc'), ang: T('มุมระหว่าง 2 เส้น', 'Angle between 2 lines'), note: T('ใส่ข้อความ (T)', 'Note (T)'), auto: T('ใส่ขนาดรวม + ตำแหน่งรู + Ø ให้อัตโนมัติ', 'Overall sizes + hole positions + Ø'), undo: T('ย้อนกลับ (Ctrl+Z)', 'Undo (Ctrl+Z)'), redo: T('ทำซ้ำ (Ctrl+Y)', 'Redo (Ctrl+Y)'), del: T('ลบที่เลือก (Delete)', 'Delete selected'), fit: T('พอดีจอ', 'Fit'), base: T('เลือกด้านของชิ้นงานที่จะใช้เป็นวิวหน้า (วิวอื่นจะจัดตามให้)', 'Which side of the part is the front view'), spin: T('หมุนวิวหน้า 90° (วิวอื่นหมุนตาม)', 'Rotate the front view 90°') };
     $$('#c3Draw [data-dtt]').forEach(e => e.title = TT[e.dataset.dtt] || '');
   }
   function dSync() {
@@ -40904,7 +40952,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       if (D.tool === 'note') h = null;
       else if (p && p.stage === 'place') { h = snapD(q, tolMM(), D.V[p.v]); if (h && !(h.k === 'seg' && p.fromSeg)) h = null; }
       else h = snapD(q, tolMM(), p ? D.V[p.v] : null);
-      if (D.tool === 'dia' && h && h.k !== 'circ') h = h.cen ? { k: 'circ', c: h.cen, v: h.v } : null;
+      if ((D.tool === 'dia' || D.tool === 'rad') && h && h.k !== 'circ') h = h.cen ? { k: 'circ', c: h.cen, v: h.v } : null;
       if (D.tool === 'ang' && h && h.k !== 'seg') h = null;
       D.hov = h; dDraw();
     }
@@ -40944,7 +40992,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       else if (p.stage === 'line2') { if (sameSeg(h, { a: p.l1[0], b: p.l1[1] })) return; D.pend = { type: 'ang', v: v.id, l1: p.l1, l2: [h.a, h.b], stage: 'place' }; }
       dDraw(); return;
     }
-    if (D.tool === 'dia') { const c = h.k === 'circ' ? h.c : h.cen; if (!c) return; D.pend = { type: c.full ? 'dia' : 'rad', v: v.id, c: c.c, r: c.r, stage: 'place' }; dDraw(); return; }
+    if (D.tool === 'dia' || D.tool === 'rad') { const c = h.k === 'circ' ? h.c : h.cen; if (!c) return; D.pend = { type: D.tool, v: v.id, c: c.c, r: c.r, stage: 'place' }; dDraw(); return; }
     // Smart dimension
     if (!p) {
       if (h.k === 'circ') D.pend = { type: h.c.full ? 'dia' : 'rad', v: v.id, c: h.c.c, r: h.c.r, stage: 'place' };
@@ -41096,6 +41144,218 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     } catch (e) { console.error('[cad3d draw]', e); showToastSafe(T('ส่งออกไม่สำเร็จ', 'Export failed'), 'error'); }
     finally { busy(false); }
   }
+
+  /* ══ หลายไฟล์ + STL / OBJ ══ */
+  const CAD_EXT = { stp: 'step', step: 'step', igs: 'iges', iges: 'iges', brep: 'brep', brp: 'brep', stl: 'stl', obj: 'obj' };
+  const extOf = n => CAD_EXT[(String(n).match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase()] || '';
+  // แบ่งผิวของไฟล์ตาข่าย (ไม่มีข้อมูลผิว B-rep): ระนาบที่เรียบสนิท + กลุ่มผิวโค้งที่ต่อเนื่อง
+  function meshFaces(pos, idx) {
+    const nT = idx.length / 3, tol = (() => { let mn = Infinity, mx = -Infinity; for (let i = 0; i < pos.length; i++) { if (pos[i] < mn) mn = pos[i]; if (pos[i] > mx) mx = pos[i]; } return Math.max((mx - mn) * 1e-7, 1e-9); })();
+    const wm = new Map(), wid = new Int32Array(pos.length / 3);
+    for (let i = 0; i < pos.length / 3; i++) { const k = Math.round(pos[i * 3] / tol) + ',' + Math.round(pos[i * 3 + 1] / tol) + ',' + Math.round(pos[i * 3 + 2] / tol); let w = wm.get(k); if (w == null) { w = wm.size; wm.set(k, w); } wid[i] = w; }
+    const N = new Float64Array(nT * 3), A = new Float64Array(nT);
+    for (let t = 0; t < nT; t++) {
+      const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
+      const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; N[t * 3] = nx / l; N[t * 3 + 1] = ny / l; N[t * 3 + 2] = nz / l; A[t] = l / 2;
+    }
+    const em = new Map(), EL = new Map(), nb = Array.from({ length: nT }, () => []);
+    for (let t = 0; t < nT; t++) for (let e = 0; e < 3; e++) {
+      const x = wid[idx[t * 3 + e]], y = wid[idx[t * 3 + (e + 1) % 3]]; if (x === y) continue;
+      const k = x < y ? x * 4294967296 + y : y * 4294967296 + x, o = em.get(k);
+      if (o == null) em.set(k, t); else if (o >= 0) { const p1 = idx[t * 3 + e] * 3, p2 = idx[t * 3 + (e + 1) % 3] * 3, L = Math.hypot(pos[p1] - pos[p2], pos[p1 + 1] - pos[p2 + 1], pos[p1 + 2] - pos[p2 + 2]); nb[t].push(o); nb[o].push(t); EL.set(t * 3 + nb[t].length - 1, L); EL.set(o * 3 + nb[o].length - 1, L); em.set(k, -1); }
+    }
+    const dotN = (s, t) => N[s * 3] * N[t * 3] + N[s * 3 + 1] * N[t * 3 + 1] + N[s * 3 + 2] * N[t * 3 + 2];
+    const reg = new Int32Array(nT).fill(-1), regs = [];
+    // 1) ระนาบ (มุมต่างไม่เกิน ~0.5°)
+    for (let s = 0; s < nT; s++) {
+      if (reg[s] >= 0) continue; const id = regs.length, st = [s], tris = []; reg[s] = id;
+      while (st.length) { const t = st.pop(); tris.push(t); nb[t].forEach(u => { if (reg[u] < 0 && dotN(s, u) > 0.99996) { reg[u] = id; st.push(u); } }); }
+      // ยอมรับเป็นระนาบจริงเมื่อมีหลายสามเหลี่ยม หรือขอบรอบเป็นมุมคม (ไม่ใช่แถบของทรงกระบอก)
+      let sharp = 0, soft = 0; tris.forEach(t => nb[t].forEach((u, j) => { if (reg[u] !== id) { const L = EL.get(t * 3 + j) || 0; if (dotN(t, u) < 0.82) sharp += L; else soft += L; } }));
+      const ok = tris.length >= 6 || sharp >= soft;
+      regs.push({ tris, plane: ok });
+      if (!ok) tris.forEach(t => { reg[t] = -2; });
+    }
+    // 2) ผิวโค้งต่อเนื่อง (มุมระหว่างสามเหลี่ยมข้างเคียง < 30°)
+    for (let s = 0; s < nT; s++) {
+      if (reg[s] !== -2) continue; const id = regs.length, st = [s], tris = []; reg[s] = id;
+      while (st.length) { const t = st.pop(); tris.push(t); nb[t].forEach(u => { if (reg[u] === -2 && dotN(t, u) > 0.866) { reg[u] = id; st.push(u); } }); }
+      regs.push({ tris });
+    }
+    const out = new Uint32Array(idx.length), faces = []; let k = 0;
+    regs.forEach(r => { if (!r.tris.length || (r.plane === false)) return; const first = k / 3; r.tris.forEach(t => { out[k++] = idx[t * 3]; out[k++] = idx[t * 3 + 1]; out[k++] = idx[t * 3 + 2]; }); faces.push({ first, last: k / 3 - 1 }); });
+    return { idx: out, faces };
+  }
+  function meshOf(name, P, I) {
+    const pos = P instanceof Float32Array ? P : Float32Array.from(P), idx0 = I instanceof Uint32Array ? I : Uint32Array.from(I);
+    const f = meshFaces(pos, idx0); return { name, pos, idx: f.idx, faces: f.faces, color: null };
+  }
+  function parseSTL(buf, name) {
+    const dv = new DataView(buf), n = buf.byteLength >= 84 ? dv.getUint32(80, true) : 0;
+    const P = [], I = [], vm = new Map(), add = (x, y, z) => { const k = x + ',' + y + ',' + z; let i = vm.get(k); if (i == null) { i = P.length / 3; P.push(x, y, z); vm.set(k, i); } return i; };
+    if (n > 0 && 84 + n * 50 === buf.byteLength) {
+      for (let t = 0; t < n; t++) { const o = 84 + t * 50 + 12; const a = add(dv.getFloat32(o, true), dv.getFloat32(o + 4, true), dv.getFloat32(o + 8, true)), b = add(dv.getFloat32(o + 12, true), dv.getFloat32(o + 16, true), dv.getFloat32(o + 20, true)), c = add(dv.getFloat32(o + 24, true), dv.getFloat32(o + 28, true), dv.getFloat32(o + 32, true)); if (a !== b && b !== c && a !== c) I.push(a, b, c); }
+      return { root: { name, meshes: [0], children: [] }, meshes: [meshOf(name, P, I)] };
+    }
+    const txt = new TextDecoder().decode(buf), re = /solid\s*([^\n\r]*)|vertex\s+([-+\d.eE]+)\s+([-+\d.eE]+)\s+([-+\d.eE]+)|endsolid/g; let m, cur = [], solids = [], nm = name;
+    const flush = () => { if (cur.length >= 9) { const PP = [], II = []; vm.clear(); P.length = 0; for (let i = 0; i + 8 < cur.length; i += 9) { const a = add(cur[i], cur[i + 1], cur[i + 2]), b = add(cur[i + 3], cur[i + 4], cur[i + 5]), c = add(cur[i + 6], cur[i + 7], cur[i + 8]); if (a !== b && b !== c && a !== c) II.push(a, b, c); } solids.push(meshOf(nm, P.slice(), II)); void PP; } cur = []; };
+    while ((m = re.exec(txt))) { if (m[0].startsWith('endsolid')) flush(); else if (m[0].startsWith('solid')) { flush(); nm = (m[1] || '').trim() || name; } else cur.push(+m[2], +m[3], +m[4]); }
+    flush(); if (!solids.length) throw new Error('empty');
+    return { root: { name, meshes: [], children: solids.map((s, i) => ({ name: s.name, meshes: [i], children: [] })) }, meshes: solids };
+  }
+  function parseOBJ(buf, name) {
+    const txt = new TextDecoder().decode(buf), V = [], groups = []; let g = null;
+    const start = n => { g = { name: n, P: [], I: [], map: new Map() }; groups.push(g); };
+    txt.split(/\r?\n/).forEach(line => {
+      const s = line.trim(); if (!s || s[0] === '#') return; const p = s.split(/\s+/);
+      if (p[0] === 'v') V.push(+p[1], +p[2], +p[3]);
+      else if (p[0] === 'o' || p[0] === 'g') { const n = p.slice(1).join(' ') || name; if (!g || g.I.length) start(n); else g.name = n; }
+      else if (p[0] === 'f') {
+        if (!g) start(name);
+        const ids = p.slice(1).map(x => { let i = parseInt(x, 10); if (i < 0) i = V.length / 3 + i; else i -= 1; let j = g.map.get(i); if (j == null) { j = g.P.length / 3; g.P.push(V[i * 3], V[i * 3 + 1], V[i * 3 + 2]); g.map.set(i, j); } return j; });
+        for (let k = 1; k + 1 < ids.length; k++) g.I.push(ids[0], ids[k], ids[k + 1]);
+      }
+    });
+    const ms = groups.filter(x => x.I.length).map(x => meshOf(x.name, x.P, x.I)); if (!ms.length) throw new Error('empty');
+    return { root: { name, meshes: [], children: ms.map((m, i) => ({ name: m.name, meshes: [i], children: [] })) }, meshes: ms };
+  }
+  // รวมหลายไฟล์เป็นโมเดลเดียว: ราก "Models" → ไฟล์ → โครงสร้างในไฟล์
+  function mergeRaw(list) {
+    const meshes = [], kids = [];
+    list.forEach(({ r, name }) => {
+      const off = meshes.length; r.meshes.forEach(m => meshes.push(m));
+      const fix = n => ({ name: n.name || '', meshes: (n.meshes || []).map(i => i + off), children: (n.children || []).map(fix) });
+      const root = r.root ? fix(r.root) : { name: '', meshes: r.meshes.map((m, i) => i + off), children: [] };
+      if (!root.meshes.length && !root.children.length) root.meshes = r.meshes.map((m, i) => i + off);
+      const named = root.name && root.name !== name && root.name !== base(name) && (root.children.length || root.meshes.length > 1);
+      kids.push(named ? { name, file: true, meshes: [], children: [root] } : { name, file: true, meshes: root.meshes, children: root.children });
+    });
+    meshes.forEach((m, i) => { m.src = i; });
+    return { root: { name: 'Models', meshes: [], children: kids }, meshes };
+  }
+  async function openFiles(files, append) {
+    files = [...files].filter(Boolean); if (!files.length) return;
+    const bad = files.filter(f => !extOf(f.name)); files = files.filter(f => extOf(f.name));
+    if (bad.length) showToastSafe(T('ข้ามไฟล์ที่ไม่รองรับ: ', 'Skipped unsupported: ') + bad.map(f => f.name).join(', ') + T(' (รองรับ STEP, IGES, BREP, STL, OBJ)', ' (supported: STEP, IGES, BREP, STL, OBJ)'), 'error');
+    if (!files.length) return;
+    const label = files.length > 1 ? T(`${files.length} ไฟล์`, `${files.length} files`) : files[0].name;
+    const needO = files.some(f => !/^(stl|obj)$/.test(extOf(f.name)));
+    const steps = [T('โหลดตัวอ่านไฟล์ CAD (ครั้งแรกประมาณ 8 MB)', 'Load CAD reader (~8 MB the first time)'), T('อ่านไฟล์และแปลงเป็นรูปทรง 3D', 'Read files and build 3D shapes'), T('สร้างโมเดลและวิเคราะห์ขนาด / รู', 'Build model and analyse size / holes')];
+    BZ.t0 = 0; busy(true, label, T('กำลังเตรียม…', 'Preparing…'), { steps, step: 0, pct: occtReady || !needO ? 1 : 0 });
+    try {
+      occtProg = (p, n) => busy(true, label, T('กำลังโหลดตัวอ่านไฟล์ CAD… ', 'Loading CAD reader… ') + fmtSize(n), { step: 0, pct: p });
+      await Promise.all([needThree(), needO ? needOcct() : null]); occtProg = null;
+      const params = S.quality === 'fine' ? { linearUnit: 'millimeter', linearDeflectionType: 'bounding_box_ratio', linearDeflection: 0.0003, angularDeflection: 0.2 } : { linearUnit: 'millimeter', linearDeflectionType: 'bounding_box_ratio', linearDeflection: 0.001, angularDeflection: 0.5 };
+      const list = append && S.raw && S.raw.files ? S.raw.files.slice() : [], failed = [];
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i], ext = extOf(f.name);
+        busy(true, label, T('กำลังอ่าน ', 'Reading ') + f.name + ` (${i + 1}/${files.length}) · ` + fmtSize(f.size), { step: 1, pct: i / files.length });
+        try {
+          const buf = await f.arrayBuffer();
+          const r = ext === 'stl' ? parseSTL(buf, base(f.name)) : ext === 'obj' ? parseOBJ(buf, base(f.name)) : await readCad(buf, ext, params);
+          if (!r.meshes || !r.meshes.length) throw new Error('empty');
+          list.push({ r, name: f.name, size: f.size, ext });
+        } catch (e) { console.error('[cad3d]', f.name, e); failed.push(f.name); if (String(e && e.message) === 'occt' || String(e && e.message) === 'load') throw e; }
+      }
+      if (!list.length) throw new Error('empty');
+      const raw = mergeRaw(list); raw.files = list;
+      S.file = list.length === 1 ? { name: list[0].name, size: list[0].size, ext: list[0].ext } : { name: T(`${list.length} ไฟล์`, `${list.length} files`) + ' · ' + list.map(x => x.name).join(', '), size: list.reduce((a, x) => a + x.size, 0), ext: 'multi' };
+      S.title.part = list.length === 1 ? base(list[0].name) : base(list[0].name) + (list.length > 1 ? ' +' + (list.length - 1) : '');
+      S.mesh = list.some(x => x.ext === 'stl' || x.ext === 'obj');
+      S.treeOpen = {};
+      await buildScene(raw, (i, n) => busy(true, label, T('วิเคราะห์ชิ้นส่วน ', 'Analysing part ') + i + ' / ' + n, { step: 2, pct: i / n }));
+      S.measures = []; S.pend = null; S.strayMark = false; S.selFeat = null; S.selPart = -1; S.tab = list.length > 1 || S.parts.length > 1 ? 'parts' : 'sum'; S.mode = 'orbit';
+      buildGroups(); drawPane(); setView('iso');
+      showToastSafe(failed.length ? T(`เปิดได้ ${list.length} ไฟล์ · อ่านไม่ได้: ${failed.join(', ')}`, `Opened ${list.length} · failed: ${failed.join(', ')}`) : T(`เปิด ${label} แล้ว`, `Opened ${label}`), failed.length ? 'error' : 'success');
+    } catch (e) {
+      console.error('[cad3d]', e);
+      const m = String(e && e.message || e);
+      showToastSafe(m === 'occt' || m === 'load' ? T('โหลดตัวอ่านไฟล์ CAD ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่', 'Could not load the CAD reader. Check the internet connection and retry')
+        : T('อ่านไฟล์ไม่ได้ อาจไม่ใช่ไฟล์ STEP/IGES/STL/OBJ ที่ถูกต้อง หรือไม่มีรูปทรง 3D', 'Could not read the file(s)'), 'error');
+    } finally { busy(false); }
+  }
+
+  /* ══ แผนผังชิ้นส่วน (Tree) ══ */
+  function treeData() {
+    const root = S.raw && S.raw.root; if (!root) return null;
+    const bySrc = new Map(); S.parts.forEach((p, i) => { if (!bySrc.has(p.src)) bySrc.set(p.src, []); bySrc.get(p.src).push(i); });
+    let uid = 0;
+    const mk = (n, path) => {
+      const id = path + '/' + (uid++), kids = (n.children || []).map(c => mk(c, id)).filter(Boolean);
+      let parts = []; (n.meshes || []).forEach(m => (bySrc.get(m) || []).forEach(i => parts.push(i)));
+      // mesh ที่แยกเป็นหลายชิ้น → แสดงชิ้นย่อยเป็นใบ
+      const leaves = parts.length > 1 || kids.length ? parts.map(i => ({ id: id + '#' + i, name: S.parts[i].name, part: i, kids: [], all: [i] })) : [];
+      const all = kids.flatMap(k => k.all).concat(parts);
+      if (!all.length) return null;
+      return { id, name: n.name || '', file: !!n.file, part: !kids.length && parts.length === 1 ? parts[0] : -1, kids: kids.concat(leaves), all };
+    };
+    const t = mk(root, ''); if (t) t.name = 'Models';
+    return t;
+  }
+  const EYE = '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_X = '<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6A17.2 17.2 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/></svg>';
+  const TICON = { root: '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>', asm: '<svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>', part: '<svg viewBox="0 0 24 24"><path d="M21 16V8l-9-5-9 5v8l9 5z"/></svg>' };
+  function paneTree() {
+    const t = treeData(); if (!t) return '';
+    S.treeOpen = S.treeOpen || {}; const open = id => S.treeOpen[id] != null ? S.treeOpen[id] : id.split('/').length <= 3;
+    const q = (S.pq || '').trim().toLowerCase(), out = [], match = n => !q || n.name.toLowerCase().includes(q) || n.kids.some(match);
+    const row = (n, d) => {
+      if (!match(n)) return;
+      const vis = n.all.filter(i => S.parts[i].visible).length, st = vis === n.all.length ? 'on' : vis ? 'mix' : 'off', has = n.kids.length > 0, op = has && (open(n.id) || !!q);
+      const sel = n.part >= 0 ? S.selPart === n.part : n.all.includes(S.selPart) && false;
+      const ic = d === 0 ? TICON.root : has ? TICON.asm : TICON.part, nm = n.name || (n.part >= 0 ? S.parts[n.part].name : T('ชุดประกอบ', 'Assembly'));
+      out.push(`<div class="c3-tr${sel ? ' sel' : ''} ${st}" style="--d:${d}" data-tn="${esc(n.id)}"${n.part >= 0 ? ` data-p="${n.part}"` : ''}>
+        <button class="tw" data-tt="${esc(n.id)}">${has ? (op ? '▾' : '▸') : ''}</button><span class="ti${n.file ? ' f' : ''}">${ic}</span>
+        <span class="nm" title="${esc(nm)}">${esc(nm)}${has ? `<small> (${n.all.length})</small>` : ''}</span>
+        ${n.part >= 0 ? `<input type="color" class="sw" data-pc="${n.part}" value="${S.parts[n.part].hex}">` : ''}
+        <button class="ey ${st}" data-te="${esc(n.id)}" title="${T('ซ่อน/แสดง', 'Hide/show')}">${st === 'off' ? EYE_X : EYE}</button></div>`);
+      if (op) n.kids.forEach(k => row(k, d + 1));
+    };
+    row(t, 0); S._tree = t;
+    return out.join('');
+  }
+  function findNode(n, id) { if (!n) return null; if (n.id === id) return n; for (const k of n.kids) { const r = findNode(k, id); if (r) return r; } return null; }
+  function treeClick(t) {
+    if (t.dataset.tt != null) { const n = findNode(S._tree, t.dataset.tt); if (n && n.kids.length) { const id = n.id, d = id.split('/').length <= 3; S.treeOpen[id] = !(S.treeOpen[id] != null ? S.treeOpen[id] : d); drawPane(); } return true; }
+    if (t.dataset.te != null) { const n = findNode(S._tree, t.dataset.te); if (!n) return true; const on = !n.all.every(i => S.parts[i].visible); n.all.forEach(i => { S.parts[i].visible = on; }); afterVis(); return true; }
+    if (t.dataset.tn != null && t.dataset.p == null) { const n = findNode(S._tree, t.dataset.tn); if (n) { const ps = n.all.filter(i => S.parts[i].visible); if (ps.length) { const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity]; ps.forEach(i => { const b = S.parts[i].a.bbox; for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], b.min[k]); mx[k] = Math.max(mx[k], b.max[k]); } }); zoomTo({ min: mn, max: mx }); } } return true; }
+    return false;
+  }
+
+  /* ══ View Cube ══ */
+  let VC = null;
+  function cubeInit() {
+    if (VC || !R) return; const THREE = R.THREE, cv = document.createElement('canvas'); cv.className = 'c3-cube'; R.view.appendChild(cv);
+    const rr = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); rr.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); rr.setSize(112, 112, false);
+    const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1.75, 1.75, 1.75, -1.75, 0.1, 20);
+    const lab = t => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#E8EEF5'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#94A3B8'; x.lineWidth = 3; x.strokeRect(1.5, 1.5, 125, 125); x.fillStyle = '#334155'; x.font = `700 ${t.length > 5 ? 22 : 26}px Arial,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 64, 66); const tx = new THREE.CanvasTexture(c); return new THREE.MeshBasicMaterial({ map: tx }); };
+    // ลำดับวัสดุของ BoxGeometry: +X, -X, +Y, -Y, +Z, -Z
+    const mats = ['RIGHT', 'LEFT', 'BACK', 'FRONT', 'TOP', 'BOTTOM'].map(lab);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mats); sc.add(box);
+    // ข้อความบนหน้าบน/ล่าง/ข้าง ให้อ่านถูกทิศเมื่อแกน Z ชี้ขึ้น
+    const g = box.geometry, uv = g.attributes.uv;
+    const rotUV = (face, q) => { for (let k = 0; k < 4; k++) { const i = face * 4 + k; let u = uv.getX(i) - 0.5, v = uv.getY(i) - 0.5; for (let r = 0; r < q; r++) { const t = u; u = -v; v = t; } uv.setXY(i, u + 0.5, v + 0.5); } };
+    rotUV(0, 3); rotUV(1, 1); rotUV(2, 2); rotUV(5, 2); uv.needsUpdate = true;
+    // ขอบของ X หน้า: หน้าด้านหน้า (−Y) ไม่ต้องหมุน → ตรวจภาพในการทดสอบ
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x3B82F6, transparent: true, opacity: 0.45, depthTest: false })); hl.visible = false; sc.add(hl);
+    const ax = new THREE.AxesHelper(1.45); ax.position.set(-1.02, -1.02, -1.02); sc.add(ax);
+    VC = { rr, sc, cam, box, hl, cv, ray: new THREE.Raycaster(), hov: null };
+    const pick = e => { const r = cv.getBoundingClientRect(), m = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); VC.ray.setFromCamera(m, cam); const h = VC.ray.intersectObject(box, false)[0]; if (!h) return null; const p = h.point, s = v => Math.abs(v) > 0.55 ? Math.sign(v) : 0; return [s(p.x), s(p.y), s(p.z)]; };
+    cv.addEventListener('pointermove', e => { const d = pick(e); VC.hov = d; if (d) { const n = d.filter(Boolean).length; hl.visible = true; hl.scale.set(d[0] ? 0.12 : n === 1 ? 2.02 : 1.1, d[1] ? 0.12 : n === 1 ? 2.02 : 1.1, d[2] ? 0.12 : n === 1 ? 2.02 : 1.1); if (n === 1) hl.scale.set(d[0] ? 0.06 : 2.02, d[1] ? 0.06 : 2.02, d[2] ? 0.06 : 2.02); hl.position.set(d[0] * (n === 1 ? 1.01 : 0.97), d[1] * (n === 1 ? 1.01 : 0.97), d[2] * (n === 1 ? 1.01 : 0.97)); if (n > 1) hl.scale.set(d[0] ? 0.5 : 1.3, d[1] ? 0.5 : 1.3, d[2] ? 0.5 : 1.3); } else hl.visible = false; cv.style.cursor = d ? 'pointer' : ''; cubeRender(); });
+    cv.addEventListener('pointerleave', () => { hl.visible = false; VC.hov = null; cubeRender(); });
+    cv.addEventListener('pointerdown', e => e.stopPropagation());
+    cv.addEventListener('click', e => { e.stopPropagation(); const d = pick(e); if (!d) return; const l = Math.hypot(d[0], d[1], d[2]); R.el = Math.asin(d[2] / l); if (Math.abs(d[0]) + Math.abs(d[1]) > 0) R.az = Math.atan2(d[1], d[0]); if (Math.abs(R.el) > Math.PI / 2 - 1e-6 && !(Math.abs(d[0]) + Math.abs(d[1]))) R.az = -Math.PI / 2; fit(); req(); });
+    cv.addEventListener('dblclick', e => e.stopPropagation());
+    cv.addEventListener('wheel', e => e.stopPropagation(), { passive: true });
+  }
+  function cubeRender() {
+    if (!R) return; if (!VC) cubeInit(); if (!VC) return;
+    const { az, el } = R, d = [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)];
+    VC.cam.position.set(d[0] * 6, d[1] * 6, d[2] * 6); VC.cam.up.set(-Math.sin(el) * Math.cos(az), -Math.sin(el) * Math.sin(az), Math.cos(el)); VC.cam.lookAt(0, 0, 0);
+    VC.cv.style.display = S.parts.length ? '' : 'none';
+    VC.rr.render(VC.sc, VC.cam);
+  }
   /* ══ ติดตั้งเมนู + หน้า ══ */
   function install() {
     if (document.getElementById('page-cad3d')) return;
@@ -41127,7 +41387,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     try { new MutationObserver(() => { if (R && S.parts.length) { applyLook(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(install, 0)); else setTimeout(install, 0);
-  window.CAD3D = { S, D, dVal, analyzeMesh, openFile, buildSheet, get R() { return R; } };
+  window.CAD3D = { S, D, dVal, cubeRender, analyzeMesh, openFile, buildSheet, get R() { return R; } };
 })();
 </script>
 <script id="boot-end">(function(){function go(){setTimeout(function(){requestAnimationFrame(function(){window.__bootDone&&window.__bootDone();});},80);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script>
