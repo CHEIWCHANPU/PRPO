@@ -22465,7 +22465,12 @@ function endTour() {
           for (let t = 0; t < waits.length; t++) {
             if (waits[t]) { $('#gwProgText').textContent = `${label} — เชื่อมต่อสะดุด กำลังลองใหม่ (${t}/${waits.length - 1})`; await new Promise(r => setTimeout(r, waits[t])); }
             try { return await api.post(body); }
-            catch (e) { last = e; if (/unknown/i.test(e.message)) throw e; }
+            catch (e) {
+              last = e;
+              // ลองใหม่เฉพาะเน็ตสะดุด (fetch ล้ม / ได้หน้า error ที่ไม่ใช่ JSON) หรือเซิร์ฟเวอร์ไม่ว่าง — error จากชีตจริงแสดงทันที ไม่ต้องรอลองซ้ำ
+              const netish = e instanceof TypeError || e instanceof SyntaxError || /lock|timeout|timed out|busy|ไม่ว่าง|หมดเวลา/i.test(e.message);
+              if (!netish) throw e;
+            }
           }
           throw last;
         };
