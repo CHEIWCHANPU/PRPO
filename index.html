@@ -9466,11 +9466,137 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
     <section class="ex-hero">
       <div>
         <h1>Dashboard GO WORK</h1>
-        <p>สรุปงาน GO สำหรับผู้บริหาร — จำนวนงานรายปี · Model / ลูกค้า / ประเภทงาน · Model แยกตามลูกค้า · Maker ที่ปรับราคา</p>
+        <p>Executive Management Report — ภาพรวม · ลูกค้า · Model · ประเภทงาน · Maker · การปรับราคารายไตรมาส · ตรวจคุณภาพข้อมูล</p>
       </div>
     </section>
     <div class="ex-bar" id="gdBar"></div>
     <div id="gdBody"><div class="gx-skel tall"></div></div>
+    <style id="gwx-v4">
+      #page-gwdash{--g4-a:#2E5395;--g4-up:#B4413C;--g4-dn:#2F8F6E;--g4-warn:#B7871B;--g4-line:var(--border,#DDE3EC);--g4-bg2:var(--surface2,#F3F5F9)}
+      #page-gwdash .ex-bar{display:block;padding:.5rem 0 .6rem;position:static}
+      .g4-ftog{display:none;margin-top:.4rem;width:100%}
+      @media (max-width:700px){.g4-ftog{display:block}#page-gwdash .g4-filters{display:none}#page-gwdash .g4-filters.open{display:grid}}
+      .g4-menu{display:flex;gap:.35rem;overflow-x:auto;padding-bottom:.4rem;scrollbar-width:thin}
+      .g4-menu button{flex:0 0 auto;display:flex;align-items:center;gap:.5rem;border:1px solid var(--g4-line);background:var(--surface);color:var(--text);border-radius:12px;padding:.45rem .8rem;cursor:pointer;text-align:left;font:inherit}
+      .g4-menu button i{font-style:normal;display:inline-grid;place-items:center;width:1.45rem;height:1.45rem;min-height:0;aspect-ratio:1;border-radius:50%;background:var(--g4-bg2);font-size:.72rem;font-weight:700;flex:0 0 auto}
+      .g4-menu button span{display:flex;flex-direction:column;font-size:.82rem;font-weight:700;line-height:1.15}
+      .g4-menu button small{font-weight:500;color:var(--muted);font-size:.7rem}
+      .g4-menu button.on{background:var(--g4-a);border-color:var(--g4-a);color:#fff}.g4-menu button.on small{color:rgba(255,255,255,.8)}.g4-menu button.on i{background:rgba(255,255,255,.22)}
+      .g4-filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.5rem .6rem;margin-top:.5rem;align-items:end}
+      .g4-filters label{display:flex;flex-direction:column;gap:.2rem;font-size:.72rem;color:var(--muted);font-weight:600;min-width:0}
+      .g4-filters select,.g4-filters input{width:100%;min-width:0;border:1px solid var(--g4-line);border-radius:8px;padding:.42rem .5rem;background:var(--surface);color:var(--text);font:inherit;font-size:.85rem}
+      .g4-fbtn{display:flex;gap:.4rem;flex-wrap:wrap}
+      .ex-btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--g4-line)}
+      .ex-btn[disabled]{opacity:.45;cursor:default}
+      .g4-legacy{display:flex;align-items:center;gap:.8rem;margin-bottom:.6rem;color:var(--muted);font-size:.85rem}
+      .g4-head{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;margin:.3rem 0 1rem}
+      .g4-head h2{margin:0;font-size:1.35rem}.g4-head h2 small{font-size:.9rem;color:var(--muted);font-weight:500;margin-left:.3rem}
+      .g4-meta{display:flex;flex-wrap:wrap;gap:.3rem .5rem;margin-top:.45rem;font-size:.74rem;color:var(--muted)}
+      .g4-meta>span{background:var(--g4-bg2);border-radius:999px;padding:.15rem .55rem}
+      .g4-meta .g4-scope{background:var(--g4-a);color:#fff;font-weight:700}.g4-meta .g4-f{background:color-mix(in srgb,var(--g4-a) 12%,transparent);color:var(--text);font-weight:600}
+      .g4-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.7rem;margin-bottom:1rem}
+      .g4-kpis.s{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+      .g4-kpi{background:var(--surface);border:1px solid var(--g4-line);border-radius:14px;padding:.8rem .9rem;display:flex;flex-direction:column;gap:.15rem;border-top:3px solid var(--g4-line);min-width:0}
+      .g4-kpi.click{cursor:pointer}.g4-kpi.click:hover{box-shadow:0 4px 14px rgba(20,40,80,.1);transform:translateY(-1px)}
+      .g4-kpi.main{border-top-color:var(--g4-a)}.g4-kpi.good{border-top-color:var(--g4-dn)}.g4-kpi.bad{border-top-color:var(--g4-up)}.g4-kpi.warn{border-top-color:var(--g4-warn)}
+      .g4-kpi>span{font-size:.76rem;color:var(--muted);font-weight:600}
+      .g4-kpi>b{font-size:1.75rem;line-height:1.15;font-variant-numeric:tabular-nums;word-break:break-word}
+      .g4-kpis.s .g4-kpi>b{font-size:1.3rem}
+      .g4-kpi.bad>b{color:var(--g4-up)}.g4-kpi.good>b{color:var(--g4-dn)}
+      .g4-kpi small{font-size:.72rem;color:var(--muted)}
+      .g4-cmp{font-style:normal;font-size:.74rem;font-weight:700;margin-top:.2rem}.g4-cmp i{font-weight:500;color:var(--muted);font-style:normal;display:block}
+      .g4-cmp.up{color:var(--g4-a)}.g4-cmp.dn{color:var(--g4-up)}.g4-cmp.eq{color:var(--muted)}
+      .g4-card{background:var(--surface);border:1px solid var(--g4-line);border-radius:16px;padding:1rem 1.1rem;margin-bottom:1rem;min-width:0}
+      .g4-card>header{display:flex;justify-content:space-between;gap:.8rem;align-items:flex-start;margin-bottom:.7rem;flex-wrap:wrap}
+      .g4-card h3{margin:0;font-size:1rem}.g4-card header p{margin:.2rem 0 0;font-size:.76rem;color:var(--muted)}
+      .g4-tools{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}
+      .g4-search{border:1px solid var(--g4-line);border-radius:8px;padding:.4rem .6rem;font:inherit;font-size:.85rem;background:var(--surface);color:var(--text);min-width:160px}
+      .g4-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.g4-grid2>.g4-card{margin-bottom:1rem}
+      .g4-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.9rem}
+      .g4-detail{border:2px solid var(--g4-a)}
+      .g4-h4{margin:.9rem 0 .45rem;font-size:.85rem;color:var(--text)}
+      .g4-sec{margin:1.2rem 0 .6rem;font-size:1.05rem}
+      .g4-scroll{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--g4-line);border-radius:10px;max-width:100%}
+      .g4-scroll.tall{max-height:560px}
+      .g4-t{width:100%;border-collapse:collapse;font-size:.8rem}
+      .g4-t th{position:sticky;top:0;background:var(--g4-bg2);text-align:left;font-weight:700;padding:.5rem .6rem;white-space:nowrap;z-index:1;border-bottom:1px solid var(--g4-line)}
+      .g4-t td{padding:.45rem .6rem;border-bottom:1px solid var(--g4-line);vertical-align:top}
+      .g4-t .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+      .g4-t tr.click{cursor:pointer}.g4-t tr.click:hover td{background:color-mix(in srgb,var(--g4-a) 7%,transparent)}
+      .g4-t tr.on td{background:color-mix(in srgb,var(--g4-a) 12%,transparent)}
+      .g4-t tr[data-c=up] td:first-child{box-shadow:inset 3px 0 var(--g4-up)}.g4-t tr[data-c=down] td:first-child{box-shadow:inset 3px 0 var(--g4-dn)}.g4-t tr[data-c=same] td:first-child{box-shadow:inset 3px 0 #9AA5B8}.g4-t tr[data-c=incomplete] td:first-child{box-shadow:inset 3px 0 var(--g4-warn)}
+      .g4-t tr[data-c=cancel] td{color:var(--muted)}
+      .g4-t td small{display:block;color:var(--muted);font-size:.72rem;margin-top:.1rem}
+      .g4-empty-c{text-align:center;color:var(--muted);padding:1.2rem}
+      .g4-dt .g4-cf th{top:2.1rem;padding:.25rem .3rem;background:var(--surface)}
+      .g4-dt .g4-cf input{width:100%;min-width:70px;border:1px solid var(--g4-line);border-radius:6px;padding:.25rem .35rem;font:inherit;font-size:.74rem;background:var(--surface);color:var(--text)}
+      .g4-foot{font-size:.76rem;color:var(--muted);padding:.5rem .2rem;display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;align-items:center}
+      .g4-pg button{border:1px solid var(--g4-line);background:var(--surface);color:var(--text);border-radius:6px;padding:.25rem .6rem;cursor:pointer;font:inherit;font-size:.76rem}.g4-pg button[disabled]{opacity:.4}
+      .g4-lnk{background:none;border:0;padding:0;color:var(--g4-a);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer;font:inherit;min-height:0}
+      .g4-chip{display:inline-block;background:var(--g4-bg2);border-radius:999px;padding:.05rem .5rem;font-size:.7rem;font-weight:600;margin:.05rem 0;white-space:nowrap}.g4-chip.c{background:color-mix(in srgb,var(--g4-dn) 15%,transparent);color:var(--g4-dn)}
+      .g4-ps,.g4-st{display:inline-block;border-radius:6px;padding:.08rem .45rem;font-size:.72rem;font-weight:700;white-space:nowrap}
+      .g4-ps.up{background:color-mix(in srgb,var(--g4-up) 14%,transparent);color:var(--g4-up)}.g4-ps.down{background:color-mix(in srgb,var(--g4-dn) 14%,transparent);color:var(--g4-dn)}
+      .g4-ps.same{background:var(--g4-bg2);color:var(--muted)}.g4-ps.incomplete{background:color-mix(in srgb,var(--g4-warn) 18%,transparent);color:var(--g4-warn)}.g4-ps.none{color:var(--muted)}
+      .g4-st.active{background:color-mix(in srgb,var(--g4-a) 12%,transparent);color:var(--g4-a)}.g4-st.cancel{background:color-mix(in srgb,var(--g4-up) 12%,transparent);color:var(--g4-up)}.g4-st.adj{background:color-mix(in srgb,var(--g4-warn) 16%,transparent);color:var(--g4-warn)}
+      .g4-d{font-weight:700;font-variant-numeric:tabular-nums}.g4-d.up{color:var(--g4-up)}.g4-d.dn{color:var(--g4-dn)}.g4-d.up2{color:var(--g4-a)}.g4-d.dn2{color:var(--g4-up)}
+      .g4-na{color:var(--g4-warn);font-size:.74rem;font-weight:600}
+      .g4-warn{font-style:normal;font-size:.68rem;color:var(--g4-warn);background:color-mix(in srgb,var(--g4-warn) 12%,transparent);border-radius:4px;padding:0 .3rem;white-space:nowrap}.g4-warn.bad{color:var(--g4-up);background:color-mix(in srgb,var(--g4-up) 10%,transparent)}
+      .g4-note{font-size:.78rem;color:var(--muted);margin:.5rem 0 0}
+      .g4-ins{margin:0;padding-left:1.1rem;display:grid;gap:.35rem;font-size:.9rem;line-height:1.5}
+      .g4-sum{font-size:.98rem;line-height:1.7;margin:0}
+      .g4-chart{position:relative;width:100%}
+      .g4-bar{position:relative;min-width:110px;height:1.2rem;background:var(--g4-bg2);border-radius:4px;overflow:hidden}.g4-bar i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--g4-a) 35%,transparent)}.g4-bar span{position:relative;font-size:.72rem;padding:0 .4rem;line-height:1.2rem}
+      .g4-heat{border-collapse:separate;border-spacing:2px;font-size:.74rem}
+      .g4-heat th{padding:.3rem .4rem;white-space:nowrap;font-weight:700;background:var(--g4-bg2);border-radius:4px}
+      .g4-heat td{min-width:2.4rem;text-align:center;padding:.35rem .2rem;border-radius:4px;background:rgba(46,83,149,var(--a));color:#fff;font-weight:700;cursor:pointer}
+      .g4-heat td.z{background:var(--g4-bg2);cursor:default}
+      .g4-mbcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:.8rem}
+      .g4-mbc{border:1px solid var(--g4-line);border-radius:12px;padding:.7rem .8rem}
+      .g4-mbc header{display:flex;flex-direction:column;margin-bottom:.45rem}.g4-mbc header span{font-size:.74rem;color:var(--muted)}
+      .g4-mchips{display:flex;flex-wrap:wrap;gap:.3rem}
+      .g4-mchips button{border:1px solid var(--g4-line);background:var(--g4-bg2);color:var(--text);border-radius:999px;padding:.15rem .55rem;font:inherit;font-size:.74rem;cursor:pointer;min-height:0}
+      .g4-mchips button:hover{border-color:var(--g4-a);color:var(--g4-a)}
+      .g4-qrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem;margin-bottom:1rem}
+      .g4-q{display:flex;flex-direction:column;gap:.2rem;text-align:left;border:1px solid var(--g4-line);background:var(--surface);color:var(--text);border-radius:14px;padding:.75rem .85rem;cursor:pointer;font:inherit}
+      .g4-q.on{border:2px solid var(--g4-a);box-shadow:0 4px 14px rgba(46,83,149,.15)}.g4-q.fut{opacity:.6}
+      .g4-q b{font-size:.85rem}.g4-q .n{font-size:1.2rem;font-weight:800}.g4-q i{font-style:normal;font-weight:700;font-size:.78rem}.g4-q i.up{color:var(--g4-up)}.g4-q i.dn{color:var(--g4-dn)}.g4-q i.inc{color:var(--g4-warn)}.g4-q small{color:var(--muted);font-size:.72rem}
+      .g4-alerts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.6rem}
+      .g4-al{display:flex;gap:.6rem;align-items:center;border-radius:12px;padding:.6rem .75rem;border:1px solid var(--g4-line)}
+      .g4-al b{font-size:1.3rem}.g4-al span{font-size:.78rem}
+      .g4-al.bad{background:color-mix(in srgb,var(--g4-up) 9%,transparent);border-color:color-mix(in srgb,var(--g4-up) 35%,transparent)}.g4-al.warn{background:color-mix(in srgb,var(--g4-warn) 10%,transparent);border-color:color-mix(in srgb,var(--g4-warn) 35%,transparent)}.g4-al.info{background:var(--g4-bg2)}.g4-al.ok{opacity:.65}
+      .g4-abn{display:inline-flex;align-items:center;gap:.3rem;margin-top:.6rem;font-size:.78rem;color:var(--muted)}.g4-abn input{width:4.5rem;border:1px solid var(--g4-line);border-radius:6px;padding:.2rem .4rem;font:inherit;background:var(--surface);color:var(--text)}
+      .g4-val td:first-child{width:90px}.g4-val tr.ok td{color:var(--muted)}
+      .g4-sev{display:inline-block;white-space:nowrap;border-radius:6px;padding:.1rem .45rem;font-size:.7rem;font-weight:700}.g4-sev.bad{background:var(--g4-up);color:#fff}.g4-sev.warn{background:var(--g4-warn);color:#fff}.g4-sev.info{background:var(--g4-bg2)}.g4-sev.ok{background:color-mix(in srgb,var(--g4-dn) 15%,transparent);color:var(--g4-dn)}
+      .g4-nn{word-break:break-word}
+      .g4-kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.5rem}.g4-kv div{background:var(--g4-bg2);border-radius:8px;padding:.4rem .6rem;display:flex;flex-direction:column}.g4-kv span{font-size:.7rem;color:var(--muted)}.g4-kv b{font-size:.85rem;word-break:break-word}
+      .g4-drill .g4-scroll.tall{max-height:62vh}
+      .g4-report .g4-rp-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem}
+      .g4-rp-page{background:#fff;color:#1B2433;border:1px solid var(--g4-line);border-radius:12px;padding:1.4rem 1.6rem;max-width:1100px;margin:0 auto}
+      .g4-rp-h{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;border-bottom:3px solid var(--g4-a);padding-bottom:.7rem;margin-bottom:1rem}
+      .g4-rp-h small{color:var(--g4-a);font-weight:800;letter-spacing:.08em}.g4-rp-h h2{margin:.1rem 0 0;font-size:1.5rem}
+      .g4-rp-m{font-size:.74rem;color:#56677F;text-align:right;line-height:1.5}
+      .g4-rp-page .g4-kpi{background:#fff}.g4-rp-f{margin-top:1rem;border-top:1px solid #DDE3EC;padding-top:.6rem;font-size:.7rem;color:#56677F}
+      @media (max-width:1100px){.g4-grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      @media (max-width:900px){.g4-grid2{grid-template-columns:1fr}.g4-qrow{grid-template-columns:repeat(2,minmax(0,1fr))}.g4-head{flex-direction:column}}
+      @media (max-width:560px){.g4-grid4{grid-template-columns:1fr}.g4-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.g4-kpi{padding:.6rem .65rem}.g4-kpi>b{font-size:1.35rem}
+        .g4-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.g4-card{padding:.8rem .75rem;border-radius:14px}.g4-mbcs{grid-template-columns:1fr}.g4-search{min-width:0;width:100%}.g4-tools{width:100%}.g4-rp-page{padding:1rem}.g4-rp-m{text-align:left}}
+      #g4Print{display:none}
+      @media print{
+        html:has(body.g4-printing),body.g4-printing{height:auto!important;overflow:visible!important;background:#fff!important}
+        body.g4-printing>*:not(#g4Print){display:none!important}
+        body.g4-printing::before,body.g4-printing::after,html:has(body.g4-printing)::before,html:has(body.g4-printing)::after{display:none!important;background:none!important}
+        html:has(body.g4-printing){background:#fff!important}body.g4-printing{background-image:none!important}
+        body.g4-printing #g4Print,body.g4-printing #g4Print *{visibility:visible!important}
+        body.g4-printing #g4Print{position:static!important;display:block!important;color:#1B2433;--surface:#fff;--surface2:#F3F5F9;--text:#1B2433;--muted:#56677F;--border:#DDE3EC;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        #g4Print .g4-card,#g4Print .g4-kpi,#g4Print .g4-q{break-inside:avoid;box-shadow:none!important}
+        #g4Print .g4-scroll,#g4Print .g4-scroll.tall{max-height:none!important;overflow:visible!important}
+        #g4Print .g4-rp-page{border:0;padding:0;max-width:none}
+        #g4Print .g4-t{font-size:8.5pt}#g4Print .g4-t th{position:static}
+        #g4Print .g4-grid2{grid-template-columns:1fr 1fr}#g4Print .g4-kpis{grid-template-columns:repeat(5,1fr)}
+        #g4Print .g4-lnk{color:inherit;text-decoration:none}
+        @page{size:A4 landscape;margin:10mm}
+      }
+    </style>
     <style>
       #page-gwdash{--ex-a:#2E5395;--ex-up:#A6443C;--ex-dn:#2F8F6E}
       .ex-hero{padding:.4rem 0 .9rem}.ex-hero h1{margin:0;font-size:1.6rem;letter-spacing:.2px}.ex-hero p{margin:.25rem 0 0;color:var(--muted);font-size:.9rem}
@@ -22016,13 +22142,14 @@ function endTour() {
     ['custMaker', 'MAKER', 'cust'], ['cusCode', 'รหัส CUS', 'cust'],
     ['partName', 'PART NAME', 'part'], ['partNo', 'PART NO.', 'part'], ['rev', 'REV.', 'part'],
     ['maker', 'MAKER', 'prod'], ['goDate', 'GO', 'prod'], ['volume', 'VOLUME', 'prod'], ['year', 'YEAR', 'prod'],
-    ['place', 'PLACE', 'prod'], ['work', 'WORK', 'prod'], ['specPlating', 'SPEC ชุบ', 'prod'], ['specMat', "SPEC MAT'L", 'prod'], ['remark', 'REMARK', 'prod']
+    ['place', 'PLACE', 'prod'], ['work', 'WORK', 'prod'], ['specPlating', 'SPEC ชุบ', 'prod'], ['specMat', "SPEC MAT'L", 'prod'], ['remark', 'REMARK', 'prod'],
+    ['adjDate', 'วันที่ปรับราคา', 'prod']   /* วันที่ปรับราคาจริง (ใช้จัดไตรมาสใน Dashboard) · ว่าง = ใช้วันที่ GO แทน */
   ];
   // ความกว้าง (px) และการจัดแนวของแต่ละคอลัมน์: l = ชิดซ้าย (ข้อความ), r = ชิดขวา (ตัวเลข), c = กึ่งกลาง (รหัสสั้น)
   const GW_COL = {
     no: [68, 'r'], model: [150, 'l'], cpc: [128, 'c'], customer: [100, 'r'], custMaker: [96, 'r'], cusCode: [130, 'l'],
     partName: [230, 'l'], partNo: [190, 'l'], rev: [120, 'c'], maker: [140, 'l'], goDate: [104, 'c'], volume: [104, 'r'],
-    year: [72, 'c'], place: [96, 'c'], work: [150, 'l'], specPlating: [130, 'l'], specMat: [110, 'l'], remark: [150, 'l']
+    year: [72, 'c'], place: [96, 'c'], work: [150, 'l'], specPlating: [130, 'l'], specMat: [110, 'l'], remark: [150, 'l'], adjDate: [118, 'c']
   };
   const fmtPrice = v => { const n = numOf(v); return n == null || !/^[\d,.\s]+$/.test(String(v).trim()) ? esc(v) : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }); };
   const gwIsStrip = r => /ลอกผิวชุบ/.test(String(r.work || ''));
@@ -22060,6 +22187,7 @@ function endTour() {
     if (h.includes('SPEC') && (h.includes('ชุบ') || h.includes('PLAT'))) return 'specPlating';
     if (h.includes('SPEC') && h.includes('MAT')) return 'specMat';
     if (h.startsWith('REMARK') || h === 'หมายเหตุ') return 'remark';
+    if (h.includes('วันที่ปรับราคา') || h.includes('ปรับราคาวันที่') || h === 'ADJDATE' || h === 'PRICEDATE' || h === 'ADJUSTDATE' || h === 'PRICECHANGEDATE') return 'adjDate';
     return null;
   }
   function cellText(c) {
@@ -22292,7 +22420,7 @@ function endTour() {
         const list = ['model', 'cpc', 'customer', 'custMaker', 'maker', 'place', 'work', 'partNo'].includes(k) ? ` list="gwl-${k}"` : '';
         const secret = k === 'customer' && this.hideCust;
         if (secret) return `<label class="${cls || ''}"><span>${esc(GW_FORM_LABEL[k])} <small class="gx-hint">ซ่อนอยู่</small></span><div class="gw-secret"><input name="${k}" type="password" value="${esc(val)}" autocomplete="off" inputmode="decimal"><button type="button" class="gw-secret-btn" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password'" aria-label="แสดง/ซ่อนราคาลูกค้า">${ICON.eye}</button></div></label>`;
-        return `<label class="${cls || ''}"><span>${esc(GW_FORM_LABEL[k] || def[1])}${req ? ' <em>*</em>' : ''}</span><input name="${k}"${list} value="${esc(val)}" autocomplete="off"${['volume', 'year', 'no'].includes(k) ? ' inputmode="numeric"' : ''}${k === 'goDate' ? ' placeholder="เช่น 1/10/2026"' : ''}></label>`;
+        return `<label class="${cls || ''}"><span>${esc(GW_FORM_LABEL[k] || def[1])}${req ? ' <em>*</em>' : ''}</span><input name="${k}"${list} value="${esc(val)}" autocomplete="off"${['volume', 'year', 'no'].includes(k) ? ' inputmode="numeric"' : ''}${k === 'goDate' ? ' placeholder="เช่น 1/10/2026"' : k === 'adjDate' ? ' placeholder="วันที่ปรับราคาจริง เช่น 15/3/2026"' : ''}></label>`;
       };
       const el = openModal({
         wide: true, title: r ? 'แก้ไขรายการ GO WORK' : 'เพิ่มรายการ GO WORK',
@@ -22300,7 +22428,7 @@ function endTour() {
         body: `<form class="gx-form gw-form" id="gwForm" novalidate>
           <fieldset><legend>ข้อมูลลูกค้า</legend><div class="gw-grid">${['no', 'model', 'cpc', 'customer', 'custMaker', 'cusCode'].map(k => field(k)).join('')}</div></fieldset>
           <fieldset><legend>ชิ้นงาน</legend><div class="gw-grid">${field('partName', 'span2')}${field('partNo')}${field('rev')}</div></fieldset>
-          <fieldset><legend>การผลิต / Process</legend><div class="gw-grid">${['maker', 'goDate', 'volume', 'year', 'place', 'work'].map(k => field(k)).join('')}${field('specPlating', 'span2')}${field('specMat')}${field('remark', 'span2')}</div></fieldset>
+          <fieldset><legend>การผลิต / Process</legend><div class="gw-grid">${['maker', 'goDate', 'volume', 'year', 'place', 'work'].map(k => field(k)).join('')}${field('specPlating', 'span2')}${field('specMat')}${field('remark', 'span2')}${field('adjDate')}</div></fieldset>
           ${GW_FIELDS.map(([k]) => `<datalist id="gwl-${k}">${k === 'partNo' ? '' : opts(k)}</datalist>`).join('')}
           <p class="gx-form-err" id="gwErr" role="alert"></p>
         </form>`,
@@ -24870,6 +24998,762 @@ function endTour() {
   } catch (e) { console.warn('[ccip] command palette extension:', e); }
 
   /* ══════════════════════ เชื่อมกับระบบเดิม ══════════════════════ */
+  /* ══════════════════════ DASHBOARD GO WORK v4 — EXECUTIVE MANAGEMENT REPORT ══════════════════════
+     แหล่งข้อมูล: GoWork.rows (ชีต GO WORK ใน Google Sheets ผ่าน Apps Script) — ไม่มีข้อมูลจำลอง
+     นิยามที่ใช้นับ (ตรงกับเอกสาร "ตรวจโครงสร้างข้อมูล GO WORK")
+       · ไม่นับงานลอกผิวชุบ (WORK = ลอกผิวชุบ) — มีหน้าของตัวเองแยก
+       · ลูกค้า = ตัวอักษรนำหน้า "รหัส CUS" (KMT-xxx → KMT) · แถวสรุป/โน้ต (SAMMARY, NOTE, DETAIL…) ไม่ถือเป็นลูกค้า
+       · ราคาเดิม/ราคาใหม่ = คอลัมน์ "MAKER (ลูกค้า)" (ราคา Maker) · ไม่ใช้/ไม่แสดงราคาขายลูกค้า
+       · ยกเลิก = REMARK มีคำว่า ยกเลิก / CANCEL หรือ WORK = CANCEL
+       · ปรับราคา 1 ครั้ง = แถวที่ยกเลิก (ราคาเดิม) → แถวถัดไปของ Maker + Part No. + Model + Work เดียวกัน (ราคาใหม่)
+         ราคาต่างกัน = ปรับขึ้น/ลง (2 แถวนี้แยกเป็นหมวดปรับราคา ไม่นับเป็นงาน GO) · ราคาเท่ากัน = ไม่เปลี่ยนแปลง · ราคาไม่ครบ = ข้อมูลไม่ครบ
+       · วันที่ปรับราคา = ช่อง "วันที่ปรับราคา" ของแถวราคาใหม่ · ว่าง → ใช้วันที่ GO ของแถวราคาใหม่ (ติดป้ายเตือน)
+       · งาน GO (ใช้งานอยู่) = แถวที่ไม่ยกเลิก และไม่ใช่แถวปรับราคา
+  ═══════════════════════════════════════════════════════════════════════════════════════════════════ */
+  const GWX = {
+    MENU: [['overview', 'Executive Overview', 'ภาพรวมผู้บริหาร'], ['customer', 'Customer Analysis', 'ลูกค้า'], ['mbc', 'Model by Customer', 'Model แยกตามลูกค้า'],
+      ['category', 'GO Work Category', 'ประเภทงาน'], ['model', 'Model Analysis', 'Model ทั้งหมด'], ['maker', 'Maker Analysis', 'Maker'],
+      ['price', 'Price Adjustment – Quarterly', 'ปรับราคารายไตรมาส'], ['detail', 'GO Transaction Detail', 'รายละเอียด GO'], ['newcan', 'New GO / Cancelled GO', 'งานใหม่ / ยกเลิก'],
+      ['valid', 'Data Validation', 'ตรวจคุณภาพข้อมูล'], ['report', 'Executive Report', 'รายงานผู้บริหาร']],
+    DEF: { year: 'latest', q: 'all', m: 'all', cus: 'all', model: 'all', maker: 'all', work: 'all', part: '', st: 'all', ps: 'all' },
+    tab: 'overview', F: null, charts: {}, _db: null, _sig: '', _dl: {}, ABN: 20, pq: null, sel: {}, colF: {}, page: 1, q: {}, legacy: false,
+    PAL: ['#2E5395', '#2F8F6E', '#C9A227', '#B0673A', '#7A4FA3', '#2A9DB5', '#A6443C', '#8A94A6', '#3F7D53', '#D17B9B', '#5B6B8C', '#9AA5B8'],
+    QN: { 1: 'Q1 · รอบมีนาคม', 2: 'Q2 · รอบมิถุนายน', 3: 'Q3 · รอบกันยายน', 4: 'Q4 · รอบธันวาคม' },
+    MN: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'],
+    ST: { active: 'ใช้งานอยู่', cancel: 'ยกเลิก', adj: 'งานปรับราคา' },
+    PS: { up: 'ปรับขึ้น', down: 'ปรับลง', same: 'ไม่เปลี่ยนแปลง', incomplete: 'ข้อมูลราคาไม่ครบ', none: 'ไม่มีการปรับราคา' },
+
+    init() { if (!this.F) { this.F = Object.assign({}, this.DEF); try { const s = JSON.parse(sessionStorage.getItem('gwx_state') || 'null'); if (s && s.F) { Object.assign(this.F, s.F); this.tab = s.tab || this.tab; } } catch (e) {} } },
+    keep() { try { sessionStorage.setItem('gwx_state', JSON.stringify({ F: this.F, tab: this.tab })); } catch (e) {} },
+    open() { this.init(); this.render(); GoWork.load(); },
+
+    /* ───────── ตัวช่วยพื้นฐาน ───────── */
+    T(v) { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return s === '-' || s === '--' ? '' : s; },
+    U(v) { return this.T(v).toUpperCase(); },
+    n(v) { return v == null || isNaN(v) ? '—' : Math.round(v).toLocaleString('th-TH'); },
+    p1(v) { return v == null || !isFinite(v) ? '—' : (v > 0 ? '+' : '') + v.toFixed(1) + '%'; },
+    money(v) { return v == null || !isFinite(v) ? '—' : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }); },
+    be(y) { return y ? y + 543 : '—'; },
+    dt(d) { return d ? `${d.getDate()} ${this.MN[d.getMonth()]} ${d.getFullYear() + 543}` : '—'; },
+    share(a, b) { return b ? (a / b * 100).toFixed(1) + '%' : '—'; },
+    /* วันที่ d/m/yyyy (พ.ศ. หรือ ค.ศ.) → Date · รูปแบบผิด → { bad:true } */
+    pd(s) {
+      const t = this.T(s); if (!t) return null;
+      const m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(t);
+      if (!m) return { bad: true };
+      let y = +m[3]; if (y > 2400) y -= 543;
+      const mo = +m[2], d = +m[1];
+      if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1950 || y > 2100) return { bad: true };
+      const x = new Date(y, mo - 1, d); if (x.getMonth() !== mo - 1) return { bad: true };
+      return { d: x, ts: x.getTime(), y, m: mo, q: Math.ceil(mo / 3) };
+    },
+    uq(list, k) { const s = new Set(); list.forEach(x => { const v = typeof k === 'function' ? k(x) : x[k]; if (v) s.add(v); }); return s; },
+    grp(list, k) { const m = new Map(); list.forEach(x => { const v = typeof k === 'function' ? k(x) : x[k]; if (!m.has(v)) m.set(v, []); m.get(v).push(x); }); return m; },
+    ja(v) { return esc(JSON.stringify(String(v))); },   /* ค่าสำหรับใส่ใน onclick="" อย่างปลอดภัย */
+    cmpTh(a, b) { return String(a).localeCompare(String(b), 'th', { numeric: true }); },
+
+    /* ───────── สร้างฐานข้อมูลสำหรับรายงาน (คำนวณใหม่เมื่อข้อมูลเปลี่ยน) ───────── */
+    db() {
+      const rows = GoWork.rows || [];
+      const sig = rows.length + '|' + (rows[0] && rows[0].id) + '|' + (rows[rows.length - 1] && rows[rows.length - 1].id) + '|' + (GoWork._raw ? 1 : 0) + '|' + (GoWork.partial ? 1 : 0);
+      if (this._db && this._sig === sig && this._db.src === rows) return this._db;
+      this._sig = sig; this._loadedAt = new Date();
+      const JUNK = /^(SAMMARY|SUMMARY|NOTE|DETAIL|TOTAL)$/;
+      const recs = [], strip = [];
+      rows.forEach((r, i) => {
+        if (gwIsStrip(r)) { strip.push(r); return; }
+        const pre = (String(r.cusCode || '').match(/[A-Za-z]{2,}/) || [''])[0].toUpperCase();
+        const go = this.pd(r.goDate), adj = this.pd(r.adjDate);
+        const work = this.U(r.work).replace(/\s*\+\s*/g, ' + ');
+        const x = {
+          i, id: r.id, src: r, noRaw: this.T(r.no), no: numOf(r.no),
+          model: this.U(r.model), cus: JUNK.test(pre) ? '' : pre, junk: JUNK.test(pre), cusCode: this.T(r.cusCode),
+          maker: this.T(r.maker), work, partNo: this.U(r.partNo), partName: this.T(r.partName), rev: this.T(r.rev),
+          place: this.U(r.place).replace(/\s+/g, ''), cpc: /NON/i.test(r.cpc || '') ? 'NON CPS' : (this.T(r.cpc) ? 'CPS' : ''),
+          vol: numOf(this.T(r.volume)), mk: /^[\d,]+(\.\d+)?$/.test(this.T(r.custMaker)) ? numOf(r.custMaker) : null,
+          remark: this.T(r.remark), go: go && !go.bad ? go : null, goBad: !!(go && go.bad), adj: adj && !adj.bad ? adj : null, adjBad: !!(adj && adj.bad),
+          createdAt: this.T(r.createdAt)
+        };
+        x.canc = /ยกเลิก|cancel/i.test(x.remark) || x.work === 'CANCEL';
+        x.y = x.go ? x.go.y : null; x.q = x.go ? x.go.q : null; x.m = x.go ? x.go.m : null;
+        x.ps = 'none'; x.role = '';
+        recs.push(x);
+      });
+      /* จับคู่การปรับราคา */
+      const K = x => [this.U(x.maker), x.partNo, x.model, x.work].join('|');
+      const fam = this.grp(recs.filter(x => x.partNo && x.maker), K);
+      const ev = [];
+      fam.forEach(list => {
+        list.sort((a, b) => (a.go ? a.go.ts : 1e15) - (b.go ? b.go.ts : 1e15) || (a.no == null || b.no == null ? 0 : a.no - b.no) || a.i - b.i);
+        for (let k = 0; k < list.length; k++) {
+          const a = list[k], b = list[k + 1];
+          if (!(/ยกเลิก|cancel/i.test(a.remark))) continue;
+          if (!b) { a.noNext = true; continue; }
+          const ok = a.mk != null && b.mk != null && a.mk > 0;
+          const diff = ok ? b.mk - a.mk : null;
+          const st = !ok ? 'incomplete' : Math.abs(diff) < 1e-6 ? 'same' : diff > 0 ? 'up' : 'down';
+          const dd = b.adj ? { d: b.adj, src: 'adj' } : b.go ? { d: b.go, src: a.go && a.go.ts === b.go.ts ? 'go-same' : 'go' } : { d: null, src: 'none' };
+          const e = {
+            id: 'E' + ev.length, old: a, nw: b, from: a.mk, to: b.mk, diff, pct: ok ? diff / a.mk * 100 : null, st,
+            date: dd.d, dsrc: dd.src, y: dd.d ? dd.d.y : null, q: dd.d ? dd.d.q : null, m: dd.d ? dd.d.m : null,
+            maker: b.maker, cus: b.cus || a.cus, model: b.model, partNo: b.partNo, partName: b.partName || a.partName, work: b.work, cpc: b.cpc || a.cpc, vol: b.vol
+          };
+          ev.push(e);
+          b.ps = st; b.ev = e; a.evOld = e;
+          if (st === 'up' || st === 'down') { a.role = 'adj'; b.role = 'adj'; }
+        }
+      });
+      const adjKeys = new Set(ev.filter(e => e.st === 'up' || e.st === 'down').map(e => K(e.nw)));
+      const multi = this.grp(ev.filter(e => e.st === 'up' || e.st === 'down'), e => e.maker + '|' + e.partNo);
+      ev.forEach(e => { e.times = (multi.get(e.maker + '|' + e.partNo) || []).length; });
+      recs.forEach(x => {
+        x.st = x.role === 'adj' ? 'adj' : x.canc ? 'cancel' : 'active';
+        x.everAdj = adjKeys.has(K(x));
+        x.reason = x.canc ? x.remark : '';
+        const cm = /(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/.exec(x.remark);
+        x.cancDate = x.canc && cm ? this.pd(cm[0]) : null; if (x.cancDate && x.cancDate.bad) x.cancDate = null;
+      });
+      /* ปีแรกที่พบของแต่ละ ลูกค้า / Model / Maker / Part (ทุกสถานะ) — ใช้หา "ใหม่" */
+      const first = { cus: new Map(), model: new Map(), maker: new Map(), partNo: new Map() };
+      recs.forEach(x => { if (!x.y) return; Object.keys(first).forEach(k => { const v = x[k]; if (!v) return; const f = first[k].get(v); if (f == null || x.y < f) first[k].set(v, x.y); }); });
+      const years = [...new Set(recs.filter(x => x.y).map(x => x.y))].sort((a, b) => a - b);
+      const evYears = [...new Set(ev.filter(e => e.y).map(e => e.y))];
+      this._db = { src: rows, recs, ev, first, years, allYears: [...new Set([...years, ...evYears])].sort((a, b) => a - b), strip: strip.length, total: rows.length };
+      return this._db;
+    },
+
+    /* ───────── ตัวกรองกลาง ───────── */
+    yearSel() { const D = this.db(); if (this.F.year === 'all') return 'all'; if (this.F.year === 'latest' || !D.allYears.includes(+this.F.year)) { const a = D.years.length ? D.years : D.allYears; return a.length ? a[a.length - 1] : 'all'; } return +this.F.year; },
+    pass(x, o) {
+      o = o || {}; const F = this.F, y = o.year != null ? o.year : this.yearSel();
+      if (!o.noTime) {
+        if (y !== 'all' && x.y !== y) return false;
+        if (F.q !== 'all' && x.q !== +F.q) return false;
+        if (F.m !== 'all' && x.m !== +F.m) return false;
+      }
+      if (F.cus !== 'all' && x.cus !== F.cus) return false;
+      if (F.model !== 'all' && x.model !== F.model) return false;
+      if (F.maker !== 'all' && x.maker !== F.maker) return false;
+      if (F.work !== 'all' && x.work !== F.work) return false;
+      if (F.part && !String(x.partNo).includes(F.part.toUpperCase().trim())) return false;
+      if (!o.ev) { if (!o.anySt && F.st !== 'all' && x.st !== F.st) return false; if (F.ps !== 'all' && x.ps !== F.ps && !(F.ps === 'none' && x.ps === 'none')) return false; }
+      else if (F.ps !== 'all' && x.st !== F.ps) return false;
+      return true;
+    },
+    R(o) { return this.db().recs.filter(x => this.pass(x, o)); },
+    E(o) { return this.db().ev.filter(e => this.pass(e, Object.assign({ ev: true }, o))); },
+    set(k, v) { this.F[k] = v; if (k === 'cus') this.F.model = 'all'; this.page = 1; this.sel = {}; this.keep(); this.render(); },
+    reset() { this.F = Object.assign({}, this.DEF); this.page = 1; this.sel = {}; this.colF = {}; this.keep(); this.render(); },
+    setTab(t) { this.tab = t; this.page = 1; this.keep(); this.render(); const p = $('#page-gwdash'); if (p) p.scrollTop = 0; window.scrollTo && window.scrollTo(0, 0); },
+    scopeTxt() { const F = this.F; return F.q === 'all' && F.m === 'all' ? 'ข้อมูลสะสมทั้งปี' : 'ข้อมูลเฉพาะช่วงเวลาที่เลือก'; },
+    filterTxt() {
+      const F = this.F, y = this.yearSel(), t = [];
+      t.push(y === 'all' ? 'ทุกปี' : 'ปี ' + this.be(y));
+      if (F.q !== 'all') t.push('Q' + F.q); if (F.m !== 'all') t.push('เดือน ' + this.MN[F.m - 1]);
+      if (F.cus !== 'all') t.push('ลูกค้า ' + F.cus); if (F.model !== 'all') t.push('Model ' + F.model); if (F.maker !== 'all') t.push('Maker ' + F.maker);
+      if (F.work !== 'all') t.push('ประเภทงาน ' + F.work); if (F.part) t.push('Part No. มี "' + F.part + '"');
+      if (F.st !== 'all') t.push('สถานะ GO: ' + this.ST[F.st]); if (F.ps !== 'all') t.push('สถานะราคา: ' + this.PS[F.ps]);
+      return t;
+    },
+
+    /* ───────── ส่วนประกอบหน้าจอ ───────── */
+    reg(list, kind, title) { const id = 'd' + (++this._dn); this._dl[id] = { list, kind: kind || 'rows', title }; return id; },
+    dlink(label, list, kind, title, cls) { if (!list || !list.length) return `<span class="${cls || ''}">${label}</span>`; return `<button class="g4-lnk ${cls || ''}" onclick="GWX.dr('${this.reg(list, kind, title)}')" title="ดูรายการต้นทาง">${label}</button>`; },
+    kpi(label, val, sub, list, kind, title, tone, cmp) {
+      const id = list ? this.reg(list, kind, title || label) : null;
+      return `<div class="g4-kpi ${tone || ''}${id ? ' click' : ''}"${id ? ` role="button" tabindex="0" onclick="GWX.dr('${id}')" onkeydown="if(event.key==='Enter')GWX.dr('${id}')" title="กดเพื่อดูรายการต้นทาง"` : ''}><span>${label}</span><b>${val}</b>${sub ? `<small>${sub}</small>` : ''}${cmp || ''}</div>`;
+    },
+    cmp(a, b, y0) {
+      if (b == null) return '';
+      const d = a - b, p = b ? d / b * 100 : null;
+      const cls = d > 0 ? 'up' : d < 0 ? 'dn' : 'eq';
+      return `<em class="g4-cmp ${cls}">${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${d > 0 ? '+' : ''}${this.n(d)}${p != null ? ` (${this.p1(p)})` : b === 0 && a ? ' (ใหม่)' : ''} <i>เทียบปี ${this.be(y0)}: ${this.n(b)}</i></em>`;
+    },
+    card(title, sub, body, cls, tools) { return `<section class="g4-card ${cls || ''}"><header><div><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</div>${tools ? `<div class="g4-tools">${tools}</div>` : ''}</header>${body}</section>`; },
+    /* ตาราง: cols = [[หัว, fn(x) → html, 'r' ชิดขวา]] */
+    tbl(cols, list, o) {
+      o = o || {}; const lim = o.limit || 0, shown = lim ? list.slice(0, lim) : list;
+      const body = shown.map((x, i) => `<tr${o.click ? ` class="click" onclick="${o.click(x, i)}"` : ''}${o.rowCls ? ` data-c="${o.rowCls(x) || ''}"` : ''}>${cols.map(c => `<td class="${c[2] || ''}">${c[1](x, i)}</td>`).join('')}</tr>`).join('');
+      return `<div class="g4-scroll${o.tall ? ' tall' : ''}"><table class="g4-t"><thead><tr>${cols.map(c => `<th class="${c[2] || ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length}" class="g4-empty-c">ไม่พบข้อมูลตามเงื่อนไข</td></tr>`}</tbody>${o.foot ? `<tfoot>${o.foot}</tfoot>` : ''}</table></div>${lim && list.length > lim ? `<div class="g4-foot">แสดง ${this.n(lim)} จาก ${this.n(list.length)} รายการ ${o.more || ''}</div>` : ''}`;
+    },
+    chip(t, c) { return `<span class="g4-chip ${c || ''}">${esc(t)}</span>`; },
+    psChip(st) { return `<span class="g4-ps ${st}">${{ up: '▲ ปรับขึ้น', down: '▼ ปรับลง', same: '= ไม่เปลี่ยนแปลง', incomplete: '! ข้อมูลไม่ครบ', none: '—' }[st] || '—'}</span>`; },
+    stChip(st) { return `<span class="g4-st ${st}">${this.ST[st] || st}</span>`; },
+    dsrcTxt(e) { return e.dsrc === 'adj' ? '' : e.dsrc === 'go' ? '<i class="g4-warn" title="ยังไม่ได้กรอกวันที่ปรับราคา ใช้วันที่ GO ของแถวราคาใหม่แทน">ใช้วันที่ GO</i>' : e.dsrc === 'go-same' ? '<i class="g4-warn bad" title="วันที่ GO ของแถวราคาใหม่เท่ากับแถวราคาเดิม จึงไม่รู้วันที่ปรับจริง กรุณากรอกช่องวันที่ปรับราคา">วันที่ไม่ชัด</i>' : '<i class="g4-warn bad">ไม่มีวันที่</i>'; },
+    pctHtml(e) { return e.pct == null ? '<span class="g4-na" title="ราคาเดิมเป็น 0 หรือไม่มีข้อมูล จึงคำนวณเปอร์เซ็นต์ไม่ได้">คำนวณไม่ได้</span>' : `<span class="g4-d ${e.pct > 0 ? 'up' : e.pct < 0 ? 'dn' : ''}">${this.p1(e.pct)}</span>`; },
+
+    /* ───────── กราฟ ───────── */
+    css(v) { return getComputedStyle(document.body).getPropertyValue(v).trim(); },
+    killAll() { Object.values(this.charts).forEach(c => { try { c.destroy(); } catch (e) {} }); this.charts = {}; },
+    chart(id, cfg, onPick) {
+      this._post.push(() => {
+        const c = document.getElementById(id); if (!c || typeof Chart === 'undefined') { if (c) c.parentNode.innerHTML = '<p class="g4-note">ไม่สามารถโหลดกราฟได้ (ตรวจสอบอินเทอร์เน็ต) — ดูข้อมูลในตารางด้านข้าง</p>'; return; }
+        const tx = this.css('--chart-text') || '#56677F', grid = this.css('--border2') || 'rgba(128,128,128,.2)';
+        cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, animation: { duration: 350 } }, cfg.options);
+        const o = cfg.options; o.plugins = o.plugins || {};
+        o.plugins.legend = Object.assign({ labels: { color: tx, boxWidth: 12, boxHeight: 12 } }, o.plugins.legend);
+        if (o.scales) Object.values(o.scales).forEach(s => { s.ticks = Object.assign({ color: tx }, s.ticks); s.grid = Object.assign({ color: grid }, s.grid); });
+        if (onPick) { o.onClick = (evt, els) => { if (els && els.length) onPick(els[0].index, els[0].datasetIndex); }; o.onHover = (evt, els) => { evt.native && (evt.native.target.style.cursor = els.length ? 'pointer' : 'default'); }; }
+        this.charts[id] = new Chart(c, cfg);
+      });
+      return `<div class="g4-chart" style="height:${cfg.h || 280}px"><canvas id="${id}" aria-label="${esc(cfg.label || 'กราฟ')}"></canvas></div>`;
+    },
+    hbar(id, labels, data, onPick, color, h) {
+      return this.chart(id, { type: 'bar', h: h || Math.max(160, labels.length * 26 + 40), data: { labels, datasets: [{ data, backgroundColor: color || this.PAL[0], borderRadius: 4, maxBarThickness: 22 }] },
+        options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { ticks: { autoSkip: false } } } } }, onPick);
+    },
+
+    /* ───────── Drill down (รายการต้นทาง) ───────── */
+    ROWCOLS() {
+      return [['ปี', x => this.be(x.y)], ['วันที่ GO', x => x.go ? this.dt(x.go.d) : (x.goBad ? '<i class="g4-warn bad">รูปแบบผิด</i>' : '—')], ['NO', x => esc(x.noRaw), 'r'], ['ลูกค้า', x => esc(x.cus || '—')], ['Model', x => esc(x.model || '—')],
+        ['Maker', x => esc(x.maker || '—')], ['Part No.', x => `<b>${esc(x.partNo || '—')}</b>`], ['Part Name', x => esc(x.partName)], ['ประเภทงาน', x => esc(x.work || '—')],
+        ['Volume', x => this.n(x.vol), 'r'], ['ราคา Maker', x => this.money(x.mk), 'r'], ['สถานะ GO', x => this.stChip(x.st)], ['สถานะราคา', x => this.psChip(x.ps)], ['REMARK', x => esc(x.remark)]];
+    },
+    EVCOLS() {
+      return [['วันที่ปรับราคา', e => `${this.dt(e.date && e.date.d)} ${this.dsrcTxt(e)}`], ['Maker', e => `<b>${esc(e.maker)}</b>`], ['ลูกค้า', e => esc(e.cus || '—')], ['Part No.', e => esc(e.partNo)], ['Part Name', e => esc(e.partName)],
+        ['Model', e => esc(e.model || '—')], ['ประเภทงาน', e => esc(e.work || '—')], ['ราคาเดิม', e => this.money(e.from), 'r'], ['ราคาใหม่', e => this.money(e.to), 'r'],
+        ['ผลต่าง', e => e.diff == null ? '<span class="g4-na">—</span>' : `<span class="g4-d ${e.diff > 0 ? 'up' : e.diff < 0 ? 'dn' : ''}">${e.diff > 0 ? '+' : ''}${this.money(e.diff)}</span>`, 'r'], ['% เปลี่ยน', e => this.pctHtml(e), 'r'], ['สถานะ', e => this.psChip(e.st)]];
+    },
+    dr(id) { const d = this._dl[id]; if (d) this.drill(d.title, d.list, d.kind); },
+    drill(title, list, kind) {
+      const isEv = kind === 'ev';
+      const key = 'x' + Date.now(); this._dl[key] = { list, kind, title };
+      const cols = isEv ? this.EVCOLS() : this.ROWCOLS();
+      const sorted = list.slice().sort((a, b) => ((b.go || b.date || {}).ts || 0) - ((a.go || a.date || {}).ts || 0));
+      openModal({ wide: true, title: title, sub: `${this.n(list.length)} ${isEv ? 'ครั้งที่ปรับราคา' : 'แถวจากชีต GO WORK'} · ${this.filterTxt().join(' · ')}`,
+        body: `<div class="g4-drill">${this.tbl(cols, sorted, { limit: 500, tall: true, click: isEv ? (e => `GWX.evInfo('${e.id}')`) : (x => `GWX.rowInfo(${x.i})`), more: '— ส่งออก Excel เพื่อดูครบทุกรายการ' })}</div>`,
+        foot: `<button class="gx-btn ghost" onclick="GWX.exportList('${key}','csv')">⬇ CSV</button><button class="gx-btn primary" onclick="GWX.exportList('${key}','xlsx')">⬇ Excel</button>` });
+    },
+    rowInfo(i) {
+      const x = this.db().recs.find(r => r.i === i); if (!x) return;
+      const r = x.src, F = GW_FIELDS.filter(([k]) => k !== 'customer');
+      const e = x.ev || x.evOld;
+      openModal({ wide: true, title: `${x.partNo || '—'} · ${x.partName}`, sub: `ID ${x.id} · ${this.ST[x.st]}`,
+        body: `<div class="g4-kv">${F.map(([k, l]) => `<div><span>${esc(GW_FORM_LABEL[k] || l)}</span><b>${esc(r[k] || '—')}</b></div>`).join('')}<div><span>ลูกค้า (จากรหัส CUS)</span><b>${esc(x.cus || '—')}</b></div><div><span>บันทึกเมื่อ</span><b>${esc(x.createdAt || '—')}</b></div></div>
+          ${e ? `<h4 class="g4-h4">การปรับราคาที่เกี่ยวข้อง</h4>${this.tbl(this.EVCOLS(), [e])}` : ''}`,
+        foot: '' });
+    },
+    evInfo(id) {
+      const e = this.db().ev.find(v => v.id === id); if (!e) return;
+      const hist = this.db().ev.filter(v => v.maker === e.maker && v.partNo === e.partNo).sort((a, b) => ((a.date || {}).ts || 0) - ((b.date || {}).ts || 0));
+      openModal({ wide: true, title: `ปรับราคา ${e.partNo} · ${e.maker}`, sub: `${e.partName} · Model ${e.model || '—'} · ${e.work || '—'}`,
+        body: `<div class="g4-kpis s">${this.kpi('ราคาเดิม', this.money(e.from))}${this.kpi('ราคาใหม่', this.money(e.to))}${this.kpi('ผลต่าง', e.diff == null ? '—' : (e.diff > 0 ? '+' : '') + this.money(e.diff), null, null, null, null, e.diff > 0 ? 'bad' : e.diff < 0 ? 'good' : '')}${this.kpi('% เปลี่ยน', e.pct == null ? 'คำนวณไม่ได้' : this.p1(e.pct), e.pct == null ? 'ราคาเดิมเป็น 0 หรือไม่มีข้อมูล' : '', null, null, null, e.pct > 0 ? 'bad' : e.pct < 0 ? 'good' : '')}${this.kpi('วันที่ปรับราคา', this.dt(e.date && e.date.d), { adj: 'จากช่องวันที่ปรับราคา', go: 'ใช้วันที่ GO ของแถวราคาใหม่', 'go-same': 'วันที่ไม่ชัด (เท่ากับแถวราคาเดิม)', none: 'ไม่มีวันที่' }[e.dsrc])}</div>
+          <h4 class="g4-h4">แถวต้นทาง (ราคาเดิม → ราคาใหม่)</h4>${this.tbl(this.ROWCOLS(), [e.old, e.nw])}
+          <h4 class="g4-h4">ประวัติการปรับราคาของ Part นี้กับ Maker นี้ (${hist.length} ครั้ง)</h4>${this.tbl(this.EVCOLS(), hist)}`,
+        foot: '' });
+    },
+
+    /* ───────── ส่งออก ───────── */
+    aoa(list, kind) {
+      if (kind === 'ev') return [['วันที่ปรับราคา', 'ที่มาของวันที่', 'Maker', 'ลูกค้า', 'Part No.', 'Part Name', 'Model', 'ประเภทงาน GO', 'ราคาเดิม', 'ราคาใหม่', 'ผลต่างราคา', '% เปลี่ยนแปลง', 'สถานะ', 'ปรับกี่ครั้ง (Part+Maker)', 'NO ราคาเดิม', 'NO ราคาใหม่']]
+        .concat(list.map(e => [e.date ? `${e.date.d.getDate()}/${e.date.m}/${e.date.y}` : '', { adj: 'ช่องวันที่ปรับราคา', go: 'วันที่ GO แถวใหม่', 'go-same': 'ไม่ชัด (เท่าแถวเดิม)', none: 'ไม่มี' }[e.dsrc], e.maker, e.cus, e.partNo, e.partName, e.model, e.work, e.from, e.to, e.diff == null ? '' : +e.diff.toFixed(4), e.pct == null ? 'คำนวณไม่ได้' : +e.pct.toFixed(2), this.PS[e.st], e.times, e.old.noRaw, e.nw.noRaw]));
+      if (kind === 'agg') return list;
+      return [['ปี (พ.ศ.)', 'วันที่ GO', 'NO', 'ลูกค้า', 'รหัส CUS', 'Model', 'Maker', 'Part No.', 'Part Name', 'REV.', 'ประเภทงาน GO', 'PLACE', 'CPC/NON CPS', 'Volume', 'สถานะ GO', 'สถานะการยกเลิก', 'สถานะการปรับราคา', 'ราคาเดิม', 'ราคาใหม่', 'วันที่ปรับราคา', 'หมายเหตุ (REMARK)', 'ID']]
+        .concat(list.map(x => { const e = x.ev; return [x.y ? x.y + 543 : '', this.T(x.src.goDate), x.noRaw, x.cus, x.cusCode, x.model, x.maker, x.partNo, x.partName, x.rev, x.work, x.place, x.cpc, x.vol == null ? '' : x.vol, this.ST[x.st], x.canc ? 'ยกเลิก' : '', this.PS[x.ps], e ? (e.from == null ? '' : e.from) : (x.evOld ? '' : ''), e ? (e.to == null ? '' : e.to) : (x.mk == null ? '' : x.mk), this.T(x.src.adjDate), x.remark, x.id]; }));
+    },
+    fname(base) { const d = new Date(), en = { 'ปรับราคา': 'Price-Adjustment', 'รายการ': 'Transactions', 'ลูกค้า': 'Customers', 'Model': 'Models', 'Maker': 'Makers', 'ประเภทงาน': 'Work-Category', 'ตรวจข้อมูล': 'Data-Validation' }; base = en[base] || String(base).replace(/[^\w-]+/g, '') || 'Report'; return `GO-WORK_${base}_${d.getFullYear() + 543}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; },
+    metaAOA() { return [['รายงาน', 'Dashboard GO WORK — Executive Management Report'], ['ปีที่รายงาน', this.yearSel() === 'all' ? 'ทุกปี' : this.be(this.yearSel())], ['วันที่ออกรายงาน', new Date().toLocaleString('th-TH')], ['เงื่อนไข Filter', this.filterTxt().join(' · ')], ['ช่วงข้อมูล', this.scopeTxt()], ['แหล่งที่มา', 'Google Sheets ชีต "GO WORK" (ผ่าน Apps Script)'], ['อัปเดตข้อมูลล่าสุด', this.updTxt()]]; },
+    exportAOA(aoa, base, fmt, sheets) {
+      if (fmt === 'csv') {
+        const csv = '\ufeff' + aoa.map(r => r.map(v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = this.fname(base) + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+        return;
+      }
+      const go = X => { const wb = X.utils.book_new(); (sheets || [[base, aoa]]).forEach(([n, d]) => X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(d), String(n).slice(0, 31))); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(this.metaAOA()), 'ข้อมูลรายงาน'); X.writeFile(wb, this.fname(base) + '.xlsx'); };
+      (window.ccipLoadXLSX ? window.ccipLoadXLSX() : Promise.resolve(window.XLSX)).then(go).catch(() => toast('โหลดตัวสร้างไฟล์ Excel ไม่สำเร็จ ลองส่งออกเป็น CSV', 'error'));
+    },
+    exportList(key, fmt) { const d = this._dl[key]; if (d) this.exportAOA(this.aoa(d.list, d.kind), d.kind === 'ev' ? 'ปรับราคา' : 'รายการ', fmt); },
+    /* PDF: คัดลอกเนื้อหาหน้าปัจจุบันไปไว้ในกล่องพิมพ์ (กราฟแปลงเป็นรูป) แล้วสั่งพิมพ์ — ไม่ติดกรอบเลื่อนของหน้าเว็บ */
+    print() {
+      const src = $('#gdBody'); if (!src) return;
+      let box = $('#g4Print'); if (box) box.remove();
+      box = document.createElement('div'); box.id = 'g4Print'; box.innerHTML = src.innerHTML;
+      const cv = src.querySelectorAll('canvas'), cv2 = box.querySelectorAll('canvas');
+      cv.forEach((c, i) => { try { const img = document.createElement('img'); img.src = c.toDataURL('image/png'); img.style.cssText = 'width:100%;height:100%;object-fit:contain'; cv2[i].replaceWith(img); } catch (e) {} });
+      box.querySelectorAll('.gx4-noprint,.g4-tools,.g4-pg,.g4-rp-actions').forEach(e => e.remove());
+      document.body.appendChild(box); document.body.classList.add('g4-printing');
+      const done = () => { document.body.classList.remove('g4-printing'); const b = $('#g4Print'); if (b) b.remove(); window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      setTimeout(() => { window.print(); }, 250);
+    },
+    updTxt() { const D = this.db(); let mx = ''; D.recs.forEach(x => { if (x.createdAt > mx) mx = x.createdAt; }); return `ดึงจากชีตเมื่อ ${(this._loadedAt || new Date()).toLocaleString('th-TH')}${mx ? ` · แถวที่บันทึกล่าสุด ${mx}` : ''}${GoWork.partial ? ' · กำลังโหลดงานปีเก่าเพิ่ม' : ''}`; },
+
+    /* ───────── โครงหน้า ───────── */
+    render() {
+      this.init();
+      const host = $('#gdBody'), bar = $('#gdBar'); if (!host || !bar) return;
+      this.killAll(); try { GWDash.killAll(); } catch (e) {} this._post = []; this._dl = {}; this._dn = 0;
+      const D = this.db();
+      const hero = $('#page-gwdash .ex-hero p'); if (hero) hero.textContent = 'Executive Management Report — ภาพรวม · ลูกค้า · Model · ประเภทงาน · Maker · การปรับราคารายไตรมาส · ตรวจคุณภาพข้อมูล';
+      if (!D.recs.length) {
+        bar.innerHTML = '';
+        host.innerHTML = `<div class="gx-empty"><strong>${GoWork.loaded ? 'ยังไม่มีข้อมูล GO WORK' : 'กำลังโหลดข้อมูล GO WORK…'}</strong><span>นำเข้าไฟล์ Excel หลักในหน้า รายการ GO WORK</span></div>`;
+        return;
+      }
+      bar.innerHTML = this.barHtml(D);
+      const fn = { overview: 'pOverview', customer: 'pCustomer', mbc: 'pMbc', category: 'pCategory', model: 'pModel', maker: 'pMaker', price: 'pPrice', detail: 'pDetail', newcan: 'pNewCan', valid: 'pValid', report: 'pReport' }[this.tab] || 'pOverview';
+      const m = this.MENU.find(t => t[0] === this.tab) || this.MENU[0];
+      let body;
+      try { body = this[fn](D); } catch (err) { console.error(err); body = `<div class="gx-empty warn"><strong>แสดงหน้านี้ไม่สำเร็จ</strong><span>${esc(err.message)}</span></div>`; }
+      host.innerHTML = `<div class="g4-head"><div><h2>${m[1]} <small>${m[2]}</small></h2>${this.metaHtml()}</div>
+        <div class="g4-actions gx4-noprint"><button class="ex-btn ghost" onclick="GWX.print()" title="บันทึกเป็น PDF / พิมพ์หน้านี้">⎙ PDF</button></div></div>` + body;
+      this._post.forEach(f => { try { f(); } catch (e) { console.error(e); } });
+      const on = bar.querySelector('.g4-menu button.on'), mn = bar.querySelector('.g4-menu');
+      if (on && mn) mn.scrollLeft = Math.max(0, on.offsetLeft - mn.offsetLeft - 12);
+    },
+    metaHtml() {
+      const n = this.R({ anySt: true }).length, all = this.db().recs.length;
+      return `<div class="g4-meta"><span class="g4-scope">${this.scopeTxt()}</span>${this.filterTxt().map(t => `<span class="g4-f">${esc(t)}</span>`).join('')}
+        <span>คำนวณจาก <b>${this.n(n)}</b> แถว (จากทั้งหมด ${this.n(all)} แถว ไม่รวมลอกผิวชุบ ${this.n(this.db().strip)} แถว)</span><span>ออกรายงาน ${new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+        <span>แหล่งข้อมูล: Google Sheets ชีต GO WORK · ${esc(this.updTxt())}</span></div>`;
+    },
+    barHtml(D) {
+      const F = this.F, y = this.yearSel();
+      const inY = D.recs.filter(x => y === 'all' || x.y === y);
+      const opt = (k, vals, lbl) => `<select aria-label="${lbl}" onchange="GWX.set('${k}',this.value)"><option value="all">ทั้งหมด</option>${vals.map(v => `<option value="${esc(v)}"${String(F[k]) === String(v) ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
+      const pick = k => [...new Set(inY.filter(x => (k === 'model' ? (F.cus === 'all' || x.cus === F.cus) : true)).map(x => x[k]).filter(Boolean))].sort((a, b) => this.cmpTh(a, b));
+      const active = this.filterTxt().length > 1 || F.year !== 'latest';
+      return `<nav class="g4-menu" role="tablist" aria-label="เมนู Dashboard">${this.MENU.map(([k, en, th], i) => `<button role="tab" aria-selected="${this.tab === k}" class="${this.tab === k ? 'on' : ''}" onclick="GWX.setTab('${k}')"><i>${i + 1}</i><span>${en}<small>${th}</small></span></button>`).join('')}</nav>
+        <button class="g4-ftog ex-btn ghost" aria-expanded="${this.fOpen ? 'true' : 'false'}" onclick="GWX.fOpen=!GWX.fOpen;GWX.render()">☰ ตัวกรอง${this.filterTxt().length > 1 ? ` · ใช้อยู่ ${this.filterTxt().length - 1}` : ''} ${this.fOpen ? '▲' : '▼'}</button>
+        <div class="g4-filters${this.fOpen ? ' open' : ''}" role="group" aria-label="ตัวกรองกลาง">
+          <label>ปี<select onchange="GWX.set('year',this.value)"><option value="latest"${F.year === 'latest' ? ' selected' : ''}>ล่าสุด (${this.be(D.years[D.years.length - 1])})</option><option value="all"${F.year === 'all' ? ' selected' : ''}>ทุกปี</option>${D.allYears.slice().reverse().map(v => `<option value="${v}"${String(F.year) === String(v) ? ' selected' : ''}>${v + 543}</option>`).join('')}</select></label>
+          <label>ไตรมาส<select onchange="GWX.set('q',this.value)"><option value="all">ทั้งปี</option>${[1, 2, 3, 4].map(q => `<option value="${q}"${String(F.q) === String(q) ? ' selected' : ''}>${this.QN[q]}</option>`).join('')}</select></label>
+          <label>เดือน<select onchange="GWX.set('m',this.value)"><option value="all">ทุกเดือน</option>${this.MN.map((m, i) => `<option value="${i + 1}"${String(F.m) === String(i + 1) ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
+          <label>ลูกค้า${opt('cus', pick('cus'), 'ลูกค้า')}</label>
+          <label>Model${opt('model', pick('model'), 'Model')}</label>
+          <label>Maker${opt('maker', pick('maker'), 'Maker')}</label>
+          <label>ประเภทงาน GO${opt('work', pick('work'), 'ประเภทงาน')}</label>
+          <label>Part No.<input type="search" value="${esc(F.part)}" placeholder="พิมพ์บางส่วน" onchange="GWX.set('part',this.value)"></label>
+          <label>สถานะ GO<select onchange="GWX.set('st',this.value)"><option value="all">ทุกสถานะ</option>${Object.entries(this.ST).map(([k, v]) => `<option value="${k}"${F.st === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+          <label>สถานะปรับราคา<select onchange="GWX.set('ps',this.value)"><option value="all">ทั้งหมด</option>${Object.entries(this.PS).map(([k, v]) => `<option value="${k}"${F.ps === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+          <div class="g4-fbtn"><button class="ex-btn ghost" onclick="GWX.reset()" ${active ? '' : 'disabled'}>↺ Reset Filter</button><button class="ex-btn ghost" onclick="GWX.legacy=true;GWDash.render()" title="เปิด Dashboard รุ่นเดิม (ภาพรวมรายปี · Model/ลูกค้า · Maker ปรับราคา)">มุมมองเดิม</button></div>
+        </div>`;
+    },
+
+    /* ═════════ 1) EXECUTIVE OVERVIEW ═════════ */
+    stats(R, E) {
+      const A = R.filter(x => x.st === 'active');
+      return { A, C: R.filter(x => x.st === 'cancel'), go: A.length, part: this.uq(A, 'partNo').size, model: this.uq(A, 'model').size, cus: this.uq(A, 'cus').size, maker: this.uq(A, 'maker').size, work: this.uq(A, 'work').size,
+        adj: E.filter(e => e.st === 'up' || e.st === 'down'), noAdj: A.filter(x => !x.everAdj) };
+    },
+    top(list, k, n) { const m = this.grp(list.filter(x => x[k]), k); return [...m].sort((a, b) => b[1].length - a[1].length || this.cmpTh(a[0], b[0])).slice(0, n || 1e9); },
+    pOverview(D) {
+      const y = this.yearSel(), R = this.R(), E = this.E(), S = this.stats(R, E);
+      const py = y !== 'all' && D.allYears.includes(y - 1) ? y - 1 : null;
+      const P = py ? this.stats(this.R({ year: py }), this.E({ year: py })) : null;
+      const newPart = y === 'all' ? [] : S.A.filter(x => D.first.partNo.get(x.partNo) === y);
+      const c = (k) => P ? this.cmp(S[k], P[k], py) : '';
+      const kp = [
+        this.kpi('งาน GO ทั้งหมด', this.n(S.go), 'ใช้งานอยู่ ไม่รวมยกเลิก/งานปรับราคา', S.A, 'rows', 'งาน GO ที่ใช้งานอยู่', 'main', c('go')),
+        this.kpi('Part No. (ไม่ซ้ำ)', this.n(S.part), 'นับค่าไม่ซ้ำจากงาน GO', S.A, 'rows', 'งาน GO (Part No.)', '', c('part')),
+        this.kpi('Model', this.n(S.model), 'ค่าไม่ซ้ำ', S.A, 'rows', 'งาน GO (Model)', '', c('model')),
+        this.kpi('ลูกค้า', this.n(S.cus), 'ค่าไม่ซ้ำ (จากรหัส CUS)', S.A, 'rows', 'งาน GO (ลูกค้า)', '', c('cus')),
+        this.kpi('Maker', this.n(S.maker), 'ค่าไม่ซ้ำ', S.A, 'rows', 'งาน GO (Maker)', '', c('maker')),
+        this.kpi('ประเภทงาน GO', this.n(S.work), 'ค่าไม่ซ้ำ', S.A, 'rows', 'งาน GO (ประเภทงาน)', '', c('work')),
+        this.kpi('งาน GO ใหม่', y === 'all' ? '—' : this.n(newPart.length), y === 'all' ? 'เลือกปีเพื่อดู' : 'Part No. ที่ไม่เคยมี GO ก่อนปีนี้', newPart, 'rows', 'งาน GO ใหม่ (Part No. ใหม่)', 'good'),
+        this.kpi('งาน GO ยกเลิก', this.n(S.C.length), 'ไม่รวมในยอดงาน GO', S.C, 'rows', 'งาน GO ยกเลิก', S.C.length ? 'bad' : '', P ? this.cmp(S.C.length, P.C.length, py) : ''),
+        this.kpi('รายการปรับราคา', this.n(S.adj.length), `ขึ้น ${this.n(S.adj.filter(e => e.st === 'up').length)} · ลง ${this.n(S.adj.filter(e => e.st === 'down').length)} (ตามวันที่ปรับราคา)`, S.adj, 'ev', 'รายการปรับราคา', S.adj.length ? 'warn' : '', P ? this.cmp(S.adj.length, P.adj.length, py) : ''),
+        this.kpi('ยังไม่เคยปรับราคา', this.n(S.noAdj.length), 'งาน GO ที่ไม่พบประวัติปรับราคา', S.noAdj, 'rows', 'งาน GO ที่ยังไม่เคยปรับราคา')
+      ];
+      /* Executive Summary อัตโนมัติ */
+      const ins = [], yl = y === 'all' ? 'ทุกปี' : 'ปี ' + this.be(y);
+      ins.push(`${yl} มีงาน GO ที่ใช้งานอยู่ <b>${this.n(S.go)}</b> รายการ (${this.n(S.part)} Part No. · ${this.n(S.model)} Model · ${this.n(S.cus)} ลูกค้า · ${this.n(S.maker)} Maker)${P ? ` — ${S.go >= P.go ? 'เพิ่มขึ้น' : 'ลดลง'} ${this.n(Math.abs(S.go - P.go))} รายการ (${this.p1(P.go ? (S.go - P.go) / P.go * 100 : null)}) จากปี ${this.be(py)}` : ''}`);
+      const tc = this.top(S.A, 'cus', 1)[0]; if (tc) ins.push(`ลูกค้าที่มีงาน GO มากที่สุด: ${this.dlink(`<b>${esc(tc[0])}</b>`, tc[1], 'rows', 'ลูกค้า ' + tc[0])} ${this.n(tc[1].length)} รายการ (${this.share(tc[1].length, S.go)})`);
+      const tm = this.top(S.A, 'model', 1)[0]; if (tm) ins.push(`Model ที่มีงาน GO มากที่สุด: ${this.dlink(`<b>${esc(tm[0])}</b>`, tm[1], 'rows', 'Model ' + tm[0])} ${this.n(tm[1].length)} รายการ`);
+      const tw = this.top(S.A, 'work', 1)[0]; if (tw) ins.push(`ประเภทงานที่มีสัดส่วนสูงสุด: ${this.dlink(`<b>${esc(tw[0])}</b>`, tw[1], 'rows', 'ประเภทงาน ' + tw[0])} ${this.share(tw[1].length, S.go)} ของงาน GO`);
+      const tk = this.top(S.adj, 'maker', 1)[0]; if (tk) ins.push(`Maker ที่ปรับราคามากที่สุด: ${this.dlink(`<b>${esc(tk[0])}</b>`, tk[1], 'ev', 'ปรับราคา ' + tk[0])} ${this.n(tk[1].length)} ครั้ง`);
+      const lq = this.lastQ(); if (lq) ins.push(`การปรับราคาไตรมาสล่าสุด (${this.QN[lq.q]} ปี ${this.be(lq.y)}): ${this.n(lq.list.length)} รายการ — ขึ้น ${this.n(lq.up)} · ลง ${this.n(lq.dn)} · เฉลี่ย ${this.p1(lq.avg)}`);
+      if (S.C.length) ins.push(`งาน GO ยกเลิก ${this.n(S.C.length)} รายการ แยกออกจากยอดงาน GO แล้ว`);
+      /* แนวโน้มรายปี (ไม่ขึ้นกับตัวกรองปี) */
+      const yrs = D.allYears.slice(-8), Rall = this.R({ year: 'all' }), Eall = this.E({ year: 'all' });
+      const byY = k => yrs.map(yy => Rall.filter(x => x.y === yy && x.st === k).length);
+      const evY = yrs.map(yy => Eall.filter(e => e.y === yy && (e.st === 'up' || e.st === 'down')).length);
+      const trend = this.chart('g4cTrend', { type: 'line', h: 260, label: 'แนวโน้มงาน GO รายปี', data: { labels: yrs.map(v => v + 543), datasets: [
+        { label: 'งาน GO', data: byY('active'), borderColor: this.PAL[0], backgroundColor: this.PAL[0], tension: .25, pointRadius: 4 },
+        { label: 'ยกเลิก', data: byY('cancel'), borderColor: this.PAL[6], backgroundColor: this.PAL[6], tension: .25, pointRadius: 3 },
+        { label: 'ปรับราคา (ครั้ง)', data: evY, borderColor: this.PAL[2], backgroundColor: this.PAL[2], tension: .25, pointRadius: 3, borderDash: [5, 4] }] },
+        options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: {} } } },
+        (i, di) => { const yy = yrs[i]; if (di === 2) this.drill('ปรับราคา ปี ' + this.be(yy), Eall.filter(e => e.y === yy && (e.st === 'up' || e.st === 'down')), 'ev'); else this.drill((di ? 'ยกเลิก' : 'งาน GO') + ' ปี ' + this.be(yy), Rall.filter(x => x.y === yy && x.st === (di ? 'cancel' : 'active'))); });
+      const wk = this.top(S.A, 'work'), wTop = wk.slice(0, 7), wRest = wk.slice(7).flatMap(x => x[1]);
+      const wl = wTop.map(x => x[0]).concat(wRest.length ? ['อื่น ๆ'] : []), wd = wTop.map(x => x[1].length).concat(wRest.length ? [wRest.length] : []);
+      const donut = this.chart('g4cWork', { type: 'doughnut', h: 260, label: 'สัดส่วนประเภทงาน', data: { labels: wl, datasets: [{ data: wd, backgroundColor: this.PAL, borderWidth: 1 }] }, options: { cutout: '58%', plugins: { legend: { position: 'right' } } } },
+        i => this.drill('ประเภทงาน ' + wl[i], i < wTop.length ? wTop[i][1] : wRest));
+      const tcs = this.top(S.A, 'cus', 10);
+      const cbar = this.hbar('g4cCus', tcs.map(x => x[0]), tcs.map(x => x[1].length), i => this.drill('ลูกค้า ' + tcs[i][0], tcs[i][1]));
+      const yoy = P ? this.card('เปรียบเทียบกับปีก่อนหน้า', `ปี ${this.be(y)} เทียบกับปี ${this.be(py)} · ตัวกรองเดียวกัน`, this.tbl([['ตัวชี้วัด', r => r[0]], ['ปี ' + this.be(py), r => this.n(r[2]), 'r'], ['ปี ' + this.be(y), r => `<b>${this.n(r[1])}</b>`, 'r'], ['เพิ่ม/ลด', r => `<span class="g4-d ${r[1] > r[2] ? 'up2' : r[1] < r[2] ? 'dn2' : ''}">${r[1] > r[2] ? '+' : ''}${this.n(r[1] - r[2])}</span>`, 'r'], ['%', r => this.p1(r[2] ? (r[1] - r[2]) / r[2] * 100 : null), 'r']],
+        [['งาน GO', S.go, P.go], ['ลูกค้า', S.cus, P.cus], ['Model', S.model, P.model], ['Maker', S.maker, P.maker], ['Part No.', S.part, P.part], ['ยกเลิก', S.C.length, P.C.length], ['ปรับราคา', S.adj.length, P.adj.length]])) : '';
+      return `<div class="g4-kpis">${kp.join('')}</div>
+        ${this.card('Executive Summary', 'ข้อความสรุปอัตโนมัติจากข้อมูลจริง · กดคำที่ขีดเส้นใต้เพื่อดูรายการต้นทาง', `<ul class="g4-ins">${ins.map(t => `<li>${t}</li>`).join('')}</ul>`, 'wide')}
+        <div class="g4-grid2">${this.card('แนวโน้มรายปี', 'งาน GO · ยกเลิก · ปรับราคา (ตัวกรองเดียวกัน ทุกปี) · กดจุดเพื่อดูรายการ', trend)}${this.card('สัดส่วนประเภทงาน GO', yl, donut)}</div>
+        <div class="g4-grid2">${this.card('Top 10 ลูกค้า (จำนวนงาน GO)', yl, cbar)}${yoy || this.card('เปรียบเทียบกับปีก่อนหน้า', '', '<p class="g4-note">เลือกปีที่มีข้อมูลปีก่อนหน้า เพื่อดูการเปรียบเทียบ</p>')}</div>`;
+    },
+    lastQ() {
+      const E = this.db().ev.filter(e => (e.st === 'up' || e.st === 'down') && e.y && this.pass(e, { ev: true, noTime: true }));
+      if (!E.length) return null;
+      let best = null; E.forEach(e => { const k = e.y * 10 + e.q; if (!best || k > best) best = k; });
+      const y = Math.floor(best / 10), q = best % 10, list = E.filter(e => e.y === y && e.q === q), pc = list.filter(e => e.pct != null);
+      return { y, q, list, up: list.filter(e => e.st === 'up').length, dn: list.filter(e => e.st === 'down').length, avg: pc.length ? pc.reduce((s, e) => s + e.pct, 0) / pc.length : null };
+    },
+
+    /* ═════════ 2) CUSTOMER ANALYSIS ═════════ */
+    cusRows(R, prevR) {
+      const A = R.filter(x => x.st === 'active'), tot = A.length, G = this.grp(A.filter(x => x.cus), 'cus');
+      const pg = prevR ? this.grp(prevR.filter(x => x.st === 'active' && x.cus), 'cus') : null;
+      return [...G].map(([c, l]) => ({ c, l, go: l.length, model: this.uq(l, 'model').size, maker: this.uq(l, 'maker').size, part: this.uq(l, 'partNo').size, works: [...this.uq(l, 'work')], share: tot ? l.length / tot * 100 : 0, prev: pg ? (pg.get(c) || []).length : null }))
+        .sort((a, b) => b.go - a.go || this.cmpTh(a.c, b.c));
+    },
+    pCustomer(D) {
+      const y = this.yearSel(), py = y !== 'all' && D.allYears.includes(y - 1) ? y - 1 : null;
+      const R = this.R(), rows = this.cusRows(R, py ? this.R({ year: py }) : null), q = (this.q.cus || '').toUpperCase();
+      const list = q ? rows.filter(r => r.c.includes(q)) : rows;
+      const top = rows.slice(0, 15);
+      const chart = this.hbar('g4cCus15', top.map(r => r.c), top.map(r => r.go), i => this.selCus(top[i].c), this.PAL[0], 15 * 26 + 40);
+      const cols = [['#', (r, i) => i + 1, 'r'], ['ลูกค้า', r => `<b>${esc(r.c)}</b>`], ['จำนวน GO', r => this.dlink(this.n(r.go), r.l, 'rows', 'ลูกค้า ' + r.c), 'r'], ['Model', r => this.n(r.model), 'r'], ['Maker', r => this.n(r.maker), 'r'], ['Part No.', r => this.n(r.part), 'r'],
+        ['ประเภทงานที่ใช้', r => r.works.slice(0, 4).map(w => this.chip(w)).join(' ') + (r.works.length > 4 ? ` <small>+${r.works.length - 4}</small>` : '')], ['สัดส่วน', r => r.share.toFixed(1) + '%', 'r']]
+        .concat(py ? [['ปี ' + this.be(py), r => this.n(r.prev), 'r'], ['เทียบปีก่อน', r => r.prev ? `<span class="g4-d ${r.go >= r.prev ? 'up2' : 'dn2'}">${this.p1((r.go - r.prev) / r.prev * 100)}</span>` : (r.go ? '<span class="g4-chip c">ใหม่</span>' : '—'), 'r']] : []);
+      const sel = this.sel.cus && rows.find(r => r.c === this.sel.cus);
+      return `<div class="g4-grid2">${this.card('Top 15 ลูกค้าที่มีงาน GO สูงสุด', 'กดแท่งเพื่อดูรายละเอียดลูกค้า', chart)}
+        ${this.card('สรุป', '', `<div class="g4-kpis s">${this.kpi('ลูกค้าที่มีงาน GO', this.n(rows.length))}${this.kpi('งาน GO รวม', this.n(rows.reduce((s, r) => s + r.go, 0)))}${this.kpi('ลูกค้ารายใหญ่สุด', rows[0] ? esc(rows[0].c) : '—', rows[0] ? this.n(rows[0].go) + ' รายการ · ' + rows[0].share.toFixed(1) + '%' : '')}${this.kpi('Top 3 รวมกัน', rows.length ? rows.slice(0, 3).reduce((s, r) => s + r.share, 0).toFixed(1) + '%' : '—', 'ของงาน GO ทั้งหมด')}</div>
+          ${R.filter(x => x.st === 'active' && !x.cus).length ? `<p class="g4-note">มีงาน GO ${this.dlink(this.n(R.filter(x => x.st === 'active' && !x.cus).length), R.filter(x => x.st === 'active' && !x.cus), 'rows', 'งาน GO ที่ไม่มีรหัสลูกค้า')} รายการที่ไม่มีรหัสลูกค้า (ไม่นับในตารางนี้ ดูหน้า Data Validation)</p>` : ''}`)}</div>
+        ${sel ? this.cusDetail(sel, R) : ''}
+        ${this.card('รายชื่อลูกค้าทั้งหมดที่มีงาน GO', 'กดแถวเพื่อดูรายละเอียด · กดตัวเลขเพื่อดูรายการต้นทาง', this.tbl(cols, list, { click: r => `GWX.selCus(${this.ja(r.c)})`, rowCls: r => r.c === this.sel.cus ? 'on' : '' }), 'wide',
+          `<input type="search" class="g4-search" placeholder="ค้นหาลูกค้า" value="${esc(this.q.cus || '')}" oninput="GWX.q.cus=this.value;clearTimeout(GWX._qt);GWX._qt=setTimeout(()=>GWX.render(),250)"><button class="ex-btn ghost" onclick="GWX.expAgg('cus')">⬇ Excel</button>`)}`;
+    },
+    selCus(c) { this.sel.cus = this.sel.cus === c ? null : c; this.render(); if (this.sel.cus) setTimeout(() => { const el = $('#g4CusDetail'); el && el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); },
+    cusDetail(r, R) {
+      const L = r.l, E = this.E().filter(e => e.cus === r.c);
+      const ms = [...this.grp(L, x => x.model || '(ไม่ระบุ Model)')].sort((a, b) => b[1].length - a[1].length);
+      const parts = [...this.grp(L, 'partNo')].sort((a, b) => b[1].length - a[1].length);
+      return `<section class="g4-card wide g4-detail" id="g4CusDetail"><header><div><h3>ลูกค้า ${esc(r.c)} — รายละเอียด</h3><p>${this.n(r.go)} งาน GO · ${this.n(r.model)} Model · ${this.n(r.maker)} Maker · ${this.n(r.part)} Part No.</p></div><div class="g4-tools"><button class="ex-btn ghost" onclick="GWX.selCus(${this.ja(r.c)})">✕ ปิด</button></div></header>
+        <div class="g4-grid2">
+          <div><h4 class="g4-h4">1–4) Model · จำนวน GO · ประเภทงาน · Maker</h4>${this.tbl([['Model', m => `<b>${esc(m[0])}</b>`], ['GO', m => this.dlink(this.n(m[1].length), m[1], 'rows', `${r.c} · Model ${m[0]}`), 'r'], ['ประเภทงาน', m => [...this.uq(m[1], 'work')].map(w => this.chip(w)).join(' ')], ['Maker', m => [...this.uq(m[1], 'maker')].slice(0, 4).map(esc).join(', ') + (this.uq(m[1], 'maker').size > 4 ? ' …' : '')]], ms, { limit: 60, tall: true })}</div>
+          <div><h4 class="g4-h4">5) Part No.</h4>${this.tbl([['Part No.', p => `<b>${esc(p[0])}</b>`], ['Part Name', p => esc(p[1][0].partName)], ['Model', p => esc(p[1][0].model)], ['GO', p => this.dlink(this.n(p[1].length), p[1], 'rows', 'Part ' + p[0]), 'r']], parts, { limit: 60, tall: true })}</div>
+        </div>
+        <h4 class="g4-h4">6) ประวัติการปรับราคา (${this.n(E.length)} รายการ)</h4>${this.tbl(this.EVCOLS(), E.sort((a, b) => ((b.date || {}).ts || 0) - ((a.date || {}).ts || 0)), { limit: 100, click: e => `GWX.evInfo('${e.id}')` })}</section>`;
+    },
+    expAgg(kind) {
+      const R = this.R(), y = this.yearSel(), D = this.db(), py = y !== 'all' && D.allYears.includes(y - 1) ? y - 1 : null;
+      if (kind === 'cus') { const rows = this.cusRows(R, py ? this.R({ year: py }) : null); return this.exportAOA([['ลูกค้า', 'จำนวน GO', 'Model', 'Maker', 'Part No.', 'ประเภทงาน', 'สัดส่วน %', py ? 'GO ปี ' + this.be(py) : '']].concat(rows.map(r => [r.c, r.go, r.model, r.maker, r.part, r.works.join(', '), +r.share.toFixed(2), r.prev == null ? '' : r.prev])), 'ลูกค้า', 'xlsx'); }
+      if (kind === 'model') { const rows = this.modelRows(R); return this.exportAOA([['Model', 'ลูกค้า', 'ประเภทงาน', 'จำนวน GO', 'Maker', 'Part No.', 'Volume รวม', 'ปีที่มี GO']].concat(rows.map(r => [r.m, r.cus.join(', '), r.works.join(', '), r.go, r.maker, r.part, r.vol, r.years.map(v => v + 543).join(', ')])), 'Model', 'xlsx'); }
+      if (kind === 'maker') { const rows = this.makerRows(R, this.E()); return this.exportAOA([['Maker', 'จำนวน GO', 'ลูกค้า', 'Model', 'Part No.', 'ปรับขึ้น', 'ปรับลง', 'ไม่เปลี่ยน', 'ข้อมูลไม่ครบ', '% เฉลี่ย', 'ผลต่างราคารวม (บาท/ชิ้น)', 'ผลต่าง × Volume']].concat(rows.map(r => [r.mk, r.go, r.cus, r.model, r.part, r.up, r.dn, r.same, r.inc, r.avg == null ? '' : +r.avg.toFixed(2), +r.diff.toFixed(4), Math.round(r.val)])), 'Maker', 'xlsx'); }
+      if (kind === 'work') { const rows = this.workRows(R); return this.exportAOA([['ประเภทงาน', 'จำนวน GO', 'Model', 'ลูกค้า', 'Maker', 'Part No.', '% ของ GO']].concat(rows.map(r => [r.w, r.go, r.model, r.cus, r.maker, r.part, +r.share.toFixed(2)])), 'ประเภทงาน', 'xlsx'); }
+    },
+
+    /* ═════════ 3) MODEL BY CUSTOMER ═════════ */
+    pMbc(D) {
+      const y = this.yearSel(), R = this.R(), A = R.filter(x => x.st === 'active' && x.model), q = (this.q.mbc || '').toUpperCase();
+      const byC = [...this.grp(A.filter(x => x.cus), 'cus')].sort((a, b) => b[1].length - a[1].length);
+      const cards = byC.filter(([c]) => !q || c.includes(q)).map(([c, l]) => {
+        const ms = [...this.grp(l, 'model')].sort((a, b) => b[1].length - a[1].length);
+        return `<div class="g4-mbc"><header><b>CUSTOMER: ${esc(c)}</b><span>${this.n(ms.length)} Model · ${this.n(l.length)} GO · ${this.n(this.uq(l, 'maker').size)} Maker · ${this.n(this.uq(l, 'partNo').size)} Part</span></header>
+          <div class="g4-mchips">${ms.slice(0, 40).map(([m, ml]) => `<button onclick="GWX.dr('${this.reg(ml, 'rows', `${c} · Model ${m}`)}')" title="${esc([...this.uq(ml, 'work')].join(', '))} · ${this.uq(ml, 'maker').size} Maker · ${this.uq(ml, 'partNo').size} Part"><b>${esc(m)}</b> = ${this.n(ml.length)}</button>`).join('')}${ms.length > 40 ? `<button onclick="GWX.dr('${this.reg(l, 'rows', 'ลูกค้า ' + c)}')">+ อีก ${ms.length - 40} Model</button>` : ''}</div></div>`;
+      }).join('');
+      /* รายงานเพิ่มเติม */
+      const MG = [...this.grp(A, 'model')].map(([m, l]) => ({ m, l, go: l.length, cus: [...this.uq(l, 'cus')], maker: this.uq(l, 'maker').size, part: this.uq(l, 'partNo').size, works: [...this.uq(l, 'work')] }));
+      const top15 = MG.slice().sort((a, b) => b.go - a.go).slice(0, 15);
+      const most = MG.slice().sort((a, b) => b.cus.length - a.cus.length || b.go - a.go).slice(0, 15);
+      const single = MG.filter(r => r.cus.length === 1), shared = MG.filter(r => r.cus.length > 1).sort((a, b) => b.cus.length - a.cus.length);
+      const newM = y === 'all' ? [] : MG.filter(r => D.first.model.get(r.m) === y);
+      const had = y === 'all' ? [] : [...this.grp(this.R({ year: 'all' }).filter(x => x.st === 'active' && x.model && x.y && x.y < y), 'model')].filter(([m]) => !MG.some(r => r.m === m));
+      const mcol = [['Model', r => `<b>${esc(r.m)}</b>`], ['GO', r => this.dlink(this.n(r.go), r.l, 'rows', 'Model ' + r.m), 'r'], ['ลูกค้า', r => this.n(r.cus.length), 'r'], ['Maker', r => this.n(r.maker), 'r'], ['Part', r => this.n(r.part), 'r'], ['ประเภทงาน', r => r.works.slice(0, 3).map(w => this.chip(w)).join(' ')]];
+      /* Heatmap Model x Customer */
+      const hc = byC.slice(0, 12).map(x => x[0]), hm = top15.slice(0, 20).map(r => r.m);
+      const cell = (m, c) => A.filter(x => x.model === m && x.cus === c);
+      let mx = 1; const H = hm.map(m => hc.map(c => { const l = cell(m, c); mx = Math.max(mx, l.length); return l; }));
+      const heat = `<div class="g4-scroll"><table class="g4-heat"><thead><tr><th>Model \\ ลูกค้า</th>${hc.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${hm.map((m, i) => `<tr><th>${esc(m)}</th>${H[i].map((l, j) => l.length ? `<td style="--a:${(.12 + .88 * l.length / mx).toFixed(2)};color:${l.length / mx > .45 ? '#fff' : '#1B2A44'}" onclick="GWX.dr('${this.reg(l, 'rows', `${hc[j]} · Model ${m}`)}')" title="${esc(hc[j])} · ${esc(m)}: ${l.length} GO">${l.length}</td>` : '<td class="z"></td>').join('')}</tr>`).join('')}</tbody></table></div>`;
+      return `${this.card('Heatmap Model × Customer', `Top ${hm.length} Model × Top ${hc.length} ลูกค้า (จำนวนงาน GO) · กดช่องเพื่อดูรายการ`, heat, 'wide')}
+        <div class="g4-grid2">${this.card('Top 15 Model ที่มีงาน GO มากที่สุด', '', this.hbar('g4cM15', top15.map(r => r.m), top15.map(r => r.go), i => this.drill('Model ' + top15[i].m, top15[i].l), this.PAL[1], 15 * 26 + 40))}
+          ${this.card('Model ที่มีลูกค้าใช้งานมากที่สุด', '', this.tbl([['Model', r => `<b>${esc(r.m)}</b>`], ['ลูกค้า', r => `<b>${r.cus.length}</b> <small>${esc(r.cus.join(', '))}</small>`], ['GO', r => this.dlink(this.n(r.go), r.l, 'rows', 'Model ' + r.m), 'r']], most))}</div>
+        <div class="g4-kpis">${this.kpi('Model ทั้งหมด', this.n(MG.length), 'มีงาน GO ตามตัวกรอง')}${this.kpi('ใช้งานลูกค้ารายเดียว', this.n(single.length), this.share(single.length, MG.length), single.flatMap(r => r.l), 'rows', 'Model ที่มีลูกค้ารายเดียว')}${this.kpi('ใช้ร่วมกันหลายลูกค้า', this.n(shared.length), this.share(shared.length, MG.length), shared.flatMap(r => r.l), 'rows', 'Model ที่ใช้ร่วมกันหลายลูกค้า')}${this.kpi('Model ใหม่ในปีที่เลือก', y === 'all' ? '—' : this.n(newM.length), 'ไม่เคยมี GO ก่อนปีนี้', newM.flatMap(r => r.l), 'rows', 'Model ใหม่', 'good')}${this.kpi('Model ที่ไม่มีงาน GO ในปีนี้', y === 'all' ? '—' : this.n(had.length), 'เคยมี GO ในปีก่อน ๆ', had.flatMap(x => x[1]), 'rows', 'Model ที่ไม่มี GO ในปีที่เลือก (รายการปีก่อน)', 'warn')}</div>
+        <div class="g4-grid2">${this.card('Model ที่ใช้ร่วมกันหลายลูกค้า', `${this.n(shared.length)} Model`, this.tbl(mcol.concat([['ลูกค้าที่ใช้', r => esc(r.cus.join(', '))]]), shared, { limit: 50, tall: true }))}
+          ${this.card('Model ใหม่ในปีที่เลือก', y === 'all' ? 'เลือกปีเพื่อดู' : `${this.n(newM.length)} Model`, this.tbl(mcol.concat([['ลูกค้า', r => esc(r.cus.join(', '))]]), newM.sort((a, b) => b.go - a.go), { limit: 50, tall: true }))}</div>
+        ${this.card('Model แยกตามลูกค้า', `${this.n(byC.length)} ลูกค้า · กด Model เพื่อดูรายการ GO และ Part No. จริง`, `<div class="g4-mbcs">${cards || '<p class="g4-note">ไม่พบข้อมูล</p>'}</div>`, 'wide',
+          `<input type="search" class="g4-search" placeholder="ค้นหาลูกค้า" value="${esc(this.q.mbc || '')}" oninput="GWX.q.mbc=this.value;clearTimeout(GWX._qt);GWX._qt=setTimeout(()=>GWX.render(),250)">`)}`;
+    },
+
+    /* ═════════ 4) GO WORK CATEGORY ═════════ */
+    workRows(R) {
+      const A = R.filter(x => x.st === 'active'), tot = A.length;
+      return [...this.grp(A, x => x.work || '(ไม่ระบุ)')].map(([w, l]) => ({ w, l, go: l.length, model: this.uq(l, 'model').size, cus: this.uq(l, 'cus').size, maker: this.uq(l, 'maker').size, part: this.uq(l, 'partNo').size, share: tot ? l.length / tot * 100 : 0 })).sort((a, b) => b.go - a.go);
+    },
+    pCategory(D) {
+      const R = this.R(), rows = this.workRows(R), top = rows.slice(0, 15);
+      const yrs = D.allYears.slice(-6), Rall = this.R({ year: 'all' }).filter(x => x.st === 'active'), wk = rows.slice(0, 8).map(r => r.w);
+      const stacked = this.chart('g4cWorkY', { type: 'bar', h: 300, label: 'ประเภทงานรายปี', data: { labels: yrs.map(v => v + 543), datasets: wk.map((w, i) => ({ label: w, data: yrs.map(yy => Rall.filter(x => x.y === yy && (x.work || '(ไม่ระบุ)') === w).length), backgroundColor: this.PAL[i % this.PAL.length] })).concat([{ label: 'อื่น ๆ', data: yrs.map(yy => Rall.filter(x => x.y === yy && !wk.includes(x.work || '(ไม่ระบุ)')).length), backgroundColor: '#C5CCD8' }]) },
+        options: { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { position: 'bottom' } } } },
+        (i, di) => { const yy = yrs[i], w = wk[di]; this.drill(`${w || 'อื่น ๆ'} · ปี ${this.be(yy)}`, Rall.filter(x => x.y === yy && (w ? (x.work || '(ไม่ระบุ)') === w : !wk.includes(x.work || '(ไม่ระบุ)')))); });
+      const sel = this.sel.work && rows.find(r => r.w === this.sel.work);
+      const cols = [['ประเภทงาน', r => `<b>${esc(r.w)}</b>`], ['จำนวน GO', r => this.dlink(this.n(r.go), r.l, 'rows', 'ประเภทงาน ' + r.w), 'r'], ['Model', r => this.n(r.model), 'r'], ['ลูกค้า', r => this.n(r.cus), 'r'], ['Maker', r => this.n(r.maker), 'r'], ['Part No.', r => this.n(r.part), 'r'], ['% ของ GO', r => `<div class="g4-bar"><i style="width:${Math.min(100, r.share * 2.5)}%"></i><span>${r.share.toFixed(1)}%</span></div>`, 'r']];
+      return `<div class="g4-grid2">${this.card('จำนวนงาน GO ตามประเภทงาน', 'เรียงจากมากไปน้อย · กดแท่งเพื่อดูรายละเอียด', this.hbar('g4cWorkH', top.map(r => r.w), top.map(r => r.go), i => this.selWork(top[i].w), this.PAL[0], top.length * 26 + 40))}
+          ${this.card('ประเภทงานรายปี (Stacked)', 'Top 8 ประเภท · ปีล่าสุด 6 ปี (ตัวกรองเดียวกัน)', stacked)}</div>
+        ${sel ? this.workDetail(sel) : ''}
+        ${this.card('ประเภทงาน GO ทั้งหมด', `${this.n(rows.length)} ประเภท ตามข้อมูลจริงในระบบ · กดแถวเพื่อดูลูกค้า / Model / Maker / Part`, this.tbl(cols, rows, { click: r => `GWX.selWork(${this.ja(r.w)})`, rowCls: r => r.w === this.sel.work ? 'on' : '' }), 'wide', `<button class="ex-btn ghost" onclick="GWX.expAgg('work')">⬇ Excel</button>`)}`;
+    },
+    selWork(w) { this.sel.work = this.sel.work === w ? null : w; this.render(); if (this.sel.work) setTimeout(() => { const el = $('#g4WorkDetail'); el && el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); },
+    workDetail(r) {
+      const L = r.l, by = k => [...this.grp(L.filter(x => x[k]), k)].sort((a, b) => b[1].length - a[1].length);
+      const mini = (h, k) => this.tbl([[h, x => `<b>${esc(x[0])}</b>`], ['GO', x => this.dlink(this.n(x[1].length), x[1], 'rows', `${r.w} · ${x[0]}`), 'r']], by(k), { limit: 40, tall: true });
+      const mc = [...this.grp(L.filter(x => x.model), x => x.cus + '|' + x.model)].map(([k, l]) => ({ c: k.split('|')[0], m: k.split('|')[1], l })).sort((a, b) => b.l.length - a.l.length);
+      return `<section class="g4-card wide g4-detail" id="g4WorkDetail"><header><div><h3>ประเภทงาน ${esc(r.w)}</h3><p>${this.n(r.go)} GO · ${this.n(r.cus)} ลูกค้า · ${this.n(r.model)} Model · ${this.n(r.maker)} Maker · ${this.n(r.part)} Part No.</p></div><div class="g4-tools"><button class="ex-btn ghost" onclick="GWX.selWork(${this.ja(r.w)})">✕ ปิด</button></div></header>
+        <div class="g4-grid4"><div><h4 class="g4-h4">ลูกค้า</h4>${mini('ลูกค้า', 'cus')}</div><div><h4 class="g4-h4">Model</h4>${mini('Model', 'model')}</div><div><h4 class="g4-h4">Maker</h4>${mini('Maker', 'maker')}</div><div><h4 class="g4-h4">Part No.</h4>${mini('Part No.', 'partNo')}</div></div>
+        <h4 class="g4-h4">ระดับลูกค้า × Model</h4>${this.tbl([['ลูกค้า', x => esc(x.c || '—')], ['Model', x => `<b>${esc(x.m)}</b>`], ['GO', x => this.dlink(this.n(x.l.length), x.l, 'rows', `${r.w} · ${x.c} · ${x.m}`), 'r'], ['Maker', x => esc([...this.uq(x.l, 'maker')].join(', '))]], mc, { limit: 60, tall: true })}</section>`;
+    },
+
+    /* ═════════ 5) MODEL ANALYSIS ═════════ */
+    modelRows(R) {
+      return [...this.grp(R.filter(x => x.st === 'active'), x => x.model || '(ไม่ระบุ)')].map(([m, l]) => ({ m, l, go: l.length, cus: [...this.uq(l, 'cus')], works: [...this.uq(l, 'work')], maker: this.uq(l, 'maker').size, part: this.uq(l, 'partNo').size, vol: l.reduce((s, x) => s + (x.vol || 0), 0), years: [...this.uq(l, 'y')].sort() })).sort((a, b) => b.go - a.go || this.cmpTh(a.m, b.m));
+    },
+    pModel(D) {
+      const R = this.R(), rows = this.modelRows(R), q = (this.q.model || '').toUpperCase(), list = q ? rows.filter(r => r.m.includes(q)) : rows;
+      const per = 100, pages = Math.max(1, Math.ceil(list.length / per)); if (this.page > pages) this.page = pages;
+      const cols = [['Model', r => `<b>${esc(r.m)}</b>`], ['ลูกค้าที่ใช้', r => esc(r.cus.join(', ') || '—')], ['ประเภทงาน GO', r => r.works.slice(0, 3).map(w => this.chip(w)).join(' ') + (r.works.length > 3 ? ` <small>+${r.works.length - 3}</small>` : '')], ['จำนวน GO', r => this.dlink(this.n(r.go), r.l, 'rows', 'Model ' + r.m), 'r'], ['Maker', r => this.n(r.maker), 'r'], ['Part No.', r => this.n(r.part), 'r'], ['Volume รวม', r => this.n(r.vol), 'r'], ['ปีที่มี GO', r => r.years.map(v => v + 543).join(', ')]];
+      return `<div class="g4-kpis">${this.kpi('Model ทั้งหมด', this.n(rows.length), 'มีงาน GO ตามตัวกรอง')}${this.kpi('งาน GO', this.n(rows.reduce((s, r) => s + r.go, 0)))}${this.kpi('Volume รวม', this.n(rows.reduce((s, r) => s + r.vol, 0)), 'จากแถวที่มี Volume')}${this.kpi('Model ที่ไม่ระบุ', this.n((rows.find(r => r.m === '(ไม่ระบุ)') || { go: 0 }).go), 'แถว GO ที่ไม่มี Model', (rows.find(r => r.m === '(ไม่ระบุ)') || {}).l, 'rows', 'งาน GO ที่ไม่มี Model', 'warn')}</div>
+        ${this.card('Model Master Analysis', 'กรองตามลูกค้า / ประเภทงาน / Maker / ปี ได้จากตัวกรองกลางด้านบน · กดแถวเพื่อดูรายการ GO ทั้งหมดของ Model', this.tbl(cols, list.slice((this.page - 1) * per, this.page * per), { click: r => `GWX.dr('${this.reg(r.l, 'rows', 'Model ' + r.m)}')` }) + this.pager(list.length, per), 'wide',
+          `<input type="search" class="g4-search" placeholder="ค้นหา Model" value="${esc(this.q.model || '')}" oninput="GWX.q.model=this.value;GWX.page=1;clearTimeout(GWX._qt);GWX._qt=setTimeout(()=>GWX.render(),250)"><button class="ex-btn ghost" onclick="GWX.expAgg('model')">⬇ Excel</button>`)}`;
+    },
+    pager(total, per) {
+      const pages = Math.ceil(total / per); if (pages <= 1) return `<div class="g4-foot">${this.n(total)} รายการ</div>`;
+      return `<div class="g4-foot">แสดง ${this.n((this.page - 1) * per + 1)}–${this.n(Math.min(total, this.page * per))} จาก ${this.n(total)} <span class="g4-pg"><button ${this.page <= 1 ? 'disabled' : ''} onclick="GWX.page--;GWX.render()">‹ ก่อนหน้า</button> หน้า ${this.page}/${pages} <button ${this.page >= pages ? 'disabled' : ''} onclick="GWX.page++;GWX.render()">ถัดไป ›</button></span></div>`;
+    },
+
+    /* ═════════ 6) MAKER ANALYSIS ═════════ */
+    makerRows(R, E) {
+      const A = R.filter(x => x.st === 'active'), GA = this.grp(A.filter(x => x.maker), 'maker'), GE = this.grp(E, 'maker');
+      const names = new Set([...GA.keys(), ...GE.keys()]);
+      return [...names].map(mk => {
+        const l = GA.get(mk) || [], e = GE.get(mk) || [], ud = e.filter(v => v.st === 'up' || v.st === 'down'), pc = ud.filter(v => v.pct != null);
+        return { mk, l, e, go: l.length, cus: this.uq(l, 'cus').size, model: this.uq(l, 'model').size, part: this.uq(l, 'partNo').size, up: e.filter(v => v.st === 'up').length, dn: e.filter(v => v.st === 'down').length, same: e.filter(v => v.st === 'same').length, inc: e.filter(v => v.st === 'incomplete').length,
+          adj: ud.length, avg: pc.length ? pc.reduce((s, v) => s + v.pct, 0) / pc.length : null, diff: ud.reduce((s, v) => s + (v.diff || 0), 0), val: ud.reduce((s, v) => s + (v.diff || 0) * (v.vol || 0), 0), volMiss: ud.filter(v => !v.vol).length };
+      }).sort((a, b) => b.adj - a.adj || b.go - a.go);
+    },
+    pMaker(D) {
+      const R = this.R(), E = this.E(), rows = this.makerRows(R, E), top = rows.filter(r => r.adj).slice(0, 15), q = (this.q.maker || '').toUpperCase();
+      const list = q ? rows.filter(r => r.mk.toUpperCase().includes(q)) : rows;
+      const chart = this.chart('g4cMk15', { type: 'bar', h: Math.max(180, top.length * 28 + 50), label: 'Top 15 Maker ปรับราคา', data: { labels: top.map(r => r.mk), datasets: [{ label: 'ปรับขึ้น', data: top.map(r => r.up), backgroundColor: '#C0504D' }, { label: 'ปรับลง', data: top.map(r => r.dn), backgroundColor: '#2F8F6E' }] },
+        options: { indexAxis: 'y', scales: { x: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }, y: { stacked: true, ticks: { autoSkip: false } } }, plugins: { legend: { position: 'bottom' } } } },
+        (i, di) => this.drill(`${top[i].mk} · ${di ? 'ปรับลง' : 'ปรับขึ้น'}`, top[i].e.filter(v => v.st === (di ? 'down' : 'up')), 'ev'));
+      const cols = [['Maker', r => `<b>${esc(r.mk)}</b>`], ['งาน GO', r => this.dlink(this.n(r.go), r.l, 'rows', 'Maker ' + r.mk), 'r'], ['ลูกค้า', r => this.n(r.cus), 'r'], ['Model', r => this.n(r.model), 'r'], ['Part No.', r => this.n(r.part), 'r'],
+        ['ปรับขึ้น', r => r.up ? this.dlink(`<span class="g4-d up">${this.n(r.up)}</span>`, r.e.filter(v => v.st === 'up'), 'ev', r.mk + ' · ปรับขึ้น') : '0', 'r'], ['ปรับลง', r => r.dn ? this.dlink(`<span class="g4-d dn">${this.n(r.dn)}</span>`, r.e.filter(v => v.st === 'down'), 'ev', r.mk + ' · ปรับลง') : '0', 'r'],
+        ['% เฉลี่ย', r => r.avg == null ? '—' : `<span class="g4-d ${r.avg > 0 ? 'up' : r.avg < 0 ? 'dn' : ''}">${this.p1(r.avg)}</span>`, 'r'], ['ผลต่างราคารวม', r => r.adj ? this.money(r.diff) : '—', 'r'], ['ผลต่าง × Volume', r => r.adj ? this.n(r.val) + (r.volMiss ? ` <small title="ไม่มี Volume ${r.volMiss} รายการ ไม่นำมาคูณ">*</small>` : '') : '—', 'r']];
+      return `<div class="g4-kpis">${this.kpi('Maker ที่มีงาน GO', this.n(rows.filter(r => r.go).length))}${this.kpi('Maker ที่ปรับราคา', this.n(rows.filter(r => r.adj).length), `จาก ${this.n(rows.length)} Maker`)}${this.kpi('ปรับขึ้น', this.n(rows.reduce((s, r) => s + r.up, 0)), '', E.filter(e => e.st === 'up'), 'ev', 'ปรับขึ้นทั้งหมด', 'bad')}${this.kpi('ปรับลง', this.n(rows.reduce((s, r) => s + r.dn, 0)), '', E.filter(e => e.st === 'down'), 'ev', 'ปรับลงทั้งหมด', 'good')}</div>
+        ${this.card('Top 15 Maker ตามจำนวนรายการปรับราคา', 'กดแท่งเพื่อดูประวัติ', chart, 'wide')}
+        ${this.card('Maker ทั้งหมดที่เกี่ยวข้องกับ GO WORK', 'กดแถวเพื่อดูประวัติการปรับราคาและ Part No. · ผลต่าง × Volume = ผลต่างราคาต่อชิ้น × Volume ของแถวราคาใหม่ (เฉพาะแถวที่มี Volume)', this.tbl(cols, list, { click: r => `GWX.makerInfo(${this.ja(r.mk)})` }), 'wide',
+          `<input type="search" class="g4-search" placeholder="ค้นหา Maker" value="${esc(this.q.maker || '')}" oninput="GWX.q.maker=this.value;clearTimeout(GWX._qt);GWX._qt=setTimeout(()=>GWX.render(),250)"><button class="ex-btn ghost" onclick="GWX.expAgg('maker')">⬇ Excel</button>`)}`;
+    },
+    makerInfo(mk) {
+      const R = this.R(), E = this.E(), r = this.makerRows(R, E).find(x => x.mk === mk); if (!r) return;
+      const parts = [...this.grp(r.l, 'partNo')].sort((a, b) => b[1].length - a[1].length);
+      const key = 'mk' + Date.now(); this._dl[key] = { list: r.e, kind: 'ev' };
+      openModal({ wide: true, title: 'Maker ' + mk, sub: `${this.n(r.go)} งาน GO · ${this.n(r.adj)} ครั้งที่ปรับราคา · ${this.filterTxt().join(' · ')}`,
+        body: `<h4 class="g4-h4">ประวัติการปรับราคาทั้งหมด (${this.n(r.e.length)})</h4>${this.tbl(this.EVCOLS(), r.e.slice().sort((a, b) => ((b.date || {}).ts || 0) - ((a.date || {}).ts || 0)), { limit: 300, tall: true, click: e => `GWX.evInfo('${e.id}')` })}
+          <h4 class="g4-h4">Part No. ของ Maker นี้ (${this.n(parts.length)})</h4>${this.tbl([['Part No.', p => `<b>${esc(p[0] || '—')}</b>`], ['Part Name', p => esc(p[1][0].partName)], ['Model', p => esc([...this.uq(p[1], 'model')].join(', '))], ['ลูกค้า', p => esc([...this.uq(p[1], 'cus')].join(', '))], ['ราคาล่าสุด', p => this.money(p[1][p[1].length - 1].mk), 'r'], ['GO', p => this.n(p[1].length), 'r']], parts, { limit: 300, tall: true })}`,
+        foot: `<button class="gx-btn primary" onclick="GWX.exportList('${key}','xlsx')">⬇ Excel ประวัติปรับราคา</button>` });
+    },
+
+    /* ═════════ 7) PRICE ADJUSTMENT – QUARTERLY ═════════ */
+    qStats(list, rowsQ) {
+      const ud = list.filter(e => e.st === 'up' || e.st === 'down'), pc = ud.filter(e => e.pct != null);
+      return { list, ud, part: this.uq(list, 'partNo').size, up: list.filter(e => e.st === 'up').length, dn: list.filter(e => e.st === 'down').length, same: list.filter(e => e.st === 'same').length, inc: list.filter(e => e.st === 'incomplete').length,
+        maker: this.uq(ud, 'maker').size, cus: this.uq(ud, 'cus').size, avg: pc.length ? pc.reduce((s, e) => s + e.pct, 0) / pc.length : null, noNew: (rowsQ || []).filter(x => x.noNext && /ยกเลิก|cancel/i.test(x.remark)) };
+    },
+    pPrice(D) {
+      let y = this.yearSel(); if (y === 'all') y = D.allYears[D.allYears.length - 1];
+      const Eall = this.db().ev.filter(e => this.pass(e, { ev: true, noTime: true }));
+      const Rall = this.db().recs.filter(x => this.pass(x, { noTime: true, anySt: true }));
+      const Q = (yy, q) => this.qStats(Eall.filter(e => e.y === yy && e.q === q), Rall.filter(x => x.y === yy && x.q === q));
+      const cur = [1, 2, 3, 4].map(q => Q(y, q)), prev = [1, 2, 3, 4].map(q => Q(y - 1, q));
+      if (this.pq == null || this.pq < 1 || this.pq > 4) { const lastWith = [4, 3, 2, 1].find(q => cur[q - 1].list.length); this.pq = this.F.q !== 'all' ? +this.F.q : (lastWith || 1); }
+      const qi = this.pq, S = cur[qi - 1], P = prev[qi - 1];
+      const now = new Date(), curQ = now.getFullYear() === y ? Math.ceil((now.getMonth() + 1) / 3) : 5;
+      const qcards = [1, 2, 3, 4].map(q => { const s = cur[q - 1], p = prev[q - 1], fut = q > curQ;
+        return `<button class="g4-q ${q === qi ? 'on' : ''}${fut ? ' fut' : ''}" onclick="GWX.pq=${q};GWX.render()"><b>${this.QN[q]}</b><span class="n">${fut && !s.list.length ? 'ยังไม่ถึงรอบ' : this.n(s.ud.length) + ' รายการปรับราคา'}</span>
+          <span><i class="up">▲ ${this.n(s.up)}</i> <i class="dn">▼ ${this.n(s.dn)}</i> <i>= ${this.n(s.same)}</i>${s.inc ? ` <i class="inc">! ${this.n(s.inc)}</i>` : ''}</span><small>เฉลี่ย ${this.p1(s.avg)} · ปีก่อน ${this.n(p.ud.length)}</small></button>`; }).join('');
+      const kp = [
+        this.kpi('Part No. ที่ตรวจพบการปรับราคา', this.n(S.part), 'ทุกสถานะ', S.list, 'ev', 'รายการตรวจราคา ' + this.QN[qi]),
+        this.kpi('ปรับราคาขึ้น', this.n(S.up), '', S.list.filter(e => e.st === 'up'), 'ev', 'ปรับขึ้น ' + this.QN[qi], 'bad', this.cmp(S.up, P.up, y - 1)),
+        this.kpi('ปรับราคาลง', this.n(S.dn), '', S.list.filter(e => e.st === 'down'), 'ev', 'ปรับลง ' + this.QN[qi], 'good', this.cmp(S.dn, P.dn, y - 1)),
+        this.kpi('ราคาไม่เปลี่ยนแปลง', this.n(S.same), 'GO ใหม่ราคาเดิม', S.list.filter(e => e.st === 'same'), 'ev', 'ราคาไม่เปลี่ยน ' + this.QN[qi]),
+        this.kpi('Maker ที่ปรับราคา', this.n(S.maker), '', S.ud, 'ev', 'Maker ที่ปรับราคา ' + this.QN[qi], '', this.cmp(S.maker, P.maker, y - 1)),
+        this.kpi('ลูกค้าที่ได้รับผลกระทบ', this.n(S.cus), '', S.ud, 'ev', 'ลูกค้าที่ได้รับผลกระทบ ' + this.QN[qi], '', this.cmp(S.cus, P.cus, y - 1)),
+        this.kpi('% ปรับราคาเฉลี่ย', this.p1(S.avg), P.avg != null ? 'ปีก่อน ' + this.p1(P.avg) : 'ไม่รวมรายการที่คำนวณไม่ได้', null, null, null, S.avg > 0 ? 'bad' : S.avg < 0 ? 'good' : ''),
+        this.kpi('ยังไม่พบข้อมูลราคาใหม่', this.n(S.noNew.length + S.inc), `ยกเลิกแต่ไม่มีแถวราคาใหม่ ${this.n(S.noNew.length)} · ราคาไม่ครบ ${this.n(S.inc)}`, S.noNew, 'rows', 'ยกเลิกแต่ยังไม่พบแถวราคาใหม่ ' + this.QN[qi], S.noNew.length + S.inc ? 'warn' : '')];
+      /* กราฟเทียบไตรมาส */
+      const qc = this.chart('g4cQ', { type: 'bar', h: 280, label: 'เปรียบเทียบรายไตรมาส', data: { labels: ['Q1', 'Q2', 'Q3', 'Q4'], datasets: [
+        { label: `ขึ้น ${this.be(y)}`, data: cur.map(s => s.up), backgroundColor: '#C0504D', stack: 'c' }, { label: `ลง ${this.be(y)}`, data: cur.map(s => s.dn), backgroundColor: '#2F8F6E', stack: 'c' },
+        { label: `ขึ้น ${this.be(y - 1)}`, data: prev.map(s => s.up), backgroundColor: 'rgba(192,80,77,.35)', stack: 'p' }, { label: `ลง ${this.be(y - 1)}`, data: prev.map(s => s.dn), backgroundColor: 'rgba(47,143,110,.35)', stack: 'p' }] },
+        options: { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { position: 'bottom' } } } },
+        (i, di) => { const s = di < 2 ? cur[i] : prev[i]; this.drill(`Q${i + 1} ปี ${this.be(di < 2 ? y : y - 1)} · ${di % 2 ? 'ปรับลง' : 'ปรับขึ้น'}`, s.list.filter(e => e.st === (di % 2 ? 'down' : 'up')), 'ev'); });
+      const cmpT = this.tbl([['ไตรมาส', (r, i) => `<b>Q${i + 1}</b>`], ['ปรับราคา', r => `${this.n(r[0].ud.length)} <small>(${this.n(r[1].ud.length)})</small>`, 'r'], ['ขึ้น', r => `<span class="g4-d up">${this.n(r[0].up)}</span>`, 'r'], ['ลง', r => `<span class="g4-d dn">${this.n(r[0].dn)}</span>`, 'r'], ['% เฉลี่ย', r => this.p1(r[0].avg), 'r'], ['Maker มากสุด', r => { const t = this.top(r[0].ud, 'maker', 1)[0]; return t ? `${esc(t[0])} (${t[1].length})` : '—'; }], ['ลูกค้ากระทบมากสุด', r => { const t = this.top(r[0].ud, 'cus', 1)[0]; return t ? `${esc(t[0])} (${t[1].length})` : '—'; }]],
+        cur.map((s, i) => [s, prev[i]])) + `<p class="g4-note">ตัวเลขในวงเล็บ = ไตรมาสเดียวกันของปี ${this.be(y - 1)}</p>`;
+      /* Top ในไตรมาสที่เลือก */
+      const tops = [['Maker ที่ปรับราคามากที่สุด', 'maker'], ['ลูกค้าที่ได้รับผลกระทบมากที่สุด', 'cus'], ['Model ที่ปรับราคามากที่สุด', 'model']].map(([t, k]) => `<div><h4 class="g4-h4">${t}</h4>${this.tbl([[k === 'cus' ? 'ลูกค้า' : k === 'model' ? 'Model' : 'Maker', x => `<b>${esc(x[0])}</b>`], ['ครั้ง', x => this.dlink(this.n(x[1].length), x[1], 'ev', `${this.QN[qi]} · ${x[0]}`), 'r']], this.top(S.ud, k, 5))}</div>`).join('');
+      const bigP = S.ud.filter(e => e.pct != null).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 5);
+      /* แจ้งเตือน */
+      const abn = S.ud.filter(e => e.pct != null && Math.abs(e.pct) >= this.ABN), mul = S.ud.filter(e => e.times >= 2), inc = S.list.filter(e => e.st === 'incomplete'), noH = S.noNew, unclear = S.list.filter(e => e.dsrc === 'go-same' || e.dsrc === 'none');
+      const al = [[abn, `ปรับราคาขึ้นหรือลงผิดปกติ (≥ ${this.ABN}%)`, 'bad', 'ev'], [mul, 'Part No. เดิมมีการปรับราคาหลายครั้ง (Maker เดียวกัน)', 'warn', 'ev'], [inc, 'ข้อมูลราคาเดิมหรือราคาใหม่ไม่ครบ', 'warn', 'ev'], [noH, 'รายการที่ยกเลิกแต่ไม่มีแถวราคาใหม่ให้เปรียบเทียบ', 'warn', 'rows'], [unclear, 'วันที่ปรับราคาไม่ชัด (ยังไม่ได้กรอกช่องวันที่ปรับราคา)', 'info', 'ev']];
+      const alerts = `<div class="g4-alerts">${al.map(([l, t, c, k]) => `<div class="g4-al ${l.length ? c : 'ok'}">${l.length ? this.dlink(`<b>${this.n(l.length)}</b>`, l, k, t) : '<b>0</b>'}<span>${t}</span></div>`).join('')}</div>
+        <label class="g4-abn">เกณฑ์ผิดปกติ ±<input type="number" min="1" max="500" value="${this.ABN}" onchange="GWX.ABN=Math.max(1,+this.value||20);GWX.render()">%</label>`;
+      /* สรุปผู้บริหาร */
+      const tk = this.top(S.ud, 'maker', 1)[0];
+      const sum = S.list.length ? `${this.QN[qi].replace(' · ', ' (')}) ปี ${this.be(y)} พบรายการปรับราคาทั้งหมด <b>${this.n(S.ud.length)}</b> รายการ แบ่งเป็นปรับขึ้น <b>${this.n(S.up)}</b> รายการ และปรับลด <b>${this.n(S.dn)}</b> รายการ${S.same ? ` (ราคาไม่เปลี่ยนแปลง ${this.n(S.same)} รายการ)` : ''} คิดเป็นเปอร์เซ็นต์การเปลี่ยนแปลงเฉลี่ย <b>${this.p1(S.avg)}</b>${tk ? ` โดย Maker ที่มีรายการปรับราคามากที่สุดคือ <b>${esc(tk[0])}</b> (${this.n(tk[1].length)} รายการ)` : ''}${P.ud.length ? ` — ไตรมาสเดียวกันปี ${this.be(y - 1)} มี ${this.n(P.ud.length)} รายการ` : ''}${unclear.length ? `<br><small class="g4-warn">หมายเหตุ: ${this.n(unclear.length)} รายการยังไม่มีวันที่ปรับราคาที่ชัดเจน อาจอยู่ผิดไตรมาส</small>` : ''}` : `${this.QN[qi]} ปี ${this.be(y)} ยังไม่พบรายการปรับราคา`;
+      const det = S.list.slice().sort((a, b) => ((b.date || {}).ts || 0) - ((a.date || {}).ts || 0));
+      const key = 'pq' + Date.now(); this._dl[key] = { list: det, kind: 'ev' };
+      return `<div class="g4-qrow">${qcards}</div>
+        ${this.card(`สรุปผู้บริหารด้านราคา — ${this.QN[qi]} ปี ${this.be(y)}`, 'ข้อความอัตโนมัติจากข้อมูลจริง · จัดไตรมาสตามวันที่ปรับราคา (ไม่ใช่วันที่นำเข้า)', `<p class="g4-sum">${sum}</p>`, 'wide')}
+        <div class="g4-kpis">${kp.join('')}</div>
+        ${this.card('แจ้งเตือน', `${this.QN[qi]} ปี ${this.be(y)} · กดตัวเลขเพื่อดูรายการ`, alerts, 'wide')}
+        <div class="g4-grid2">${this.card('เปรียบเทียบ Q1–Q4', `ปี ${this.be(y)} (เข้ม) เทียบปี ${this.be(y - 1)} (อ่อน) · กดแท่งเพื่อดูรายการ`, qc)}${this.card('ตารางเปรียบเทียบรายไตรมาส', `ปี ${this.be(y)}`, cmpT)}</div>
+        ${this.card(`Top ของ ${this.QN[qi]}`, '', `<div class="g4-grid4">${tops}<div><h4 class="g4-h4">Part No. ที่เปลี่ยนแปลงราคาสูงสุด</h4>${this.tbl([['Part No.', e => `<b>${esc(e.partNo)}</b>`], ['%', e => this.pctHtml(e), 'r']], bigP, { click: e => `GWX.evInfo('${e.id}')` })}</div></div>`, 'wide')}
+        ${this.card(`รายละเอียดรายการปรับราคา — ${this.QN[qi]} ปี ${this.be(y)}`, `${this.n(det.length)} รายการ · กดแถวเพื่อดูรายละเอียด · สี: แดง = ปรับขึ้น · เขียว = ปรับลง · เทา = ไม่เปลี่ยน · เหลือง = ข้อมูลไม่ครบ`, this.tbl(this.EVCOLS(), det, { click: e => `GWX.evInfo('${e.id}')`, rowCls: e => e.st, limit: 500 }), 'wide',
+          `<button class="ex-btn ghost" onclick="GWX.exportList('${key}','csv')">⬇ CSV</button><button class="ex-btn ghost" onclick="GWX.exportList('${key}','xlsx')">⬇ Excel</button>`)}`;
+    },
+
+    /* ═════════ 8) GO TRANSACTION DETAIL ═════════ */
+    DCOLS: [['y', 'ปี'], ['goDate', 'วันที่ GO'], ['cus', 'ลูกค้า'], ['model', 'Model'], ['maker', 'Maker'], ['partNo', 'Part No.'], ['partName', 'Part Name'], ['work', 'ประเภทงาน GO'], ['vol', 'Volume'], ['st', 'สถานะ GO'], ['canc', 'สถานะการยกเลิก'], ['ps', 'สถานะการปรับราคา'], ['from', 'ราคาเดิม'], ['to', 'ราคาใหม่'], ['remark', 'หมายเหตุ']],
+    dval(x, k) {
+      switch (k) {
+        case 'y': return x.y ? String(x.y + 543) : ''; case 'goDate': return this.T(x.src.goDate); case 'vol': return x.vol == null ? '' : String(x.vol);
+        case 'st': return this.ST[x.st]; case 'canc': return x.canc ? 'ยกเลิก' : ''; case 'ps': return x.ps === 'none' ? '' : this.PS[x.ps];
+        case 'from': return x.ev && x.ev.from != null ? String(x.ev.from) : ''; case 'to': return x.ev ? (x.ev.to == null ? '' : String(x.ev.to)) : (x.mk == null ? '' : String(x.mk));
+        default: return String(x[k] == null ? '' : x[k]);
+      }
+    },
+    detailList() {
+      const cf = Object.entries(this.colF).filter(([, v]) => v && v.trim());
+      return this.R().filter(x => cf.every(([k, v]) => this.dval(x, k).toUpperCase().includes(v.trim().toUpperCase())));
+    },
+    pDetail() {
+      const list = this.detailList().sort((a, b) => ((b.go || {}).ts || 0) - ((a.go || {}).ts || 0) || a.i - b.i), per = 100, pages = Math.max(1, Math.ceil(list.length / per)); if (this.page > pages) this.page = pages;
+      const shown = list.slice((this.page - 1) * per, this.page * per);
+      const cell = (x, k) => k === 'st' ? this.stChip(x.st) : k === 'ps' ? this.psChip(x.ps) : k === 'canc' ? (x.canc ? '<span class="g4-st cancel">ยกเลิก</span>' : '') : k === 'vol' ? this.n(x.vol) : (k === 'from' || k === 'to') ? (this.dval(x, k) ? this.money(+this.dval(x, k)) : '') : k === 'partNo' ? `<b>${esc(x.partNo)}</b>` : esc(this.dval(x, k));
+      const key = 'det' + Date.now(); this._dl[key] = { list, kind: 'rows' };
+      const tot = this.R(), A = list.filter(x => x.st === 'active');
+      return `<div class="g4-kpis">${this.kpi('แถวตามเงื่อนไข', this.n(list.length), `จาก ${this.n(tot.length)} แถวตามตัวกรองกลาง`)}${this.kpi('งาน GO ใช้งานอยู่', this.n(A.length), 'ตรงกับ KPI หน้า Overview เมื่อไม่มีตัวกรองคอลัมน์')}${this.kpi('ยกเลิก', this.n(list.filter(x => x.st === 'cancel').length))}${this.kpi('งานปรับราคา', this.n(list.filter(x => x.st === 'adj').length), 'แถวราคาเดิม + ราคาใหม่')}</div>
+        ${this.card('GO Transaction Detail', 'ค้นหา/กรองได้ทุกคอลัมน์ (พิมพ์ในช่องใต้หัวตาราง) · กดแถวเพื่อดูข้อมูลเต็ม', `<div class="g4-scroll tall"><table class="g4-t g4-dt"><thead><tr>${this.DCOLS.map(([k, l]) => `<th class="${['vol', 'from', 'to'].includes(k) ? 'r' : ''}">${l}</th>`).join('')}</tr>
+          <tr class="g4-cf">${this.DCOLS.map(([k]) => `<th><input type="search" aria-label="กรอง" value="${esc(this.colF[k] || '')}" data-k="${k}" oninput="GWX.colF['${k}']=this.value;GWX.page=1;clearTimeout(GWX._qt);GWX._qt=setTimeout(()=>{GWX.render();const i=document.querySelector('.g4-cf input[data-k=${k}]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},350)"></th>`).join('')}</tr></thead>
+          <tbody>${shown.map(x => `<tr class="click" onclick="GWX.rowInfo(${x.i})" data-c="${x.st}">${this.DCOLS.map(([k]) => `<td class="${['vol', 'from', 'to'].includes(k) ? 'r' : ''}">${cell(x, k)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${this.DCOLS.length}" class="g4-empty-c">ไม่พบข้อมูลตามเงื่อนไข</td></tr>`}</tbody></table></div>${this.pager(list.length, per)}`, 'wide',
+          `${Object.values(this.colF).some(v => v) ? `<button class="ex-btn ghost" onclick="GWX.colF={};GWX.render()">ล้างตัวกรองคอลัมน์</button>` : ''}<button class="ex-btn ghost" onclick="GWX.exportList('${key}','csv')">⬇ CSV</button><button class="ex-btn ghost" onclick="GWX.exportList('${key}','xlsx')">⬇ Excel</button>`)}`;
+    },
+
+    /* ═════════ 9) NEW GO / CANCELLED GO ═════════ */
+    pNewCan(D) {
+      const y = this.yearSel(), R = this.R(), A = R.filter(x => x.st === 'active'), C = R.filter(x => x.st === 'cancel');
+      const nw = k => y === 'all' ? [] : [...this.grp(A.filter(x => x[k] && D.first[k].get(x[k]) === y), k)];
+      const nC = nw('cus'), nM = nw('model'), nK = nw('maker'), nP = nw('partNo');
+      const list = (t, arr, k) => this.card(t, y === 'all' ? 'เลือกปีเพื่อดู' : `${this.n(arr.length)} รายการ · ไม่เคยพบในปีก่อนหน้า`, this.tbl([[k, x => `<b>${esc(x[0])}</b>`], ['GO', x => this.dlink(this.n(x[1].length), x[1], 'rows', `${k} ใหม่ ${x[0]}`), 'r']], arr.sort((a, b) => b[1].length - a[1].length), { limit: 40, tall: true }));
+      const cc = C.slice().sort((a, b) => ((b.cancDate || b.go || {}).ts || 0) - ((a.cancDate || a.go || {}).ts || 0));
+      const key = 'can' + Date.now(); this._dl[key] = { list: cc, kind: 'rows' };
+      const reasons = [...this.grp(C, x => (x.remark || 'WORK = CANCEL').replace(/@.*$/, '').replace(/\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}/g, '').trim().slice(0, 60) || '(ไม่ระบุ)')].sort((a, b) => b[1].length - a[1].length).slice(0, 10);
+      return `<h3 class="g4-sec">งาน GO ใหม่ ${y === 'all' ? '' : 'ปี ' + this.be(y)}</h3>
+        <div class="g4-kpis">${this.kpi('รายการ GO ใหม่', this.n(A.length), 'งาน GO ที่ใช้งานอยู่ในช่วงที่เลือก', A, 'rows', 'งาน GO ในช่วงที่เลือก', 'main')}${this.kpi('ลูกค้าใหม่', y === 'all' ? '—' : this.n(nC.length), '', nC.flatMap(x => x[1]), 'rows', 'ลูกค้าใหม่', 'good')}${this.kpi('Model ใหม่', y === 'all' ? '—' : this.n(nM.length), '', nM.flatMap(x => x[1]), 'rows', 'Model ใหม่', 'good')}${this.kpi('Maker ใหม่', y === 'all' ? '—' : this.n(nK.length), '', nK.flatMap(x => x[1]), 'rows', 'Maker ใหม่', 'good')}${this.kpi('Part No. ใหม่', y === 'all' ? '—' : this.n(nP.length), '', nP.flatMap(x => x[1]), 'rows', 'Part No. ใหม่', 'good')}</div>
+        <div class="g4-grid4">${list('ลูกค้าใหม่', nC, 'ลูกค้า')}${list('Model ใหม่', nM, 'Model')}${list('Maker ใหม่', nK, 'Maker')}${list('Part No. ใหม่', nP, 'Part No.')}</div>
+        <h3 class="g4-sec">งาน GO ยกเลิก ${y === 'all' ? '' : 'ปี ' + this.be(y)}</h3>
+        <div class="g4-kpis">${this.kpi('จำนวน GO ที่ยกเลิก', this.n(C.length), 'แยกออกจากยอดงาน GO ที่ใช้งานอยู่แล้ว', C, 'rows', 'งาน GO ยกเลิก', 'bad')}${this.kpi('มีวันที่ยกเลิกในหมายเหตุ', this.n(C.filter(x => x.cancDate).length), 'ที่เหลือใช้วันที่ GO แทน')}${this.kpi('ไม่มีแถวราคาใหม่ต่อ', this.n(C.filter(x => x.noNext).length), 'ยกเลิกจริง (ไม่มีรายการใหม่มาแทน)', C.filter(x => x.noNext), 'rows', 'ยกเลิกโดยไม่มีรายการใหม่มาแทน')}</div>
+        <div class="g4-grid2">${this.card('เหตุผลการยกเลิก (จาก REMARK)', 'Top 10', this.tbl([['เหตุผล', x => esc(x[0])], ['รายการ', x => this.dlink(this.n(x[1].length), x[1], 'rows', 'ยกเลิก: ' + x[0]), 'r']], reasons))}
+          ${this.card('ยกเลิกตามลูกค้า', '', this.tbl([['ลูกค้า', x => `<b>${esc(x[0])}</b>`], ['ยกเลิก', x => this.dlink(this.n(x[1].length), x[1], 'rows', 'ยกเลิก ลูกค้า ' + x[0]), 'r']], this.top(C, 'cus', 10)))}</div>
+        ${this.card('รายการงาน GO ที่ยกเลิก', `${this.n(C.length)} รายการ`, this.tbl([['วันที่ยกเลิก', x => x.cancDate ? this.dt(x.cancDate.d) : (x.go ? `${this.dt(x.go.d)} <i class="g4-warn" title="ไม่มีวันที่ยกเลิก ใช้วันที่ GO">วันที่ GO</i>` : '—')], ['ลูกค้า', x => esc(x.cus || '—')], ['Model', x => esc(x.model || '—')], ['Maker', x => esc(x.maker || '—')], ['Part No.', x => `<b>${esc(x.partNo)}</b>`], ['Part Name', x => esc(x.partName)], ['เหตุผลการยกเลิก', x => esc(x.remark || (x.work === 'CANCEL' ? 'WORK = CANCEL' : '—'))]], cc, { limit: 300, click: x => `GWX.rowInfo(${x.i})` }), 'wide',
+          `<button class="ex-btn ghost" onclick="GWX.exportList('${key}','xlsx')">⬇ Excel</button>`)}`;
+    },
+
+    /* ═════════ 10) DATA VALIDATION ═════════ */
+    checks() {
+      const D = this.db(), X = D.recs, sev = { bad: 'ต้องแก้', warn: 'ควรตรวจ', info: 'ข้อมูลประกอบ' };
+      const nm = s => String(s || '').toUpperCase().replace(/[\s.\-_(),]/g, '').replace(/^(บริษัท|หจก|บจก)/, '').replace(/(COLTD|CO|LTD|จำกัด|มหาชน)$/g, '');
+      const variants = (k) => { const m = new Map(); X.forEach(x => { const v = this.T(k === 'maker' ? x.maker : x.src[k]); if (!v) return; const n = nm(v); if (!m.has(n)) m.set(n, new Map()); const g = m.get(n); g.set(v, (g.get(v) || []).concat([x])); }); return [...m.values()].filter(g => g.size > 1); };
+      const mv = variants('maker'), modv = variants('model');
+      const preCnt = this.grp(X.filter(x => x.cus), 'cus'), big = [...preCnt].filter(([, l]) => l.length >= 20).map(x => x[0]);
+      const near = (a, b) => { if (a === b) return false; if (a.length === b.length && [...a].sort().join('') === [...b].sort().join('')) return true; if (Math.abs(a.length - b.length) === 1) { const [s, l] = a.length < b.length ? [a, b] : [b, a]; for (let i = 0; i < l.length; i++) if (l.slice(0, i) + l.slice(i + 1) === s) return true; } return false; };
+      const cusSus = [...preCnt].filter(([c, l]) => l.length < 20 && big.some(b => near(c, b))).map(([c, l]) => ({ c, l, like: big.filter(b => near(c, b)) }));
+      const sig = x => ['model', 'cusCode', 'partNo', 'partName', 'rev', 'maker', 'goDate', 'custMaker', 'volume', 'work', 'remark', 'no'].map(k => this.U(x.src[k])).join('|');
+      const dupG = [...this.grp(X, sig)].filter(([, l]) => l.length > 1).map(x => x[1]);
+      const multiP = [...this.grp(X.filter(x => x.partNo), 'partNo')].filter(([, l]) => l.length > 1);
+      const evs = D.ev;
+      return [
+        { k: 'dup', t: 'แถวซ้ำจริง (ทุกช่องหลักเหมือนกัน รวม NO วันที่ ราคา Volume)', s: 'bad', l: dupG.flat(), n: dupG.length + ' กลุ่ม', d: 'อาจบันทึกซ้ำ — ตรวจแล้วลบในหน้า รายการ GO WORK (ระบบไม่ลบเอง)' },
+        { k: 'multi', t: 'Part No. เดียวกันมีหลายธุรกรรม (ไม่ใช่ข้อมูลซ้ำ)', s: 'info', l: multiP.flatMap(x => x[1]), n: this.n(multiP.length) + ' Part No.', d: 'เช่น GO หลาย Maker / ปรับราคา / เปลี่ยน REV — แยกจากแถวซ้ำจริงแล้ว' },
+        { k: 'mkv', t: 'Maker สะกดต่างกัน (อาจเป็นรายเดียวกัน)', s: 'warn', l: mv.flatMap(g => [...g.values()].flat()), n: mv.length + ' กลุ่ม: ' + mv.map(g => [...g.keys()].join(' / ')).join(' ; '), d: 'ระบบยังนับแยก จนกว่าจะแก้ชื่อในชีต' },
+        { k: 'mdv', t: 'Model สะกดต่างกัน (Model ซ้ำ)', s: 'warn', l: modv.flatMap(g => [...g.values()].flat()), n: modv.length + ' กลุ่ม: ' + modv.map(g => [...g.keys()].join(' / ')).join(' ; '), d: 'เช่นมี/ไม่มีเว้นวรรค' },
+        { k: 'cusv', t: 'รหัสลูกค้าที่อาจสะกดไม่ตรงกัน', s: 'warn', l: cusSus.flatMap(x => x.l), n: cusSus.map(x => `${x.c} (${x.l.length}) ≈ ${x.like.join('/')}`).join(' ; ') || '0', d: 'รหัสที่มีน้อยกว่า 20 แถว และคล้ายรหัสลูกค้ารายใหญ่ (สลับตัวอักษร/ขาด 1 ตัว) — อาจเป็นลูกค้าจริงคนละราย ต้องยืนยัน' },
+        { k: 'junk', t: 'แถวสรุป/โน้ตในชีต (รหัส CUS = SAMMARY, NOTE, DETAIL…)', s: 'warn', l: X.filter(x => x.junk), d: 'ไม่ถูกนับเป็นลูกค้า แต่ยังถูกนับเป็นงาน GO ถ้าไม่ได้ยกเลิก' },
+        { k: 'nomodel', t: 'รายการ GO ไม่มี Model', s: 'bad', l: X.filter(x => !x.model) },
+        { k: 'nocus', t: 'รายการ GO ไม่มีลูกค้า (รหัส CUS ว่าง)', s: 'bad', l: X.filter(x => !x.cus && !x.junk) },
+        { k: 'nomaker', t: 'รายการ GO ไม่มี Maker', s: 'bad', l: X.filter(x => !x.maker) },
+        { k: 'nowork', t: 'ไม่มีประเภทงาน (WORK)', s: 'bad', l: X.filter(x => !x.work) },
+        { k: 'workc', t: 'WORK = CANCEL (ใส่สถานะในช่องประเภทงาน)', s: 'warn', l: X.filter(x => x.work === 'CANCEL'), d: 'นับเป็นยกเลิก แต่ไม่รู้ประเภทงานจริง' },
+        { k: 'nodate', t: 'ไม่มีวันที่ GO', s: 'bad', l: X.filter(x => !x.go && !x.goBad), d: 'ไม่ถูกนับในรายงานรายปี' },
+        { k: 'baddate', t: 'วันที่ GO ผิดรูปแบบ', s: 'bad', l: X.filter(x => x.goBad), d: 'ต้องเป็น วัน/เดือน/ปี เช่น 15/3/2026' },
+        { k: 'badadj', t: 'วันที่ปรับราคาผิดรูปแบบ', s: 'bad', l: X.filter(x => x.adjBad) },
+        { k: 'noprice', t: 'ไม่มีราคา Maker (รายการ GO ใช้งานอยู่)', s: 'warn', l: X.filter(x => x.st === 'active' && x.mk == null) },
+        { k: 'evinc', t: 'คู่ราคาเดิม/ราคาใหม่ที่ราคาไม่ครบ', s: 'warn', l: evs.filter(e => e.st === 'incomplete'), kind: 'ev', d: 'คำนวณ % ไม่ได้' },
+        { k: 'evdate', t: 'การปรับราคาที่วันที่ไม่ชัด (ไม่มีช่องวันที่ปรับราคา และวันที่ GO เท่าแถวเดิม)', s: 'warn', l: evs.filter(e => e.dsrc === 'go-same' || e.dsrc === 'none'), kind: 'ev', d: 'กรอกช่อง "วันที่ปรับราคา" ที่แถวราคาใหม่' },
+        { k: 'evgo', t: 'การปรับราคาที่ใช้วันที่ GO แทนวันที่ปรับราคา', s: 'info', l: evs.filter(e => e.dsrc === 'go'), kind: 'ev' },
+        { k: 'novol', t: 'ไม่มี Volume', s: 'info', l: X.filter(x => x.st === 'active' && x.vol == null) },
+        { k: 'nopart', t: 'ไม่มี Part No.', s: 'bad', l: X.filter(x => !x.partNo) }
+      ].map(c => Object.assign(c, { sevT: sev[c.s] }));
+    },
+    pValid() {
+      const C = this.checks(), bad = C.filter(c => c.s === 'bad' && c.l.length), warn = C.filter(c => c.s === 'warn' && c.l.length);
+      const rows = C.map(c => `<tr class="${c.l.length ? '' : 'ok'}"><td><span class="g4-sev ${c.l.length ? c.s : 'ok'}">${c.l.length ? c.sevT : 'ผ่าน'}</span></td><td><b>${esc(c.t)}</b>${c.d ? `<small>${esc(c.d)}</small>` : ''}${c.n && c.l.length ? `<small class="g4-nn">${esc(c.n)}</small>` : ''}</td><td class="r">${c.l.length ? this.dlink(`<b>${this.n(c.l.length)}</b>`, c.l, c.kind || 'rows', c.t) : '0'}</td></tr>`).join('');
+      return `<div class="g4-kpis">${this.kpi('แถวที่ตรวจ', this.n(this.db().recs.length), 'ทั้งชีต (ไม่ขึ้นกับตัวกรอง) ไม่รวมลอกผิวชุบ')}${this.kpi('หัวข้อที่ต้องแก้', this.n(bad.length), this.n(bad.reduce((s, c) => s + c.l.length, 0)) + ' แถว', null, null, null, bad.length ? 'bad' : 'good')}${this.kpi('หัวข้อที่ควรตรวจ', this.n(warn.length), this.n(warn.reduce((s, c) => s + c.l.length, 0)) + ' แถว', null, null, null, warn.length ? 'warn' : 'good')}</div>
+        ${this.card('รายงานตรวจคุณภาพข้อมูล', 'ตรวจทั้งชีต GO WORK · ระบบไม่ลบหรือรวมข้อมูลเอง — กดตัวเลขเพื่อดูรายการและส่งออกให้ผู้รับผิดชอบแก้ไข', `<div class="g4-scroll"><table class="g4-t g4-val"><thead><tr><th>ระดับ</th><th>หัวข้อตรวจ</th><th class="r">จำนวน</th></tr></thead><tbody>${rows}</tbody></table></div>`, 'wide',
+          `<button class="ex-btn ghost" onclick="GWX.expValid()">⬇ Excel ทุกหัวข้อ</button>`)}`;
+    },
+    expValid() {
+      const C = this.checks().filter(c => c.l.length);
+      const sum = [['ระดับ', 'หัวข้อตรวจ', 'จำนวน', 'รายละเอียด']].concat(C.map(c => [c.sevT, c.t, c.l.length, [c.n, c.d].filter(Boolean).join(' · ')]));
+      this.exportAOA(sum, 'ตรวจข้อมูล', 'xlsx', [['สรุป', sum]].concat(C.slice(0, 25).map((c, i) => [(i + 1) + ' ' + c.t.replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 26), this.aoa(c.l, c.kind || 'rows')])));
+    },
+
+    /* ═════════ 11) EXECUTIVE REPORT ═════════ */
+    pReport(D) {
+      const y = this.yearSel(), R = this.R(), E = this.E(), S = this.stats(R, E), py = y !== 'all' && D.allYears.includes(y - 1) ? y - 1 : null, P = py ? this.stats(this.R({ year: py }), this.E({ year: py })) : null;
+      const cus = this.cusRows(R, py ? this.R({ year: py }) : null).slice(0, 10), ms = this.modelRows(R).slice(0, 10), ws = this.workRows(R).slice(0, 10), mk = this.makerRows(R, E).filter(r => r.adj).slice(0, 10);
+      const yy = y === 'all' ? D.allYears[D.allYears.length - 1] : y, Eq = this.db().ev.filter(e => this.pass(e, { ev: true, noTime: true }) && e.y === yy);
+      const qs = [1, 2, 3, 4].map(q => this.qStats(Eq.filter(e => e.q === q)));
+      const row = (l, a, b) => `<tr><td>${l}</td><td class="r"><b>${this.n(a)}</b></td>${P ? `<td class="r">${this.n(b)}</td><td class="r">${this.p1(b ? (a - b) / b * 100 : null)}</td>` : ''}</tr>`;
+      const lq = this.lastQ(), chk = this.checks().filter(c => c.s === 'bad' && c.l.length);
+      const rk = 'rk' + Date.now(); this._dl[rk] = { list: R, kind: 'rows' };
+      return `<div class="g4-report">
+        <div class="g4-rp-actions gx4-noprint"><button class="ex-btn" onclick="GWX.print()">⎙ PDF รายงานผู้บริหาร</button><button class="ex-btn ghost" onclick="GWX.expReport()">⬇ Excel (Detailed Report)</button><button class="ex-btn ghost" onclick="GWX.exportList('${rk}','csv')">⬇ CSV รายละเอียด GO</button></div>
+        <section class="g4-rp-page"><header class="g4-rp-h"><div><small>EXECUTIVE SUMMARY</small><h2>รายงาน GO WORK ${y === 'all' ? 'ทุกปี' : 'ปี ' + this.be(y)}</h2></div><div class="g4-rp-m">ออกรายงาน ${new Date().toLocaleString('th-TH', { dateStyle: 'long', timeStyle: 'short' })}<br>${esc(this.filterTxt().join(' · '))} · ${this.scopeTxt()}<br>คำนวณจาก ${this.n(R.length)} แถว · แหล่งข้อมูล Google Sheets ชีต GO WORK<br>${esc(this.updTxt())}</div></header>
+          <div class="g4-kpis s">${this.kpi('งาน GO', this.n(S.go), P ? this.p1(P.go ? (S.go - P.go) / P.go * 100 : null) + ' เทียบปีก่อน' : '')}${this.kpi('ลูกค้า', this.n(S.cus))}${this.kpi('Model', this.n(S.model))}${this.kpi('Maker', this.n(S.maker))}${this.kpi('Part No.', this.n(S.part))}${this.kpi('ยกเลิก', this.n(S.C.length))}${this.kpi('ปรับราคา', this.n(S.adj.length), `ขึ้น ${this.n(S.adj.filter(e => e.st === 'up').length)} · ลง ${this.n(S.adj.filter(e => e.st === 'down').length)}`)}</div>
+          <div class="g4-grid2"><div><h4 class="g4-h4">ตัวชี้วัดหลัก</h4><table class="g4-t"><thead><tr><th>ตัวชี้วัด</th><th class="r">${y === 'all' ? 'ทุกปี' : this.be(y)}</th>${P ? `<th class="r">${this.be(py)}</th><th class="r">%</th>` : ''}</tr></thead><tbody>${row('งาน GO', S.go, P && P.go)}${row('ลูกค้า', S.cus, P && P.cus)}${row('Model', S.model, P && P.model)}${row('Maker', S.maker, P && P.maker)}${row('Part No.', S.part, P && P.part)}${row('ประเภทงาน', S.work, P && P.work)}${row('ยกเลิก', S.C.length, P && P.C.length)}${row('ปรับราคา', S.adj.length, P && P.adj.length)}</tbody></table></div>
+            <div><h4 class="g4-h4">การปรับราคารายไตรมาส ปี ${this.be(yy)}</h4><table class="g4-t"><thead><tr><th>ไตรมาส</th><th class="r">ปรับราคา</th><th class="r">ขึ้น</th><th class="r">ลง</th><th class="r">% เฉลี่ย</th></tr></thead><tbody>${qs.map((s, i) => `<tr><td>${this.QN[i + 1]}</td><td class="r"><b>${this.n(s.ud.length)}</b></td><td class="r">${this.n(s.up)}</td><td class="r">${this.n(s.dn)}</td><td class="r">${this.p1(s.avg)}</td></tr>`).join('')}</tbody></table>
+            ${lq ? `<p class="g4-note">ไตรมาสล่าสุด ${this.QN[lq.q]} ปี ${this.be(lq.y)}: ${this.n(lq.list.length)} รายการ (ขึ้น ${lq.up} · ลง ${lq.dn}) เฉลี่ย ${this.p1(lq.avg)}</p>` : ''}</div></div>
+          <div class="g4-grid2"><div><h4 class="g4-h4">Top 10 ลูกค้า</h4>${this.tbl([['ลูกค้า', r => `<b>${esc(r.c)}</b>`], ['GO', r => this.n(r.go), 'r'], ['Model', r => this.n(r.model), 'r'], ['สัดส่วน', r => r.share.toFixed(1) + '%', 'r']], cus)}</div><div><h4 class="g4-h4">Top 10 Model</h4>${this.tbl([['Model', r => `<b>${esc(r.m)}</b>`], ['GO', r => this.n(r.go), 'r'], ['ลูกค้า', r => esc(r.cus.join(', '))]], ms)}</div></div>
+          <div class="g4-grid2"><div><h4 class="g4-h4">ประเภทงาน GO</h4>${this.tbl([['ประเภทงาน', r => `<b>${esc(r.w)}</b>`], ['GO', r => this.n(r.go), 'r'], ['%', r => r.share.toFixed(1) + '%', 'r']], ws)}</div><div><h4 class="g4-h4">Top 10 Maker ปรับราคา</h4>${this.tbl([['Maker', r => `<b>${esc(r.mk)}</b>`], ['ขึ้น', r => this.n(r.up), 'r'], ['ลง', r => this.n(r.dn), 'r'], ['% เฉลี่ย', r => this.p1(r.avg), 'r']], mk)}</div></div>
+          ${chk.length ? `<p class="g4-note">คุณภาพข้อมูล: มี ${chk.length} หัวข้อที่ต้องแก้ (${chk.map(c => `${esc(c.t)} ${this.n(c.l.length)}`).join(' · ')}) ดูหน้า Data Validation</p>` : ''}
+          <footer class="g4-rp-f">นิยาม: งาน GO = แถวที่ไม่ยกเลิกและไม่ใช่แถวปรับราคา · ลูกค้า = ตัวอักษรนำหน้ารหัส CUS · ปรับราคา = แถวยกเลิก (ราคาเดิม) → แถวถัดไปของ Maker + Part No. + Model + Work เดียวกันที่ราคา Maker ต่างกัน · จัดไตรมาสตามวันที่ปรับราคา (ว่าง = วันที่ GO) · ไม่รวมงานลอกผิวชุบ</footer>
+        </section></div>`;
+    },
+    expReport() {
+      const R = this.R(), E = this.E(), y = this.yearSel(), D = this.db(), py = y !== 'all' && D.allYears.includes(y - 1) ? y - 1 : null;
+      const cus = this.cusRows(R, py ? this.R({ year: py }) : null), ms = this.modelRows(R), ws = this.workRows(R), mk = this.makerRows(R, E);
+      const S = this.stats(R, E);
+      const sum = [['ตัวชี้วัด', 'ค่า']].concat([['งาน GO (ใช้งานอยู่)', S.go], ['Part No.', S.part], ['Model', S.model], ['ลูกค้า', S.cus], ['Maker', S.maker], ['ประเภทงาน', S.work], ['ยกเลิก', S.C.length], ['ปรับราคา', S.adj.length], ['ยังไม่เคยปรับราคา', S.noAdj.length]]);
+      this.exportAOA(sum, 'Executive-Report', 'xlsx', [
+        ['สรุป', sum],
+        ['ลูกค้า', [['ลูกค้า', 'GO', 'Model', 'Maker', 'Part No.', 'ประเภทงาน', 'สัดส่วน %']].concat(cus.map(r => [r.c, r.go, r.model, r.maker, r.part, r.works.join(', '), +r.share.toFixed(2)]))],
+        ['Model', [['Model', 'ลูกค้า', 'ประเภทงาน', 'GO', 'Maker', 'Part No.', 'Volume', 'ปี']].concat(ms.map(r => [r.m, r.cus.join(', '), r.works.join(', '), r.go, r.maker, r.part, r.vol, r.years.map(v => v + 543).join(', ')]))],
+        ['ประเภทงาน', [['ประเภทงาน', 'GO', 'Model', 'ลูกค้า', 'Maker', 'Part No.', '%']].concat(ws.map(r => [r.w, r.go, r.model, r.cus, r.maker, r.part, +r.share.toFixed(2)]))],
+        ['Maker', [['Maker', 'GO', 'ลูกค้า', 'Model', 'Part No.', 'ขึ้น', 'ลง', 'ไม่เปลี่ยน', 'ไม่ครบ', '% เฉลี่ย', 'ผลต่างรวม', 'ผลต่าง×Volume']].concat(mk.map(r => [r.mk, r.go, r.cus, r.model, r.part, r.up, r.dn, r.same, r.inc, r.avg == null ? '' : +r.avg.toFixed(2), +r.diff.toFixed(4), Math.round(r.val)]))],
+        ['ปรับราคา', this.aoa(E, 'ev')], ['รายละเอียด GO', this.aoa(R, 'rows')]]);
+    }
+  };
+
+  /* Dashboard GO WORK: เปิดหน้าใหม่ (v4) เป็นค่าเริ่มต้น · รุ่นเดิม (v3) ยังเปิดได้จากปุ่ม "มุมมองเดิม" */
+  GWDash._v3render = GWDash.render;
+  GWDash.render = function () {
+    if (GWX.legacy) {
+      GWX.killAll(); GWDash._v3render.call(GWDash);
+      const b = $('#gdBar'); if (b) b.insertAdjacentHTML('afterbegin', '<div class="g4-legacy"><button class="ex-btn" onclick="GWX.legacy=false;GWDash.render()">← กลับไป Dashboard ผู้บริหาร (ใหม่)</button><span>กำลังดูมุมมองเดิม</span></div>');
+      return;
+    }
+    GWX.render();
+  };
+  GWDash.open = function () { GWX.init(); GWDash.render(); GoWork.load(); };
+  window.GWX = GWX;
+
   window.GoWork = GoWork; window.GWDash = GWDash; window.Meeting = Meeting; window.RFQ = RFQ; window.DWGD = DWGD;
 
 
@@ -32857,7 +33741,7 @@ html body:has(.pt-bulk.show) :is(.ccd-fab,.ccd-hint,.ccd-heads,.ccd-peek){opacit
   };
 
   /* ══ 1) เครื่องมือตาราง ทุกหมวด ══ */
-  const SKIP = '#page-office, #page-cad3d, #rfqTrack, #rfqMk, .modal-overlay, .detail-overlay, .pt-pop, #page-platingcalc, #page-costcalc';
+  const SKIP = '#page-gwdash, #page-office, #page-cad3d, #rfqTrack, #rfqMk, .modal-overlay, .detail-overlay, .pt-pop, #page-platingcalc, #page-costcalc';
   function headCells(t) { const tr = t.tHead && t.tHead.rows[t.tHead.rows.length - 1]; return tr ? Array.from(tr.cells) : []; }
   function simpleHead(t) { return t.tHead && t.tHead.rows.length === 1 && !headCells(t).some(c => c.colSpan > 1); }
   function bodyRows(t) { return Array.from(t.tBodies).flatMap(b => Array.from(b.rows)).filter(r => r.cells.length > 2 && !r.querySelector('td.empty,.spinner') && r.offsetParent !== null); }
