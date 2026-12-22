@@ -41290,7 +41290,6 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       const mat = MATS.find(m => m[0] === S.mat);
       kv(T('วัสดุ (g/cm³)', 'Material (g/cm³)'), (mat && mat[0] !== 'custom' ? (en() ? mat[2] : mat[1]) + ' · ' : '') + S.dens);
       kv(T('น้ำหนัก (ประมาณ)', 'Mass (approx.)'), t.closed ? fmtMass(massOf(t.vol)) : '—');
-      kv(T('ขนาดวัตถุดิบ (+' + S.allow + ' ต่อด้าน)', 'Stock (+' + S.allow + '/side)'), t.size.map(v => fmt(v + 2 * S.allow, 1)).join(' × '));
       y += 18;
       const TB = PH - PM - 330; // บนสุดของตารางหัวกระดาษ
       const rowsAll = S.groups.map(g => [g.label, g.kind === 'hole' ? T('รู', 'Hole') : T('เพลา', 'Shaft'), 'Ø' + fmt(g.d), fmt(g.len), g.ax, '×' + g.items.length]);
