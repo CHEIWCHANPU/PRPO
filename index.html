@@ -39753,6 +39753,27 @@ html.perf-lite .modal-overlay,html.perf-lite [class*="overlay"],html.perf-lite [
 .c3-legend{display:grid;grid-template-columns:1fr auto 1fr;gap:.2rem;font-size:.66rem;color:var(--c-sub);margin:.5rem 0}.c3-legend i{grid-column:1/4;height:10px;border-radius:5px}.c3-legend span:nth-child(3){text-align:center}.c3-legend span:last-child{text-align:right}
 .c3-mini.pri{background:#7C3AED;color:#fff;border-color:#7C3AED}
 @media (max-width:640px){.c3-qi{width:220px;font-size:.72rem}.c3-pgrid{grid-template-columns:1fr}}
+
+/* แถบเครื่องมือแบบแท็บ (จอแคบ) */
+.c3-rtabs{display:none}
+.c3-rib.tabbed{overflow:visible;align-items:stretch}
+
+.c3-rib.tabbed .c3-rtabs{display:grid;grid-template-columns:repeat(3,auto);gap:2px 3px;padding:3px;border:1px solid var(--c-line);border-radius:11px;background:var(--c-card)}
+.c3-rtabs button{border:0;background:transparent;color:var(--c-sub);font:inherit;font-size:.68rem;font-weight:700;padding:.18rem .5rem;border-radius:7px;cursor:pointer;white-space:nowrap;border-left:3px solid var(--g)}
+.c3-rtabs button:hover{background:var(--c-soft)}
+.c3-rtabs button.on{background:color-mix(in srgb,var(--g) 15%,transparent);color:var(--g)}
+.c3-rib.tabbed:not(.rt-meas) > .c3-rg:not(.rt-on){display:none}
+.c3-rtabs button.vis{color:var(--g);opacity:.85}
+.c3-rib.tabbed > .c3-rg .c3-rc{display:none}
+.c3-rib.tabbed > .c3-rg{justify-content:center}
+@media (min-width:1101px){.c3-rib.tabbed > .c3-rg .c3-b svg+span{display:inline!important}}
+.c3-tabs{grid-template-columns:repeat(3,1fr)}
+#c3Qt{right:10px;bottom:10px;width:270px;max-height:calc(100% - 20px);overflow:auto}
+#c3Qt .qi3{display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem;margin:.4rem 0}#c3Qt .qi3 label{font-size:.64rem;color:var(--c-sub)}#c3Qt .qi3 input{width:100%}
+#c3Qt .qck{display:flex;gap:.35rem;align-items:center;font-size:.72rem;margin-bottom:.35rem}#c3Qt .c3-mini{width:100%;margin-top:.4rem}
+.c3-ctx{right:auto;top:0;min-width:210px;padding:.25rem}.c3-ctx button{padding:.34rem .55rem}.c3-ctx hr{margin:.15rem 0}.c3-ctx kbd{font:600 .66rem 'IBM Plex Mono',monospace;color:var(--c-sub)}
+#c3Qt .c3-kv dd{white-space:normal;overflow:visible;text-overflow:clip}.c3-ops thead th{position:static}
+@media (max-width:640px){#c3Qt{left:6px;right:6px;bottom:6px;width:auto;max-height:70%}}
 </style>
 <!-- ═══ เปิดดู CAD 3D (STEP / IGES) · วัดระยะ · แบบงาน PDF (ทำงานในเบราว์เซอร์) ═══ -->
 <script id="cad3d-js">
@@ -40124,6 +40145,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     exp: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M4 4l3 3M20 4l-3 3M4 20l3-3M20 20l-3-3"/></svg>',
     mill: '<svg viewBox="0 0 24 24"><path d="M10 2h4v8h-4zM9 10h6l-1 9h-4z"/><path d="M3 21h18"/></svg>',
     hook: '<svg viewBox="0 0 24 24"><path d="M3 4h18M12 4v6a3 3 0 1 1-3 3"/></svg>',
+    quote: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
     plA: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="3 2"/><path d="M8 15l3-4 2 2 3-4"/></svg>',
     drop: '<svg viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>',
     up: '<svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>'
@@ -40164,6 +40186,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
           <button data-a="print"><span><b data-l="ePrint"></b><small data-l="ePrintS"></small></span></button>
           <button data-a="png"><span><b data-l="ePng"></b><small data-l="ePngS"></small></span></button>
           <button data-a="sheetPng"><span><b data-l="eSheetPng"></b><small data-l="eSheetPngS"></small></span></button>
+          <button data-a="dxf"><span><b data-l="eDxf"></b><small data-l="eDxfS"></small></span></button>
           <button data-a="csv"><span><b data-l="eCsv"></b><small data-l="eCsvS"></small></span></button>
         </div>
       </span>
@@ -40196,6 +40219,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
         <button class="c3-b" data-a="pJig" data-lt="pJT">${IC.hook}<span data-l="pJL"></span></button>
         <button class="c3-b" data-a="pPlate" data-lt="pPT">${IC.drop}<span data-l="pPL"></span></button>
         <button class="c3-b" data-a="plQuick" data-lt="plAT">${IC.plA}<span data-l="plAL"></span></button>
+        <button class="c3-b" data-a="quote" data-lt="qtT">${IC.quote}<span data-l="qtL"></span></button>
       </div><div class="c3-rc" data-l="gSim"></div></div>
       <div class="c3-rg" style="--g:#059669"><div class="c3-rb">
         <button class="c3-b" data-a="alignT" data-lt="alT">${IC.align}<span data-l="alL"></span></button>
@@ -40253,13 +40277,13 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       dropT: T('ลากไฟล์ CAD มาวาง (หลายไฟล์ได้) หรือคลิกเพื่อเลือก', 'Drop CAD files (several at once) or click to choose'), addL: T('เพิ่มไฟล์', 'Add file'),
       dropS: T('รองรับ .stp .step .igs .iges .brep .stl .obj · เปิดในเครื่องนี้ ไม่อัปโหลดไฟล์ · ครั้งแรกจะโหลดตัวอ่าน CAD ประมาณ 8 MB', 'Supports .stp .step .igs .iges .brep .stl .obj · opened on this device, nothing is uploaded · first use downloads an ~8 MB CAD reader'),
       tSum: T('สรุปขนาด', 'Summary'), tFeat: T('รู/เพลา', 'Holes'), tParts: T('ชิ้นส่วน', 'Parts'), tMeas: T('การวัด', 'Measures'), tBom: T('BOM/ราคา', 'BOM/Cost'), tProc: T('Process', 'Process'),
-      qiL: T('คลิกดูค่า', 'Inspect'), thkL: T('ความหนา', 'Thickness'), expL: T('ระเบิดชิ้น', 'Explode'), pML: T('Machining', 'Machining'), pJL: T('แขวน JIG', 'JIG'), pPL: T('ชุบ EDP/ซิงค์', 'EDP/Zinc'), plAL: T('ผิวชุบ', 'Plating area'), gSim: T('จำลอง / Process', 'Simulate / Process')
+      qiL: T('คลิกดูค่า', 'Inspect'), thkL: T('ความหนา', 'Thickness'), expL: T('ระเบิดชิ้น', 'Explode'), pML: T('Machining', 'Machining'), pJL: T('แขวน JIG', 'JIG'), pPL: T('ชุบ EDP/ซิงค์', 'EDP/Zinc'), plAL: T('ผิวชุบ', 'Plating area'), qtL: T('ทำราคา', 'Quote'), eDxf: T('DXF แผ่นคลี่ (ตัดเลเซอร์)', 'Flat pattern DXF (laser)'), eDxfS: T('เฉพาะงานเหล็กแผ่น · ขอบตัด + เส้นพับ', 'Sheet metal · cut lines + bend lines'), gSim: T('จำลอง / Process', 'Simulate / Process')
     };
     $$('#page-cad3d [data-l]').forEach(e => { e.textContent = L[e.dataset.l] || ''; });
     const TT = { fit: T('พอดีจอ (F)', 'Fit (F)'), mp: T('วัดระยะจุดถึงจุด: คลิก 2 จุด · คลิกที่รูจะจับจุดศูนย์กลางให้ (M)', 'Point to point: click 2 points · clicking a hole snaps to its center (M)'), mf: T('คลิกผิว: ทรงกระบอกบอก Ø · ระนาบ 2 ผิวบอกระยะห่าง/มุม', 'Click faces: cylinder gives Ø · two planes give distance/angle'), clr: T('ล้างการวัดทั้งหมด', 'Clear all measurements'), side: T('ซ่อน/แสดงแผงข้อมูลด้านขวา', 'Hide/show the right panel'), full: T('เต็มจอ (Esc เพื่อออก)', 'Fullscreen (Esc to exit)'), bar: T('ซ่อนแถบเครื่องมือด้านบน ให้ภาพใหญ่ขึ้น', 'Hide the top toolbar'), alT: T('จัดแนวชิ้นงานที่วางเอียงในไฟล์ ให้ผิวเรียบหลักตรงกับแกน เพื่อให้วิวหน้า/บน/ข้าง/ISO และขนาดรวมถูกต้อง (ค่าระยะ/Ø ไม่เปลี่ยน)', 'Straighten parts that are tilted in the file'), addF: T('เพิ่มไฟล์ CAD เข้ามาในโมเดลเดิม (รวมหลายไฟล์เป็นชุดประกอบ)', 'Add CAD files to the current model'), sfT: T('คลิกผิวเรียบของชิ้นงาน เพื่อให้ผิวนั้นเป็นวิวหน้า (หมุนชิ้นงานให้ตรง) วิวอื่นและแบบ 2D จะจัดตาม', 'Click a flat face to make it the front view'), rrT: T('ยกเลิกการตั้งวิวหน้าเอง กลับไปใช้การจัดแนวอัตโนมัติ', 'Reset to automatic alignment'), d2: T('เปิดหน้าเขียนแบบ 2D: ใส่ Dimension เองทีละวิว แบบ SolidWorks แล้วส่งออก PDF', 'Open the 2D drawing editor'), ma: T('วัดมุมจาก 3 จุด: จุดแรก → จุดยอดมุม → จุดสุดท้าย (A)', 'Angle from 3 points: first → vertex → last (A)'), mx: T('อ่านพิกัด X Y Z ของจุด ทั้งค่าจริงและค่าจากมุมชิ้นงาน (X)', 'Read X Y Z of a point (X)'), undo: T('ย้อนการวัดล่าสุด (Ctrl+Z)', 'Undo last measurement (Ctrl+Z)'),
       dpT: T('จำนวนทศนิยมของทุกค่า (Ø แสดงอย่างน้อย 3 ตำแหน่ง)', 'Decimals for all values (Ø shows at least 3)'), inT: T('แสดงค่าเป็นนิ้วควบคู่ในการวัด', 'Also show inches in measurements'), snT: T('จับมุม/ศูนย์กลางรูอัตโนมัติ ปิดเพื่อคลิกตำแหน่งอิสระ', 'Snap to corners / hole centers; off = free point'),
       qT: T('ความละเอียดตาข่าย: “ละเอียด” ทำให้ผิวโค้งเรียบและวัดแม่นขึ้น (มีผลเมื่อเปิดไฟล์ใหม่)', 'Mesh quality: Fine gives smoother curves (applies on next open)'), colT: T('เลือกสีชิ้นงาน', 'Model color'), clipT: T('ตัดหน้าตัดตามแกน (ปรับตำแหน่งในเมนูการแสดงผล)', 'Section along an axis'),
-      qiT: T('คลิกที่ผิวชิ้นงานเพื่อดู Ø / R / ความลึก / ความหนา / ขนาดผิว ทันที (เอาเมาส์ชี้ก็เห็นค่า)', 'Click any face to see Ø / R / depth / thickness / face size'), thkT: T('วัดความหนาผนัง: คลิกที่ผิว จะวัดเนื้อวัสดุตั้งฉากเข้าไปจนถึงผิวอีกด้าน', 'Wall thickness: click a face'), expT: T('แยกชิ้นส่วนออกจากกันแบบระเบิด (ปรับระยะในแท็บชิ้นส่วน)', 'Exploded view'), pMT: T('คำนวณขั้นตอนการผลิต ตัด ไส กลึง กัด เจาะ คว้าน ต๊าป พร้อมเวลา ต้นทุน และภาพจำลอง', 'Machining process plan, time, cost and simulation'), pJT: T('จำลองการแขวนชิ้นงานบน JIG และจำนวนชิ้นต่อ JIG', 'JIG hanging simulation'), pPT: T('คำนวณและจำลองการชุบ EDP-E / EDP-A / ซิงค์ ด้วยค่ามาตรฐาน', 'EDP-E / EDP-A / zinc plating calc + simulation'), plAT: T('คลิกเดียว: แสดงเส้นประรอบชิ้นงาน + คำนวณพื้นที่ผิวชุบทันที', 'One click: dashed outline + plating area'),
+      qiT: T('คลิกที่ผิวชิ้นงานเพื่อดู Ø / R / ความลึก / ความหนา / ขนาดผิว ทันที (เอาเมาส์ชี้ก็เห็นค่า)', 'Click any face to see Ø / R / depth / thickness / face size'), thkT: T('วัดความหนาผนัง: คลิกที่ผิว จะวัดเนื้อวัสดุตั้งฉากเข้าไปจนถึงผิวอีกด้าน', 'Wall thickness: click a face'), expT: T('แยกชิ้นส่วนออกจากกันแบบระเบิด (ปรับระยะในแท็บชิ้นส่วน)', 'Exploded view'), pMT: T('คำนวณขั้นตอนการผลิต ตัด ไส กลึง กัด เจาะ คว้าน ต๊าป พร้อมเวลา ต้นทุน และภาพจำลอง', 'Machining process plan, time, cost and simulation'), pJT: T('จำลองการแขวนชิ้นงานบน JIG และจำนวนชิ้นต่อ JIG', 'JIG hanging simulation'), pPT: T('คำนวณและจำลองการชุบ EDP-E / EDP-A / ซิงค์ ด้วยค่ามาตรฐาน', 'EDP-E / EDP-A / zinc plating calc + simulation'), qtT: T('รวมค่าวัสดุ + ผลิต + ชุบ + กำไร เป็นราคาต่อชิ้น (Q)', 'Material + process + plating + margin (Q)'), plAT: T('คลิกเดียว: แสดงเส้นประรอบชิ้นงาน + คำนวณพื้นที่ผิวชุบทันที', 'One click: dashed outline + plating area'),
       mc: T('วัด Ø จาก 3 จุดบนขอบวงกลม (ใช้เมื่อผิวไม่ใช่ทรงกระบอกสมบูรณ์ เช่น ขอบโค้ง/รูเซาะ)', 'Ø from 3 points on a circular edge') };
     $$('#page-cad3d [data-lt]').forEach(e => { e.title = TT[e.dataset.lt] || ''; });
     hint();
@@ -40279,8 +40303,27 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       : (S.qi ? T('คลิกที่ผิว = ดูค่า · ', 'Click a face = inspect · ') : '') + T('ลากซ้าย = หมุน · ลากขวา/Shift = เลื่อน · ล้อ = ซูม · ดับเบิลคลิก = จุดหมุน', 'Left drag = rotate · Right/Shift drag = pan · Wheel = zoom · Double-click = pivot');
   }
   const TTa = () => T('จัดแนวชิ้นงานที่วางเอียงให้ตรงแกน', 'Straighten tilted parts');
+  // แถบเครื่องมือ: จอกว้างพอแสดงครบทุกกลุ่ม · จอแคบเปลี่ยนเป็นแท็บ (เลือกกลุ่มทีละกลุ่ม) ไม่ต้องเลื่อนซ้ายขวา
+  let ribRT = +(localStorage.getItem('c3_rt') || 1);
+  function ribFit() {
+    const rib = $('#page-cad3d .c3-rib'); if (!rib) return; const gs = [...rib.querySelectorAll(':scope > .c3-rg')]; if (!gs.length) return;
+    let tabs = rib.querySelector('.c3-rtabs');
+    if (!tabs) { tabs = document.createElement('div'); tabs.className = 'c3-rtabs'; rib.prepend(tabs);
+      tabs.addEventListener('click', e => { const b = e.target.closest('[data-rt]'); if (!b) return; ribRT = +b.dataset.rt; localStorage.setItem('c3_rt', ribRT); ribFit(); });
+      try { new ResizeObserver(() => { clearTimeout(ribFit.tm); ribFit.tm = setTimeout(ribFit, 60); }).observe(rib); } catch (e) {} }
+    tabs.innerHTML = gs.map((g, i) => `<button data-rt="${i}" style="--g:${g.style.getPropertyValue('--g')}" class="${i === ribRT ? 'on' : ''}">${esc((g.querySelector('.c3-rc') || {}).textContent || '')}</button>`).join('');
+    rib.classList.remove('tabbed'); const need = rib.scrollWidth > rib.clientWidth + 4 && window.innerWidth > 640;
+    rib.classList.toggle('tabbed', need); if (ribRT >= gs.length) ribRT = 0;
+    let show = new Set([ribRT]);
+    if (need) { // แสดงกลุ่มที่เลือก + กลุ่มอื่นที่ยังพอมีที่ว่าง
+      rib.classList.add('rt-meas'); const w = gs.map(g => g.offsetWidth), gap = 8; rib.classList.remove('rt-meas');
+      let used = tabs.offsetWidth + gap + w[ribRT]; gs.forEach((g, i) => { if (i !== ribRT && used + gap + w[i] <= rib.clientWidth - 4) { show.add(i); used += gap + w[i]; } });
+    } else show = new Set(gs.map((_, i) => i));
+    gs.forEach((g, i) => g.classList.toggle('rt-on', show.has(i))); tabs.querySelectorAll('[data-rt]').forEach(b => b.classList.toggle('on', +b.dataset.rt === ribRT)); tabs.querySelectorAll('[data-rt]').forEach(b => b.classList.toggle('vis', show.has(+b.dataset.rt) && +b.dataset.rt !== ribRT));
+  }
   function syncBar() {
     const pg = $('#page-cad3d'); if (!pg) return;
+    try { ribFit(); } catch (e) {}
     $$('[data-m]', pg).forEach(b => b.classList.toggle('on', b.dataset.m === S.mode));
     $$('[data-q]', pg).forEach(b => b.classList.toggle('on', b.dataset.q === S.quality));
     $$('[data-clip]', pg).forEach(b => b.classList.toggle('on', b.dataset.clip === S.clip.axis));
@@ -40295,7 +40338,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     const bg = bgPair(), vw = $('#c3View'); $('.c3-body', pg).classList.toggle('noside', !S.side); $$('[data-a="side"]', pg).forEach(b => { b.classList.toggle('on', !S.side); const sp = $('span', b); if (sp) sp.textContent = S.side ? T('ซ่อนแผง', 'Hide panel') : T('แสดงแผง', 'Show panel'); }); const bc = $('[data-col="bg"]', pg); if (bc) bc.value = S.bgc; vw.style.background = `radial-gradient(ellipse at 50% 35%,${bg[0]} 0%,${bg[1]} 100%)`; vw.classList.toggle('bgdark', S.bg === 'dark');
     const tb = $('#c3Tilt'); if (tb) { const w = S.tiltWarn && !S.align && !S.rotM && S.parts.length; tb.style.display = w ? '' : 'none'; if (w) tb.innerHTML = `${T(`ชิ้นงานวางเอียงในไฟล์ประมาณ ${fmt(S.tiltWarn, 1)}° วิวหน้า/ข้างจะไม่ตรง`, `Part is tilted about ${fmt(S.tiltWarn, 1)}° in the file`)} <button class="c3-b pri" data-a="alignT">${T('จัดแนวให้ตรง', 'Straighten')}</button>`; }
     const has = S.parts.length > 0;
-    $$('#c3Views .c3-b, .c3-rib [data-m], [data-a="expTg"], [data-a="pMach"], [data-a="pJig"], [data-a="pPlate"], [data-a="plQuick"], [data-tg="qi"], [data-a="clearM"], [data-a="undoM"], [data-a="expMenu"], [data-a="draw2d"]', pg).forEach(b => b.disabled = !has);
+    $$('#c3Views .c3-b, .c3-rib [data-m], [data-a="expTg"], [data-a="pMach"], [data-a="pJig"], [data-a="pPlate"], [data-a="plQuick"], [data-a="quote"], [data-tg="qi"], [data-a="clearM"], [data-a="undoM"], [data-a="expMenu"], [data-a="draw2d"]', pg).forEach(b => b.disabled = !has);
     $('#c3Empty').style.display = has ? 'none' : '';
     $('#c3View').classList.toggle('measure', S.mode !== 'orbit');
     const f = $('#c3File');
@@ -40309,7 +40352,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
   /* ══ แผงด้านขวา ══ */
   function drawPane() {
     const p = $('#c3Pane'); if (!p) return;
-    syncBar();
+    syncBar(); clearTimeout(drawPane.qt); drawPane.qt = setTimeout(() => { quoteCard(); if (S.plView) plCard(); if (R && R.plG) R.plG.visible = !simMoved(); }, 0);
     if (!S.parts.length) { p.innerHTML = `<div class="c3-empty2">${T('ยังไม่ได้เปิดไฟล์<br>เปิดไฟล์ STEP หรือ IGES เพื่อดูขนาด ปริมาตร น้ำหนัก และรูทั้งหมด', 'No file open yet<br>Open a STEP or IGES file to see size, volume, mass and holes')}</div>`; return; }
     if (S.tab === 'sum') p.innerHTML = paneSum();
     else if (S.tab === 'feat') p.innerHTML = paneFeat();
@@ -40446,7 +40489,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
         <div><label>${T('เศษตัด/สูญเสีย (%)', 'Scrap (%)')}</label><input class="c3-in" type="number" step="1" min="0" data-bc="scrap" value="${BC.scrap}"></div>
         <div><label>${T('คิดน้ำหนักจาก', 'Weight basis')}</label><select class="c3-in" data-bc="basis"><option value="net" ${BC.basis === 'net' ? 'selected' : ''}>${T('น้ำหนักชิ้นงานจริง', 'Net part')}</option><option value="stock" ${BC.basis === 'stock' ? 'selected' : ''}>${T('ก้อนวัตถุดิบ (+เผื่อ)', 'Stock block')}</option></select></div>
         <div><label>${T('ค่าแปรรูป + กำไร (%)', 'Process + margin (%)')}</label><input class="c3-in" type="number" step="5" min="0" data-bc="proc" value="${BC.proc}"></div>
-        <div class="full" style="display:flex;gap:.5rem;align-items:center"><label style="display:flex;gap:.35rem;align-items:center;color:var(--c-ink);font-size:.74rem"><input type="checkbox" data-bc="plate" ${BC.plate ? 'checked' : ''}>${T('รวมค่าชุบ (บาท/m²)', 'Add plating (THB/m²)')}</label><input class="c3-in" type="number" step="5" min="0" data-bc="rate" value="${BC.rate}" style="max-width:90px"></div>
+        <div class="full" style="display:flex;gap:.5rem;align-items:center"><label style="display:flex;gap:.35rem;align-items:center;color:var(--c-ink);font-size:.74rem"><input type="checkbox" data-bc="plate" ${BC.plate ? 'checked' : ''}>${T('รวมค่าชุบ (บาท/m² · 1 ฿/dm² = 100)', 'Add plating (THB/m²)')}</label><input class="c3-in" type="number" step="5" min="0" data-bc="rate" value="${BC.rate}" style="max-width:90px"></div>
       </div>
       <table class="c3-tbl c3-bom"><thead><tr><th>#</th><th>${T('ชิ้นส่วน / ขนาด', 'Part / size')}</th><th style="text-align:right">${T('จำนวน', 'Qty')}</th><th style="text-align:right">${T('฿/ชิ้น', '฿/pc')}</th></tr></thead><tbody>
       ${rows.map(r => `<tr class="ck" data-bomsel="${r.no - 1}"><td>${r.no}</td><td class="nm" title="${esc(r.name)}">${esc(r.name)}<br><span style="font-family:'IBM Plex Mono',monospace;color:var(--c-sub)">${r.d.map(v => fmt(v, 1)).join('×')}<br>${r.kg == null ? '— kg' : fmt(r.kg, 3) + ' kg'}</span></td><td style="text-align:right">${r.qty}</td><td style="text-align:right">${r.unit == null ? '—' : fmt(r.unit, 2)}${r.total != null && r.qty > 1 ? `<br><span style="color:var(--c-sub)">${fmt(r.total, 2)}</span>` : ''}</td></tr>`).join('')}
@@ -40570,8 +40613,10 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && S.measures.length) { e.preventDefault(); S.measures.pop(); drawPane(); syncBar(); req(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
-    if (k === 'escape') { qiHide(); if (S.pend) { S.pend = null; req(); hint(); } else setMode('orbit'); }
+    if (k === 'escape') { qiHide(); ctxHide(); if (S.pend) { S.pend = null; req(); hint(); } else setMode('orbit'); }
     else if (k === 'f') fit(); else if (k === '1') setView('front'); else if (k === '2') setView('top'); else if (k === '3') setView('right'); else if (k === '0') setView('iso');
+    else if (k === 't') setMode(S.mode === 'thk' ? 'orbit' : 'thk');
+    else if (k === 'p') plQuick(); else if (k === 'q') plusClick('quote');
     else if (k === 'm') setMode(S.mode === 'point' ? 'orbit' : 'point');
     else if (k === 'a') setMode(S.mode === 'a3' ? 'orbit' : 'a3');
     else if (k === 'x') setMode(S.mode === 'xyz' ? 'orbit' : 'xyz');
@@ -40860,6 +40905,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     const end = e => {
       const had = P.has(e.pointerId); P.delete(e.pointerId);
       if (had && !moved && e.type === 'pointerup' && mode !== 'pinch' && e.button === 0) { if (S.mode !== 'orbit') pickAt(e); else { if (S.qi && !S.mPlay) { const h = hit(e); qiShow(h, e); if (h || (R.qiRim)) return; } selectAt(e); } }
+      if (had && !moved && e.type === 'pointerup' && e.button === 2) ctxShow(e);
       if (!P.size) mode = '';
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
@@ -42833,15 +42879,8 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     const blank = new THREE.Mesh(new THREE.BoxGeometry(fl.a1 - fl.a0 + 2 * m, fl.b1 - fl.b0 + 2 * m, th * 1.04), new THREE.MeshPhongMaterial({ color: 0x8C96A3, specular: 0xC8CED6, shininess: 60 }));
     blank.matrixAutoUpdate = false; const mb = new THREE.Matrix4().makeBasis(V3(u), V3(v), V3(n)); mb.setPosition(V3(vadd(vadd(vmul(u, cU), vmul(v, cV)), vmul(n, cN)))); blank.matrix.copy(mb); G.add(blank);
     // เส้นทางเลเซอร์: เส้นขอบบนผิวด้านบนของแผ่นคลี่ แยกเป็นวง รูก่อน ขอบนอกทีหลัง
-    const mus1 = sh.bends.map(() => 1), E = p.a.edges || [], segs = [], top = fl.n1;
-    for (let i = 0; i + 5 < E.length; i += 6) { const ka = sh.keyM.get(sh.qk(E[i], E[i + 1], E[i + 2])), kb = sh.keyM.get(sh.qk(E[i + 3], E[i + 4], E[i + 5])); if (ka === undefined || kb === undefined) continue;
-      const A2 = shPt(sh, ka, mus1), B2 = shPt(sh, kb, mus1); if (Math.abs(dot(A2, n) - top) > th * 0.2 || Math.abs(dot(B2, n) - top) > th * 0.2) continue; segs.push([A2, B2, ka, kb]); }
-    const par = new Map(), fd = x => { while (par.has(x) && par.get(x) !== x) x = par.get(x); return x; }; segs.forEach(s => { [s[2], s[3]].forEach(k => { if (!par.has(k)) par.set(k, k); }); const a = fd(s[2]), b = fd(s[3]); if (a !== b) par.set(a, b); });
-    const loops = new Map(); segs.forEach(s => { const r = fd(s[2]); if (!loops.has(r)) loops.set(r, []); loops.get(r).push(s); });
-    const L = [...loops.values()].map(ls => { let a0 = 1e9, a1 = -1e9; ls.forEach(s => [s[0], s[1]].forEach(P => { const x = dot(P, u) + dot(P, v); a0 = Math.min(a0, x); a1 = Math.max(a1, x); })); const cx = ls.reduce((q, s) => q + dot(s[0], u), 0) / ls.length, cy = ls.reduce((q, s) => q + dot(s[0], v), 0) / ls.length; return { ls, ext: a1 - a0, cx, cy }; }).sort((a, b) => a.ext - b.ext);
-    const outer = L.pop(), path = []; L.sort((a, b) => a.cx - b.cx || a.cy - b.cy); if (outer) L.push(outer);
-    L.forEach(lp => { const left = lp.ls.slice(); let cur = left.shift(); path.push([cur[0], cur[1]]); let end = cur[3];
-      while (left.length) { let j = left.findIndex(s => s[2] === end || s[3] === end); if (j < 0) { j = 0; } const s = left.splice(j, 1)[0]; if (s[3] === end) { path.push([s[1], s[0]]); end = s[2]; } else { path.push([s[0], s[1]]); end = s[3]; } } });
+    const LL = flatLoops(sh), outerL = LL.pop(), path = []; LL.sort((a, b) => a.c[0] - b.c[0] || a.c[1] - b.c[1]); if (outerL) LL.push(outerL);
+    LL.forEach(l => { for (let i = 1; i < l.pts.length; i++) path.push([l.pts[i - 1], l.pts[i]]); });
     const lp = new Float32Array(path.length * 6), lift = vmul(n, th * 0.06); path.forEach((s, i) => { const a = vadd(s[0], lift), b = vadd(s[1], lift); lp.set([a[0], a[1], a[2], b[0], b[1], b[2]], i * 6); });
     const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); cg.setDrawRange(0, 0); const cutL = new THREE.LineSegments(cg, new THREE.LineBasicMaterial({ color: 0xEF4444 })); G.add(cutL);
     const tr = Math.max(3, S.diag * 0.025), head = new THREE.Group(), hm = new THREE.MeshPhongMaterial({ color: 0xDC2626, shininess: 80 }), bm = new THREE.MeshPhongMaterial({ color: 0x334155 });
@@ -43131,7 +43170,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     return objs; }
   function plCard() { // การ์ดผลคำนวณผิวชุบ (คลิกเดียว)
     let c = $('#c3PlC'); const q = $('#c3Qi'); if (!c && q) { c = document.createElement('div'); c.id = 'c3PlC'; c.className = 'c3-qi'; c.style.cssText = 'left:10px;top:44px;width:280px'; q.parentNode.appendChild(c); } if (!c) return;
-    S.parts.forEach(p => { if (p.edge) p.edge.visible = p.visible !== false && S.edges && !S.plView; });
+    if (!S.mPlay) S.parts.forEach(p => { if (p.edge) p.edge.visible = p.visible !== false && S.edges && !S.plView; });
     const b = $('[data-a="plQuick"]'); if (b) b.classList.toggle('on', !!S.plView);
     if (!S.plView || !totals()) { c.classList.remove('on'); return; }
     const a = plArea(), C = plateCalc(), nm = { edp: 'EDP-E', edpa: 'EDP-A', zn: T('ชุบซิงค์', 'Zinc') }[PS.pl] || 'EDP-E';
@@ -43173,8 +43212,8 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
   function panePlate0() {
     const C = plateCalc(); if (!C) return '';
     const pl = PS.pl, ed = pl === 'edp' || pl === 'edpa', R2 = S.plMap, p = PP(), std = PSTD[pl in PSTD ? pl : 'edp'], isStd = Object.keys(std).every(k => p[k] === std[k]);
-    const inputs = ed ? `<label>${T('ความหนาฟิล์ม µm', 'Film µm')}${pnum('T', 1)}</label><label>${T('ของแข็งในบ่อ %', 'Bath solids %')}${pnum('sol', 1)}</label><label>${T('ประสิทธิภาพสี %', 'Paint efficiency %')}${pnum('eff', 1)}</label><label>${T('ความหนาแน่นฟิล์ม g/cm³', 'Film density')}${pnum('den', 0.1)}</label><label>${T('ผลได้ mg/C', 'Yield mg/C')}${pnum('mgc', 1)}</label><label>${T('แรงดัน V', 'Voltage')}${pnum('V', 10)}</label><label>${T('เวลาชุบ นาที', 'Time min')}${pnum('min', 0.5)}</label><label>${T('ราคาสี ฿/kg', 'Paint ฿/kg')}${pnum('price', 5)}</label><label>${T('ราคาจ้าง ฿/m²', 'Job rate ฿/m²')}${pnum('out', 5)}</label>`
-      : `<label>${T('ความหนาซิงค์ µm', 'Zinc µm')}${pnum('T', 1)}</label><label>${T('ความหนาแน่นกระแส A/dm²', 'Current density A/dm²')}${pnum('cd', 0.1)}</label><label>${T('ชนิดน้ำยา', 'Bath')}<select class="c3-in" data-ps="pp.type"><option value="alk" ${p.type === 'alk' ? 'selected' : ''}>${T('ด่าง ไม่มีไซยาไนด์ (~70%)', 'Alkaline non-cyanide ~70%')}</option><option value="acid" ${p.type === 'acid' ? 'selected' : ''}>${T('กรด คลอไรด์ (~95%)', 'Acid chloride ~95%')}</option></select></label><label>${T('แรงดัน V', 'Voltage')}${pnum('V', 0.5)}</label><label>${T('ราคาสังกะสี ฿/kg', 'Zinc ฿/kg')}${pnum('price', 5)}</label><label>${T('ราคาจ้าง ฿/m²', 'Job rate ฿/m²')}${pnum('out', 5)}</label>`;
+    const inputs = ed ? `<label>${T('ความหนาฟิล์ม µm', 'Film µm')}${pnum('T', 1)}</label><label>${T('ของแข็งในบ่อ %', 'Bath solids %')}${pnum('sol', 1)}</label><label>${T('ประสิทธิภาพสี %', 'Paint efficiency %')}${pnum('eff', 1)}</label><label>${T('ความหนาแน่นฟิล์ม g/cm³', 'Film density')}${pnum('den', 0.1)}</label><label>${T('ผลได้ mg/C', 'Yield mg/C')}${pnum('mgc', 1)}</label><label>${T('แรงดัน V', 'Voltage')}${pnum('V', 10)}</label><label>${T('เวลาชุบ นาที', 'Time min')}${pnum('min', 0.5)}</label><label>${T('ราคาสี ฿/kg', 'Paint ฿/kg')}${pnum('price', 5)}</label><label>${T('ราคาจ้าง ฿/dm²', 'Job rate ฿/dm²')}<input class="c3-in" type="number" step="0.1" min="0" data-ps="pp.outd" value="${+(PP().out / 100).toFixed(4)}"></label>`
+      : `<label>${T('ความหนาซิงค์ µm', 'Zinc µm')}${pnum('T', 1)}</label><label>${T('ความหนาแน่นกระแส A/dm²', 'Current density A/dm²')}${pnum('cd', 0.1)}</label><label>${T('ชนิดน้ำยา', 'Bath')}<select class="c3-in" data-ps="pp.type"><option value="alk" ${p.type === 'alk' ? 'selected' : ''}>${T('ด่าง ไม่มีไซยาไนด์ (~70%)', 'Alkaline non-cyanide ~70%')}</option><option value="acid" ${p.type === 'acid' ? 'selected' : ''}>${T('กรด คลอไรด์ (~95%)', 'Acid chloride ~95%')}</option></select></label><label>${T('แรงดัน V', 'Voltage')}${pnum('V', 0.5)}</label><label>${T('ราคาสังกะสี ฿/kg', 'Zinc ฿/kg')}${pnum('price', 5)}</label><label>${T('ราคาจ้าง ฿/dm²', 'Job rate ฿/dm²')}<input class="c3-in" type="number" step="0.1" min="0" data-ps="pp.outd" value="${+(PP().out / 100).toFixed(4)}"></label>`;
     return `<div class="c3-seg"><button data-a="plEdp" class="${pl === 'edp' ? 'on' : ''}">EDP-E</button><button data-a="plEdpA" class="${pl === 'edpa' ? 'on' : ''}">EDP-A</button><button data-a="plZn" class="${pl === 'zn' ? 'on' : ''}">${T('ชุบซิงค์', 'Zinc')}</button></div>
       <div class="c3-row" style="justify-content:space-between;margin:.1rem 0 .4rem"><span class="c3-pc" style="--c:${isStd ? '#059669' : '#D97706'}">${isStd ? T('ใช้ค่ามาตรฐาน', 'Standard values') : T('แก้ค่าเอง', 'Custom values')}</span>${isStd ? '' : `<button class="c3-mini" data-a="plStd">${T('กลับเป็นค่ามาตรฐาน', 'Reset to standard')}</button>`}</div>
       <dl class="c3-kv"><dt>${T('พื้นที่ผิวต่อชิ้น', 'Area / pc')}</dt><dd>${fmt(C.A, 4)} m²<br><small>${fmt(C.A * 100, 2)} dm²</small></dd><dt>${T('ชิ้นต่อ JIG', 'Pcs / JIG')}</dt><dd>${PS.perJig || '—'} <a href="#" data-a="ptJig" style="font-size:.68rem">${T('คำนวณ', 'calc')}</a></dd>${C.rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}<dt>${T('เวลาชุบ', 'Plating time')}</dt><dd>${fmt(C.time, 1)} ${T('นาที', 'min')}</dd><dt><b>${T('ต้นทุนวัสดุ+ไฟ / ชิ้น', 'Material+power / pc')}</b></dt><dd><b>${fmt(C.cost, 2)} ฿</b></dd><dt><b>${T('ราคาจ้างชุบ / ชิ้น', 'Job price / pc')}</b></dt><dd><b>${fmt(C.out, 2)} ฿</b></dd></dl>
@@ -43243,6 +43282,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     if (S.hang) { const w = R.root.localToWorld(V3(S.hang.H)), q = proj([w.x, w.y, w.z]); out.push({ t: 'ring', p: q, c: '#F59E0B' }); const g = R.root.localToWorld(V3(S.hang.cg)), qg = proj([g.x, g.y, g.z]); out.push({ t: 'dot', p: qg, c: '#0F172A', r: 4 }); out.push({ t: 'lead', p: qg, c: '#0F172A', text: 'CG' }); }
   }
   function simClick(a) {
+    if (plusClick(a)) return true;
     if (a === 'plQuick') { plQuick(); return true; }
     if (a === 'plPick') { setMode(S.mode === 'plarea' ? 'orbit' : 'plarea'); drawPane(); return true; }
     if (a === 'plHoles') { S.groups.filter(g => g.kind === 'hole').forEach(g => g.items.forEach(it => (it.f.faces || []).forEach(i => plM(it.part).add(i)))); plRefresh(); drawPane(); return true; }
@@ -43264,7 +43304,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     return false;
   }
   function simInput(t) {
-    if (t.dataset.ps && t.dataset.ps.startsWith('pp.')) { const k = t.dataset.ps.slice(3), p = PP(); p[k] = t.tagName === 'SELECT' ? t.value : (parseFloat(t.value) >= 0 ? parseFloat(t.value) : p[k]); savePS(); clearTimeout(simInput.tm); simInput.tm = setTimeout(() => { const ae = document.activeElement, kk = ae && ae.dataset.ps, pos = ae && ae.selectionStart; drawPane(); if (kk) { const n = $(`#c3Pane [data-ps="${kk}"]`); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } } }, t.tagName === 'SELECT' ? 0 : 450); return true; }
+    if (t.dataset.ps && t.dataset.ps.startsWith('pp.')) { const k = t.dataset.ps.slice(3), p = PP(); if (k === 'outd') { const v = parseFloat(t.value); if (v >= 0) p.out = v * 100; } else p[k] = t.tagName === 'SELECT' ? t.value : (parseFloat(t.value) >= 0 ? parseFloat(t.value) : p[k]); savePS(); clearTimeout(simInput.tm); simInput.tm = setTimeout(() => { const ae = document.activeElement, kk = ae && ae.dataset.ps, pos = ae && ae.selectionStart; drawPane(); if (kk) { const n = $(`#c3Pane [data-ps="${kk}"]`); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } } }, t.tagName === 'SELECT' ? 0 : 450); return true; }
     if (t.dataset.ps) { const k = t.dataset.ps; PS[k] = t.tagName === 'SELECT' ? t.value : (parseFloat(t.value) >= 0 ? parseFloat(t.value) : PS[k]); savePS();
       if (S.hang && ['bar', 'gap', 'lv', 'rows', 'tL', 'tW', 'tD', 'barDir'].includes(k)) { if (k === 'barDir') { S.hang = null; simReset(); } else jigBuild(); }
       clearTimeout(simInput.tm); simInput.tm = setTimeout(() => { const ae = document.activeElement, kk = ae && ae.dataset.ps, pos = ae && ae.selectionStart; drawPane(); if (kk) { const n = $(`#c3Pane [data-ps="${kk}"]`); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } } }, t.tagName === 'SELECT' ? 0 : 450); return true; }
@@ -43272,6 +43312,97 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     return false;
   }
   const expRow = () => `<div class="c3-exp"><span>${T('ระเบิดชิ้นส่วน', 'Explode')}</span><input type="range" min="0" max="100" value="${Math.round(S.exp * 100)}" data-exp><b id="c3ExpV">${Math.round(S.exp * 100)}%</b></div>`;
+  /* ══ แผ่นคลี่ → วงตัด (ใช้ทั้งภาพจำลองเลเซอร์และไฟล์ DXF) ══ */
+  // ขอบตัดจริง = ขอบสามเหลี่ยมผิวบนของแผ่นคลี่ที่ไม่มีคู่ จึงไม่รวมเส้นสัมผัสของส่วนโค้งพับ
+  function flatLoops(sh) {
+    const p = sh.p, ix = p.mesh.geometry.index.array, wid = sh.wid, fl = sh.flat, n = sh.nR, W = shPose(sh, sh.bends.map(() => 1)), P3 = w => [W[w * 3], W[w * 3 + 1], W[w * 3 + 2]];
+    const top = w => fl.n1 - (W[w * 3] * n[0] + W[w * 3 + 1] * n[1] + W[w * 3 + 2] * n[2]) < sh.t * 0.2, cnt = new Map();
+    for (let t = 0; t < p.a.nT; t++) { const w = [wid[ix[t * 3]], wid[ix[t * 3 + 1]], wid[ix[t * 3 + 2]]]; if (w[0] === w[1] || w[1] === w[2] || w[0] === w[2] || !w.every(top)) continue;
+      for (let k = 0; k < 3; k++) { const a = w[k], b = w[(k + 1) % 3], K = a < b ? a + '_' + b : b + '_' + a, e = cnt.get(K); if (e) e.c++; else cnt.set(K, { c: 1, a, b }); } }
+    const next = new Map(); let left = 0; cnt.forEach(e => { if (e.c !== 1) return; left++; [[e.a, e], [e.b, e]].forEach(([k, v]) => { if (!next.has(k)) next.set(k, []); next.get(k).push(v); }); });
+    const loops = []; cnt.forEach(e0 => { if (e0.c !== 1 || e0.u) return; const ws = [e0.a]; let e = e0, at = e0.a; while (e && !e.u) { e.u = true; at = e.a === at ? e.b : e.a; ws.push(at); e = next.get(at).find(x => !x.u); } loops.push({ ws, closed: ws[0] === ws[ws.length - 1] }); });
+    return loops.map(l => { const pts = l.ws.map(P3), xy = pts.map(q => [dot(q, fl.u) - fl.a0, dot(q, fl.v) - fl.b0]); if (l.closed) xy.pop();
+      let A = 0; xy.forEach((q, i) => { const r = xy[(i + 1) % xy.length]; A += q[0] * r[1] - r[0] * q[1]; }); const xs = xy.map(q => q[0]), ys = xy.map(q => q[1]), c = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+      // วงกลมแท้: ทุกจุดห่างจากจุดศูนย์กลางเท่ากัน
+      let cir = null; if (l.closed && xy.length >= 12) { const m = xy.reduce((s, q) => [s[0] + q[0] / xy.length, s[1] + q[1] / xy.length], [0, 0]), rs = xy.map(q => Math.hypot(q[0] - m[0], q[1] - m[1])), r = rs.reduce((s, v) => s + v, 0) / rs.length; if (Math.max(...rs) - Math.min(...rs) < Math.max(0.005, r * 0.002)) cir = { c: m, r }; }
+      return { pts, xy, closed: l.closed, area: Math.abs(A / 2), c, cir }; }).sort((a, b) => a.area - b.area);
+  }
+  function flatDxf(sh) {
+    const L = flatLoops(sh), o = [], g = (c, v) => o.push(c, typeof v === 'number' && c >= 10 && c < 60 ? v.toFixed(4) : v), fl = sh.flat, W = fl.a1 - fl.a0, H = fl.b1 - fl.b0;
+    if (!L.length || L.some(l => !l.closed)) return null;
+    g(0, 'SECTION'); g(2, 'HEADER'); g(9, '$ACADVER'); g(1, 'AC1009'); g(9, '$INSUNITS'); g(70, 4); g(9, '$EXTMIN'); g(10, 0); g(20, 0); g(9, '$EXTMAX'); g(10, W); g(20, H); g(0, 'ENDSEC');
+    g(0, 'SECTION'); g(2, 'TABLES'); g(0, 'TABLE'); g(2, 'LTYPE'); g(70, 2); g(0, 'LTYPE'); g(2, 'CONTINUOUS'); g(70, 0); g(3, 'Solid'); g(72, 65); g(73, 0); g(40, 0); g(0, 'LTYPE'); g(2, 'DASHED'); g(70, 0); g(3, 'Dashed'); g(72, 65); g(73, 2); g(40, 6); g(49, 4); g(49, -2); g(0, 'ENDTAB');
+    g(0, 'TABLE'); g(2, 'LAYER'); g(70, 3); [['CUT', 7, 'CONTINUOUS'], ['BEND', 5, 'DASHED'], ['NOTE', 3, 'CONTINUOUS']].forEach(l => { g(0, 'LAYER'); g(2, l[0]); g(70, 0); g(62, l[1]); g(6, l[2]); }); g(0, 'ENDTAB'); g(0, 'ENDSEC'); g(0, 'SECTION'); g(2, 'ENTITIES');
+    L.forEach(l => { if (l.cir) { g(0, 'CIRCLE'); g(8, 'CUT'); g(10, l.cir.c[0]); g(20, l.cir.c[1]); g(30, 0); g(40, l.cir.r); return; }
+      g(0, 'POLYLINE'); g(8, 'CUT'); g(66, 1); g(10, 0); g(20, 0); g(30, 0); g(70, 1); l.xy.forEach(q => { g(0, 'VERTEX'); g(8, 'CUT'); g(10, q[0]); g(20, q[1]); g(30, 0); }); g(0, 'SEQEND'); g(8, 'CUT'); });
+    const mus = sh.bends.map(() => 1), th = Math.max(2, Math.min(5, H / 15));
+    sh.order.forEach(bi => { const b = sh.bends[bi], pt = (r, s) => shXf(sh, shBendPt(b, r, b.th / 2, s, 1), b.chain, mus), xy = q => [dot(q, fl.u) - fl.a0, dot(q, fl.v) - fl.b0], a = xy(pt(b.ri, b.s0)), c = xy(pt(b.ri, b.s1)), up = dot(vsub(pt(b.ri, b.s0), pt(b.ro, b.s0)), sh.nR) > 0;
+      g(0, 'LINE'); g(8, 'BEND'); g(10, a[0]); g(20, a[1]); g(30, 0); g(11, c[0]); g(21, c[1]); g(31, 0);
+      let an = Math.atan2(c[1] - a[1], c[0] - a[0]) * 180 / Math.PI; if (an > 90.01) an -= 180; if (an <= -89.99) an += 180;
+      g(0, 'TEXT'); g(8, 'NOTE'); g(10, (a[0] + c[0]) / 2 + 1); g(20, (a[1] + c[1]) / 2 + 1); g(30, 0); g(40, th); g(1, `${up ? 'UP' : 'DOWN'} ${(b.th * 180 / Math.PI).toFixed(1)} R${b.ri.toFixed(2)}`); g(50, an); });
+    g(0, 'TEXT'); g(8, 'NOTE'); g(10, 0); g(20, -th * 2); g(30, 0); g(40, th); g(1, `T${sh.t} FLAT ${W.toFixed(2)} x ${H.toFixed(2)} mm`); g(0, 'ENDSEC'); g(0, 'EOF');
+    return o.join('\r\n') + '\r\n';
+  }
+  function exportDxf() {
+    const sh = sheetInfo(); if (!sh || sh.notFlat) { showToastSafe(T('DXF แผ่นคลี่ใช้ได้กับงานเหล็กแผ่นชิ้นเดียวเท่านั้น', 'Flat DXF needs a single sheet-metal part'), 'info'); return; }
+    const d = flatDxf(sh); if (!d) { showToastSafe(T('หาขอบตัดที่ปิดครบวงไม่ได้ จึงไม่ออกไฟล์ให้', 'Cut outline is not closed; no file written'), 'error'); return; }
+    dl(new Blob([d], { type: 'application/dxf' }), S.file.name.replace(/\.[^.]+$/, '') + '_flat_t' + sh.t + '.dxf');
+  }
+
+  /* ══ การ์ดทำราคา: รวมวัสดุ + ผลิต + ชุบ + กำไร ══ */
+  function quote() {
+    const t = totals(), M = machPlan(), C = plateCalc(); if (!t || !M || !C) return null;
+    const plate = PS.qPl === false ? 0 : C.out, make = M.per - M.mat, cost = M.per + plate, unit = cost * (1 + (PS.qMg || 0) / 100), qty = Math.max(1, PS.qty || 1);
+    return { t, M, mat: M.mat, make, plate, cost, unit, qty, total: unit * qty, area: plArea().pl / 1e4, rate: (PP().out || 0) / 100, multi: visParts().length > 1 };
+  }
+  function quoteBody(q) {
+    const r = (k, v, b) => `<dt>${b ? '<b>' + k + '</b>' : k}</dt><dd>${b ? '<b>' + v + '</b>' : v}</dd>`, B = v => fmt(v, 2) + ' ฿';
+    if (!q) return '';
+    if (q.multi) return `<div class="c3-note">${T('ไฟล์นี้มีหลายชิ้น ให้กดแยกดูทีละชิ้นในแท็บชิ้นส่วนก่อน จึงจะคิดราคาผลิตได้ถูกต้อง', 'Several parts are shown. Isolate one part first to price it.')}</div>`;
+    return `<dl class="c3-kv">${r(T('ขนาด', 'Size'), q.t.size.map(v => fmt(v, 1)).join(' × '))}${r(T('น้ำหนัก', 'Mass'), q.t.closed ? fmtMass(massOf(q.t.vol)) : '—')}
+      ${r(T('วัสดุ', 'Material'), B(q.mat))}${r(q.M.type === 'sheet' ? T('ตัด + พับ', 'Cut + bend') : T('งานเครื่องจักร', 'Machining'), B(q.make))}${r(`${T('ชุบ', 'Plating')} ${fmt(q.area, 3)} dm² × ${fmt(q.rate, 2)}`, B(q.plate))}
+      ${r(T('ต้นทุน / ชิ้น', 'Cost / pc'), B(q.cost))}${r(T('ราคาขาย / ชิ้น', 'Price / pc'), B(q.unit), 1)}${r(`${T('รวม', 'Total')} ${q.qty} ${T('ชิ้น', 'pcs')}`, B(q.total), 1)}</dl>`;
+  }
+  function quoteCard() {
+    let c = $('#c3Qt'); if (!c) { const h = $('#c3View'); if (!h) return; c = document.createElement('div'); c.id = 'c3Qt'; c.className = 'c3-qi'; h.appendChild(c); }
+    const on = S.quote && S.parts.length; c.classList.toggle('on', !!on); if (!on) return;
+    let q = null; try { q = quote(); } catch (e) { console.warn('quote', e); }
+    if (!c.querySelector('.qb') || c.dataset.en !== String(en())) { c.dataset.en = String(en());
+      c.innerHTML = `<div class="hd"><span>${T('ทำราคา (ประเมิน)', 'Quote (estimate)')}</span><button data-a="quote">×</button></div><div class="qi3"><label>${T('จำนวน', 'Qty')}<input class="c3-in" type="number" min="1" data-qf="qty"></label><label>${T('กำไร %', 'Margin %')}<input class="c3-in" type="number" min="0" data-qf="qMg"></label><label>${T('ชุบ ฿/dm²', 'Plating ฿/dm²')}<input class="c3-in" type="number" min="0" step="0.1" data-qf="rate"></label></div><label class="qck"><input type="checkbox" data-qf="qPl"> ${T('รวมค่าชุบ', 'Include plating')}</label><div class="qb"></div><button class="c3-mini" data-a="qCopy">${T('คัดลอกข้อความ', 'Copy text')}</button>`;
+      c.addEventListener('input', quoteInput); }
+    const v = { qty: PS.qty, qMg: PS.qMg || 0, rate: +((PP().out || 0) / 100).toFixed(4) }; Object.keys(v).forEach(k => { const i = c.querySelector(`[data-qf="${k}"]`); if (i && i !== document.activeElement) i.value = v[k]; });
+    c.querySelector('[data-qf="qPl"]').checked = PS.qPl !== false; c.querySelector('.qb').innerHTML = quoteBody(q);
+  }
+  function quoteInput(e) {
+    const k = e.target.dataset.qf; if (!k) return; e.stopPropagation(); const n = parseFloat(e.target.value);
+    if (k === 'qPl') PS.qPl = e.target.checked; else if (!(n >= 0)) return; else if (k === 'rate') PP().out = n * 100; else PS[k] = n;
+    savePS(); quoteCard(); if (S.plView) plCard(); clearTimeout(quoteInput.tm); quoteInput.tm = setTimeout(() => { if (S.tab === 'proc') drawPane(); }, 400);
+  }
+  function quoteText() {
+    const q = quote(); if (!q || q.multi) return ''; const B = v => fmt(v, 2) + T(' บาท', ' THB');
+    return [T('ชิ้นงาน: ', 'Part: ') + (S.title.part || S.file.name), T('ขนาด: ', 'Size: ') + q.t.size.map(v => fmt(v)).join(' × ') + ' mm', T('วัตถุดิบ: ', 'Stock: ') + q.M.stock.txt, T('พื้นที่ชุบ: ', 'Plated area: ') + fmt(q.area, 3) + ' dm²', T('วัสดุ ', 'Material ') + B(q.mat) + T(' · ผลิต ', ' · making ') + B(q.make) + T(' · ชุบ ', ' · plating ') + B(q.plate), T('ราคา/ชิ้น: ', 'Price/pc: ') + B(q.unit), T('รวม ', 'Total ') + q.qty + T(' ชิ้น: ', ' pcs: ') + B(q.total)].join('\n');
+  }
+  async function quoteCopy() {
+    const s = quoteText(); if (!s) return; let ok = false;
+    try { await navigator.clipboard.writeText(s); ok = true; } catch (e) { const a = document.createElement('textarea'); a.value = s; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try { ok = document.execCommand('copy'); } catch (x) {} a.remove(); }
+    showToastSafe(ok ? T('คัดลอกแล้ว', 'Copied') : T('คัดลอกไม่ได้ในเบราว์เซอร์นี้', 'Copy is blocked in this browser'), ok ? 'success' : 'error');
+  }
+
+  /* ══ เมนูคลิกขวา + คีย์ลัด ══ */
+  function ctxHide() { const m = $('#c3Ctx'); if (m) m.classList.remove('on'); }
+  function ctxShow(e) {
+    if (!S.parts.length) return; const v = $('#c3View'); let m = $('#c3Ctx');
+    if (!m) { m = document.createElement('div'); m.id = 'c3Ctx'; m.className = 'c3-pop c3-ctx'; v.appendChild(m); m.addEventListener('click', () => setTimeout(ctxHide, 0)); m.addEventListener('contextmenu', x => x.preventDefault()); document.addEventListener('pointerdown', x => { if (!x.target.closest('#c3Ctx')) ctxHide(); }); }
+    const it = (at, t, k) => `<button ${at}><span style="flex:1">${t}</span><kbd>${k || ''}</kbd></button>`;
+    m.innerHTML = it('data-m="point"', T('วัดระยะจุดถึงจุด', 'Point to point'), 'M') + it('data-m="thk"', T('วัดความหนา', 'Thickness'), 'T') + it('data-m="a3"', T('วัดมุม 3 จุด', '3-point angle'), 'A') + '<hr>' + it('data-a="plQuick"', T('ผิวชุบ', 'Plating area'), 'P') + it('data-a="quote"', T('ทำราคา', 'Quote'), 'Q') + it('data-a="pMach"', T('ขั้นตอนผลิต', 'Process plan')) + '<hr>' + it('data-a="fit"', T('พอดีจอ', 'Fit'), 'F') + it('data-v="iso"', T('มุมมอง ISO', 'ISO view'), '0') + it('data-m="front"', T('ตั้งผิวนี้เป็นด้านหน้า', 'Pick front face')) + '<hr>' + it('data-a="pdf"', T('บันทึก PDF', 'Save PDF'));
+    m.classList.add('on'); const r = v.getBoundingClientRect(); m.style.left = Math.max(4, Math.min(e.clientX - r.left, r.width - m.offsetWidth - 6)) + 'px'; m.style.top = Math.max(4, Math.min(e.clientY - r.top, r.height - m.offsetHeight - 6)) + 'px';
+  }
+  function plusClick(a) {
+    if (a === 'quote') { S.quote = !S.quote; quoteCard(); const b = $('.c3-rib [data-a="quote"]'); if (b) b.classList.toggle('on', S.quote); return true; }
+    if (a === 'qCopy') { quoteCopy(); return true; }
+    if (a === 'dxf') { $$('#page-cad3d .c3-pop').forEach(x => x.classList.remove('on')); exportDxf(); return true; }
+    return false;
+  }
   /* ══ ติดตั้งเมนู + หน้า ══ */
   function install() {
     if (document.getElementById('page-cad3d')) return;
@@ -43303,7 +43434,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     try { new MutationObserver(() => { if (R && S.parts.length) { applyLook(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(install, 0)); else setTimeout(install, 0);
-  window.CAD3D = { S, D, PS, dVal, cubeRender, analyzeMesh, openFile, buildSheet, machPlan, plateSim, hangAt, simReset, hit, edgePick, get R() { return R; } };
+  window.CAD3D = { S, D, PS, dVal, cubeRender, analyzeMesh, openFile, buildSheet, machPlan, sheetInfo, flatLoops, flatDxf, quote, quoteText, plateSim, hangAt, simReset, hit, edgePick, get R() { return R; } };
 })();
 </script>
 <script id="boot-end">(function(){function go(){setTimeout(function(){requestAnimationFrame(function(){window.__bootDone&&window.__bootDone();});},80);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script>
