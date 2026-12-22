@@ -40124,6 +40124,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     exp: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M4 4l3 3M20 4l-3 3M4 20l3-3M20 20l-3-3"/></svg>',
     mill: '<svg viewBox="0 0 24 24"><path d="M10 2h4v8h-4zM9 10h6l-1 9h-4z"/><path d="M3 21h18"/></svg>',
     hook: '<svg viewBox="0 0 24 24"><path d="M3 4h18M12 4v6a3 3 0 1 1-3 3"/></svg>',
+    plA: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="3 2"/><path d="M8 15l3-4 2 2 3-4"/></svg>',
     drop: '<svg viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>',
     up: '<svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>'
   };
@@ -40194,6 +40195,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
         <button class="c3-b" data-a="pMach" data-lt="pMT">${IC.mill}<span data-l="pML"></span></button>
         <button class="c3-b" data-a="pJig" data-lt="pJT">${IC.hook}<span data-l="pJL"></span></button>
         <button class="c3-b" data-a="pPlate" data-lt="pPT">${IC.drop}<span data-l="pPL"></span></button>
+        <button class="c3-b" data-m="plarea" data-lt="plAT">${IC.plA}<span data-l="plAL"></span></button>
       </div><div class="c3-rc" data-l="gSim"></div></div>
       <div class="c3-rg" style="--g:#059669"><div class="c3-rb">
         <button class="c3-b" data-a="alignT" data-lt="alT">${IC.align}<span data-l="alL"></span></button>
@@ -40251,13 +40253,13 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       dropT: T('ลากไฟล์ CAD มาวาง (หลายไฟล์ได้) หรือคลิกเพื่อเลือก', 'Drop CAD files (several at once) or click to choose'), addL: T('เพิ่มไฟล์', 'Add file'),
       dropS: T('รองรับ .stp .step .igs .iges .brep .stl .obj · เปิดในเครื่องนี้ ไม่อัปโหลดไฟล์ · ครั้งแรกจะโหลดตัวอ่าน CAD ประมาณ 8 MB', 'Supports .stp .step .igs .iges .brep .stl .obj · opened on this device, nothing is uploaded · first use downloads an ~8 MB CAD reader'),
       tSum: T('สรุปขนาด', 'Summary'), tFeat: T('รู/เพลา', 'Holes'), tParts: T('ชิ้นส่วน', 'Parts'), tMeas: T('การวัด', 'Measures'), tBom: T('BOM/ราคา', 'BOM/Cost'), tProc: T('Process', 'Process'),
-      qiL: T('คลิกดูค่า', 'Inspect'), thkL: T('ความหนา', 'Thickness'), expL: T('ระเบิดชิ้น', 'Explode'), pML: T('Machining', 'Machining'), pJL: T('แขวน JIG', 'JIG'), pPL: T('ชุบ EDP/ซิงค์', 'EDP/Zinc'), gSim: T('จำลอง / Process', 'Simulate / Process')
+      qiL: T('คลิกดูค่า', 'Inspect'), thkL: T('ความหนา', 'Thickness'), expL: T('ระเบิดชิ้น', 'Explode'), pML: T('Machining', 'Machining'), pJL: T('แขวน JIG', 'JIG'), pPL: T('ชุบ EDP/ซิงค์', 'EDP/Zinc'), plAL: T('ผิวชุบ', 'Plating area'), gSim: T('จำลอง / Process', 'Simulate / Process')
     };
     $$('#page-cad3d [data-l]').forEach(e => { e.textContent = L[e.dataset.l] || ''; });
     const TT = { fit: T('พอดีจอ (F)', 'Fit (F)'), mp: T('วัดระยะจุดถึงจุด: คลิก 2 จุด · คลิกที่รูจะจับจุดศูนย์กลางให้ (M)', 'Point to point: click 2 points · clicking a hole snaps to its center (M)'), mf: T('คลิกผิว: ทรงกระบอกบอก Ø · ระนาบ 2 ผิวบอกระยะห่าง/มุม', 'Click faces: cylinder gives Ø · two planes give distance/angle'), clr: T('ล้างการวัดทั้งหมด', 'Clear all measurements'), side: T('ซ่อน/แสดงแผงข้อมูลด้านขวา', 'Hide/show the right panel'), full: T('เต็มจอ (Esc เพื่อออก)', 'Fullscreen (Esc to exit)'), bar: T('ซ่อนแถบเครื่องมือด้านบน ให้ภาพใหญ่ขึ้น', 'Hide the top toolbar'), alT: T('จัดแนวชิ้นงานที่วางเอียงในไฟล์ ให้ผิวเรียบหลักตรงกับแกน เพื่อให้วิวหน้า/บน/ข้าง/ISO และขนาดรวมถูกต้อง (ค่าระยะ/Ø ไม่เปลี่ยน)', 'Straighten parts that are tilted in the file'), addF: T('เพิ่มไฟล์ CAD เข้ามาในโมเดลเดิม (รวมหลายไฟล์เป็นชุดประกอบ)', 'Add CAD files to the current model'), sfT: T('คลิกผิวเรียบของชิ้นงาน เพื่อให้ผิวนั้นเป็นวิวหน้า (หมุนชิ้นงานให้ตรง) วิวอื่นและแบบ 2D จะจัดตาม', 'Click a flat face to make it the front view'), rrT: T('ยกเลิกการตั้งวิวหน้าเอง กลับไปใช้การจัดแนวอัตโนมัติ', 'Reset to automatic alignment'), d2: T('เปิดหน้าเขียนแบบ 2D: ใส่ Dimension เองทีละวิว แบบ SolidWorks แล้วส่งออก PDF', 'Open the 2D drawing editor'), ma: T('วัดมุมจาก 3 จุด: จุดแรก → จุดยอดมุม → จุดสุดท้าย (A)', 'Angle from 3 points: first → vertex → last (A)'), mx: T('อ่านพิกัด X Y Z ของจุด ทั้งค่าจริงและค่าจากมุมชิ้นงาน (X)', 'Read X Y Z of a point (X)'), undo: T('ย้อนการวัดล่าสุด (Ctrl+Z)', 'Undo last measurement (Ctrl+Z)'),
       dpT: T('จำนวนทศนิยมของทุกค่า (Ø แสดงอย่างน้อย 3 ตำแหน่ง)', 'Decimals for all values (Ø shows at least 3)'), inT: T('แสดงค่าเป็นนิ้วควบคู่ในการวัด', 'Also show inches in measurements'), snT: T('จับมุม/ศูนย์กลางรูอัตโนมัติ ปิดเพื่อคลิกตำแหน่งอิสระ', 'Snap to corners / hole centers; off = free point'),
       qT: T('ความละเอียดตาข่าย: “ละเอียด” ทำให้ผิวโค้งเรียบและวัดแม่นขึ้น (มีผลเมื่อเปิดไฟล์ใหม่)', 'Mesh quality: Fine gives smoother curves (applies on next open)'), colT: T('เลือกสีชิ้นงาน', 'Model color'), clipT: T('ตัดหน้าตัดตามแกน (ปรับตำแหน่งในเมนูการแสดงผล)', 'Section along an axis'),
-      qiT: T('คลิกที่ผิวชิ้นงานเพื่อดู Ø / R / ความลึก / ความหนา / ขนาดผิว ทันที (เอาเมาส์ชี้ก็เห็นค่า)', 'Click any face to see Ø / R / depth / thickness / face size'), thkT: T('วัดความหนาผนัง: คลิกที่ผิว จะวัดเนื้อวัสดุตั้งฉากเข้าไปจนถึงผิวอีกด้าน', 'Wall thickness: click a face'), expT: T('แยกชิ้นส่วนออกจากกันแบบระเบิด (ปรับระยะในแท็บชิ้นส่วน)', 'Exploded view'), pMT: T('คำนวณขั้นตอนการผลิต ตัด ไส กลึง กัด เจาะ คว้าน ต๊าป พร้อมเวลา ต้นทุน และภาพจำลอง', 'Machining process plan, time, cost and simulation'), pJT: T('จำลองการแขวนชิ้นงานบน JIG และจำนวนชิ้นต่อ JIG', 'JIG hanging simulation'), pPT: T('คำนวณและจำลองการชุบ EDP-E / EDP-A / ซิงค์ ด้วยค่ามาตรฐาน', 'EDP-E / EDP-A / zinc plating calc + simulation'),
+      qiT: T('คลิกที่ผิวชิ้นงานเพื่อดู Ø / R / ความลึก / ความหนา / ขนาดผิว ทันที (เอาเมาส์ชี้ก็เห็นค่า)', 'Click any face to see Ø / R / depth / thickness / face size'), thkT: T('วัดความหนาผนัง: คลิกที่ผิว จะวัดเนื้อวัสดุตั้งฉากเข้าไปจนถึงผิวอีกด้าน', 'Wall thickness: click a face'), expT: T('แยกชิ้นส่วนออกจากกันแบบระเบิด (ปรับระยะในแท็บชิ้นส่วน)', 'Exploded view'), pMT: T('คำนวณขั้นตอนการผลิต ตัด ไส กลึง กัด เจาะ คว้าน ต๊าป พร้อมเวลา ต้นทุน และภาพจำลอง', 'Machining process plan, time, cost and simulation'), pJT: T('จำลองการแขวนชิ้นงานบน JIG และจำนวนชิ้นต่อ JIG', 'JIG hanging simulation'), pPT: T('คำนวณและจำลองการชุบ EDP-E / EDP-A / ซิงค์ ด้วยค่ามาตรฐาน', 'EDP-E / EDP-A / zinc plating calc + simulation'), plAT: T('คำนวณพื้นที่ผิวชุบ · คลิกเลือกผิวที่ไม่ชุบ (บังผิว) จะมีเส้นประตามขอบผิว', 'Plating area · click faces to mask; masked edges get a dashed outline'),
       mc: T('วัด Ø จาก 3 จุดบนขอบวงกลม (ใช้เมื่อผิวไม่ใช่ทรงกระบอกสมบูรณ์ เช่น ขอบโค้ง/รูเซาะ)', 'Ø from 3 points on a circular edge') };
     $$('#page-cad3d [data-lt]').forEach(e => { e.title = TT[e.dataset.lt] || ''; });
     hint();
@@ -40270,6 +40272,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       : S.mode === 'a3' ? T(['คลิกจุดแรก', 'คลิกจุดยอดมุม', 'คลิกจุดสุดท้าย'][S.pend && S.pend.pts ? S.pend.pts.length : 0] + ' · Esc ยกเลิก', ['Click first point', 'Click the vertex', 'Click last point'][S.pend && S.pend.pts ? S.pend.pts.length : 0] + ' · Esc cancels')
       : S.mode === 'front' ? T('คลิกผิวเรียบที่ต้องการให้เป็นวิวหน้า · Esc ยกเลิก', 'Click the flat face to use as the front · Esc cancels')
       : S.mode === 'xyz' ? T('คลิกจุดเพื่ออ่านพิกัด X Y Z', 'Click a point to read X Y Z')
+      : S.mode === 'plarea' ? T('คลิกผิวเพื่อเลือก / ยกเลิก ผิวที่ไม่ชุบ (บังผิว) · รูทั้งรูเลือกได้ในคลิกเดียว · Esc ออก', 'Click faces to mask / unmask from plating · Esc exits')
       : S.mode === 'thk' ? T('คลิกที่ผิวเพื่อวัดความหนาเนื้อวัสดุ · Esc ยกเลิก', 'Click a face to measure wall thickness · Esc cancels')
       : S.mode === 'hang' ? T('คลิกที่รูสำหรับแขวน (หรือจุดผูกลวด) · Esc ยกเลิก', 'Click the hole to hang from (or a wire point) · Esc cancels')
       : S.mode === 'face' ? (S.pend ? T('คลิกระนาบที่ 2 เพื่อวัดระยะห่าง/มุม · Esc ยกเลิก', 'Click 2nd plane for distance/angle · Esc cancels') : T('คลิกผิวทรงกระบอกเพื่อดู Ø หรือคลิกระนาบ', 'Click a cylinder for Ø or a plane'))
@@ -40937,6 +40940,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
   function pickAt(e) {
     const h = hit(e); if (!h) return;
     if (S.mode === 'hang') { hangAt(h); hint(); req(); return; }
+    if (S.mode === 'plarea') { plToggle(h.part, h.fi); hint(); return; }
     if (S.mode === 'thk') {
       const dir = R.ray.ray.direction; let nw = h.n || [0, 0, 1]; if (nw[0] * dir.x + nw[1] * dir.y + nw[2] * dir.z > 0) nw = nw.map(x => -x);
       const P = [h.point.x, h.point.y, h.point.z], th = thickAt(h.part, P, nw);
@@ -41186,6 +41190,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       const h = new THREE.LineSegments(p.edge.geometry.clone(), hid); h.computeLineDistances(); h.renderOrder = 1; hidden.push(h); sc.add(h);
       const e = new THREE.LineSegments(p.edge.geometry, vis); e.renderOrder = 2; sc.add(e);
     });
+    plObjects(Math.max(0.6, S.diag * 0.015)).forEach(o => sc.add(o)); // ผิวไม่ชุบ + เส้นประตามขอบ
     return { r, sc, cam, hid, hidden, fill, vis, dispose() { hidden.forEach(h => h.geometry.dispose()); fill.dispose(); vis.dispose(); hid.dispose(); r.dispose(); try { r.forceContextLoss(); } catch (e) {} } };
   }
   function viewCam(SR, az, el, cw, ch, s, ctr) {
@@ -41244,6 +41249,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
         x.drawImage(SR.r.domElement, cl.ox, cl.oy);
         const P = p => { const q = proj(p); return [q[0] + cl.ox, q[1] + cl.oy, q[2]]; };
         txt(x, cl.name, cl.ox + 22, cl.oy + 40, { s: 24, b: true, c: '#334155' });
+        if (plArea().nF) { x.save(); x.strokeStyle = '#EA580C'; x.lineWidth = 3; x.setLineDash([12, 7]); x.beginPath(); x.moveTo(cl.ox + 22, cl.oy + 66); x.lineTo(cl.ox + 70, cl.oy + 66); x.stroke(); x.restore(); txt(x, T('ขอบผิวที่ไม่ชุบ (บังผิว)', 'Masked from plating'), cl.ox + 80, cl.oy + 72, { s: 18, c: '#9A3412' }); }
         if (cl.key === '3d') {
           annots(P, { ink: '#0F172A', off: 34, print: true, noHover: true, noPend: true, noBox: !o.dims, noMeas: !o.meas }).forEach(p => canvasPrim(x, Object.assign(p, { fs: 15 }), 1.6, '#FFFFFF'));
           continue;
@@ -41289,6 +41295,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       kv(T('พื้นที่ผิว', 'Surface area'), fmt(t.area / 100) + ' cm² (' + fmt(t.area / 1e6, 4) + ' m²)');
       const mat = MATS.find(m => m[0] === S.mat);
       kv(T('วัสดุ (g/cm³)', 'Material (g/cm³)'), (mat && mat[0] !== 'custom' ? (en() ? mat[2] : mat[1]) + ' · ' : '') + S.dens);
+      { const pa = plArea(); kv(T('พื้นที่ผิวชุบ', 'Plated area'), fmt(pa.pl / 1e4, 3) + ' dm²' + (pa.nF ? T(' (บัง ', ' (masked ') + pa.nF + T(' ผิว)', ')') : '')); }
       kv(T('น้ำหนัก (ประมาณ)', 'Mass (approx.)'), t.closed ? fmtMass(massOf(t.vol)) : '—');
       y += 18;
       const TB = PH - PM - 330; // บนสุดของตารางหัวกระดาษ
@@ -42455,7 +42462,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     if (S.mPlay) machStop(true);
     S.exp = 0; S.hang = null; jigClear(); plMapOff();
     if (R) { R.root.position.set(0, 0, 0); R.root.quaternion.set(0, 0, 0, 1); S.parts.forEach(p => { p.mesh.position.set(0, 0, 0); p.edge.position.set(0, 0, 0); }); R.root.updateMatrixWorld(true); }
-    S._bvh = null; if (!keepView) req();
+    S._bvh = null; if (R && R.plG) R.plG.visible = true; if (!keepView) req();
   }
 
   /* ── คลิกดูค่า (Quick inspect) ── */
@@ -43102,8 +43109,40 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
   });
   const PP = () => { PS.pp = PS.pp || {}; const k = PS.pl in PSTD ? PS.pl : 'edp'; PS.pp[k] = Object.assign({}, PSTD[k], PS.pp[k] || {}); return PS.pp[k]; };
   const pnum = (k, st) => `<input class="c3-in" type="number" step="${st || 1}" min="0" data-ps="pp.${k}" value="${PP()[k]}">`;
+
+  /* ── เครื่องมือคำนวณผิวชุบ: เลือกผิวที่ไม่ชุบ (บังผิว) · เส้นประตามขอบผิว ── */
+  const plM = p => p._plMask || (p._plMask = new Set());
+  function plArea() { const t = totals(); let mask = 0, holeA = 0, nF = 0; visParts().forEach(p => { const M = plM(p); p.a.faces.forEach((f, i) => { const a = f.area || 0; if (M.has(i)) { mask += a; nF++; } else if (f.type === 'cyl' && f.inward) holeA += a; }); }); const tot = t ? t.area : 0; return { tot, mask, pl: Math.max(0, tot - mask), holeA, nF }; }
+  function plMaskGeo(p) { const M = plM(p); if (!M.size) return null; const g = p.mesh.geometry, ix = g.index.array, out = []; M.forEach(fi => { const F = p.faces[fi]; if (F) for (let t = F.first; t <= F.last; t++) out.push(ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]); }); if (!out.length) return null; const G = new R.THREE.BufferGeometry(); G.setAttribute('position', g.attributes.position); G.setIndex(out); return G; }
+  function plBoundary(p) { // ขอบของกลุ่มผิวที่บัง = ขอบสามเหลี่ยมที่ไม่มีคู่
+    const M = plM(p); if (!M.size) return null; const g = p.mesh.geometry, pos = g.attributes.position.array, ix = g.index.array, cnt = new Map(), key = v => Math.round(pos[v * 3] * 1e4) + ',' + Math.round(pos[v * 3 + 1] * 1e4) + ',' + Math.round(pos[v * 3 + 2] * 1e4);
+    M.forEach(fi => { const F = p.faces[fi]; if (!F) return; for (let t = F.first; t <= F.last; t++) for (let k = 0; k < 3; k++) { const a = ix[t * 3 + k], b = ix[t * 3 + (k + 1) % 3], ka = key(a), kb = key(b); if (ka === kb) continue; const K = ka < kb ? ka + '|' + kb : kb + '|' + ka, e = cnt.get(K); if (e) e.n++; else cnt.set(K, { n: 1, a, b }); } });
+    const out = []; cnt.forEach(e => { if (e.n === 1) out.push(pos[e.a * 3], pos[e.a * 3 + 1], pos[e.a * 3 + 2], pos[e.b * 3], pos[e.b * 3 + 1], pos[e.b * 3 + 2]); });
+    if (!out.length) return null; const G = new R.THREE.BufferGeometry(); G.setAttribute('position', new R.THREE.BufferAttribute(new Float32Array(out), 3)); return G; }
+  function plObjects(dash) { // วัตถุ 3D สำหรับจอและงานพิมพ์: ผิวบังสีส้มอ่อน + เส้นประสีส้มตามขอบ
+    const THREE = R.THREE, objs = [];
+    visParts().forEach(p => { const mg = plMaskGeo(p), bg = plBoundary(p); if (mg) { const m = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: 0xFDBA74, transparent: true, opacity: 0.55, depthTest: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, side: THREE.DoubleSide })); m.renderOrder = 3; m.userData.shared = false; objs.push(m); }
+      if (bg) { const l = new THREE.LineSegments(bg, new THREE.LineDashedMaterial({ color: 0xEA580C, dashSize: dash, gapSize: dash * 0.6, depthTest: true })); l.computeLineDistances(); l.renderOrder = 4; objs.push(l); } });
+    return objs; }
+  function plRefresh() {
+    if (!R) return; if (!R.plG || R.plG.parent !== R.root) { R.plG = new R.THREE.Group(); R.root.add(R.plG); }
+    R.plG.traverse(o => { if (o.type === 'LineSegments' && o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); R.plG.clear(); // ผิวบังใช้ตำแหน่งร่วมกับชิ้นงาน: ไม่ dispose
+    plObjects(Math.max(0.6, S.diag * 0.012)).forEach(o => R.plG.add(o)); R.plG.visible = !simMoved(); req(); }
+  function plToggle(p, fi) {
+    if (!p || fi == null || fi < 0) return; const M = plM(p), F = p.a.feats.find(g => g.faces && g.faces.includes(fi)), ids = F && (F.kind === 'hole' || F.kind === 'boss') ? F.faces : [fi], on = !M.has(fi);
+    ids.forEach(i => { if (on) M.add(i); else M.delete(i); }); plRefresh(); S.tab = 'proc'; S.ptab = 'plate'; drawPane(); }
+  function plAreaHtml() {
+    const a = plArea(), on = S.mode === 'plarea';
+    return `<div class="c3-h">${T('พื้นที่ผิวชุบ', 'Plating area')}</div>
+      <dl class="c3-kv"><dt>${T('ผิวทั้งหมด', 'Total surface')}</dt><dd>${fmt(a.tot / 1e4, 3)} dm²<br><small>${fmt(a.tot, 1)} mm²</small></dd>
+      <dt>${T('บังผิว (ไม่ชุบ)', 'Masked (no plating)')}</dt><dd>${a.nF ? fmt(a.mask / 1e4, 3) + ' dm² · ' + a.nF + T(' ผิว', ' faces') : '—'}</dd>
+      <dt><b>${T('พื้นที่ชุบจริง', 'Plated area')}</b></dt><dd><b>${fmt(a.pl / 1e4, 3)} dm²</b><br><small>${fmt(a.pl / 1e6, 5)} m² · ${fmt(a.pl / 645.16, 2)} in²</small></dd>
+      <dt>${T('ผิวในรู (ชุบติดยาก)', 'Inside holes')}</dt><dd>${fmt(a.holeA / 1e4, 3)} dm² <small>(${fmt(a.holeA / Math.max(1e-9, a.pl) * 100, 0)}%)</small></dd></dl>
+      <div class="c3-row" style="gap:.3rem;flex-wrap:wrap;margin:.3rem 0 .4rem"><button class="c3-mini ${on ? 'pri' : ''}" data-a="plPick">${on ? T('✓ กำลังเลือก: คลิกผิวบนชิ้นงาน', '✓ Picking: click faces') : T('เลือกผิวไม่ชุบ (บังผิว)', 'Pick masked faces')}</button><button class="c3-mini" data-a="plHoles">${T('บังรูทั้งหมด', 'Mask all holes')}</button><button class="c3-mini" data-a="plClear" ${a.nF ? '' : 'disabled'}>${T('ล้างการบังผิว', 'Clear masking')}</button></div>
+      <div class="c3-note" style="margin-bottom:.8rem">${T('ผิวที่บังจะเป็นสีส้มอ่อน มีเส้นประสีส้มตามขอบผิว และพิมพ์ออกใน PDF ด้วย · ค่าสี / สังกะสี / กระแส ด้านล่างคิดจากพื้นที่ชุบจริงนี้', 'Masked faces show light orange with a dashed orange outline, also in the PDF · paint / zinc / current below use this plated area')}</div>`;
+  }
   function plateCalc() {
-    const t = totals(); if (!t) return null; const A = t.area / 1e6, N = Math.max(1, PS.perJig || 1), p = PP();
+    const t = totals(); if (!t) return null; const A = plArea().pl / 1e6, N = Math.max(1, PS.perJig || 1), p = PP();
     if (PS.pl === 'edp' || PS.pl === 'edpa') {
       const vol = A * p.T, sol = vol * p.den, used = sol / (p.eff / 100), paint = used / (p.sol / 100), C = sol * 1000 / p.mgc, I = C * N / (p.min * 60), kWh = p.V * C / 3.6e6;
       const cost = paint / 1000 * p.price + kWh * PS.kwh;
@@ -43113,7 +43152,8 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     const cost = zn / 1000 * p.price + kWh * PS.kwh;
     return { A, N, nom: p.T, rows: [[T('อัตราการชุบ', 'Deposition rate'), fmt(rate, 3) + ' µm/min'], [T('สังกะสีที่ใช้', 'Zinc used'), fmt(zn, 2) + ' g'], [T('กระแสต่อชิ้น', 'Current / pc'), fmt(I, 2) + ' A'], [T('กระแสต่อ JIG', 'Current / JIG'), fmt(I * N, 1) + ' A @ ' + p.V + ' V'], [T('พลังงาน', 'Energy'), fmt(kWh * 1000, 1) + ' Wh']], time, cost, out: A * p.out };
   }
-  function panePlate() {
+  function panePlate() { return plAreaHtml() + panePlate0(); }
+  function panePlate0() {
     const C = plateCalc(); if (!C) return '';
     const pl = PS.pl, ed = pl === 'edp' || pl === 'edpa', R2 = S.plMap, p = PP(), std = PSTD[pl in PSTD ? pl : 'edp'], isStd = Object.keys(std).every(k => p[k] === std[k]);
     const inputs = ed ? `<label>${T('ความหนาฟิล์ม µm', 'Film µm')}${pnum('T', 1)}</label><label>${T('ของแข็งในบ่อ %', 'Bath solids %')}${pnum('sol', 1)}</label><label>${T('ประสิทธิภาพสี %', 'Paint efficiency %')}${pnum('eff', 1)}</label><label>${T('ความหนาแน่นฟิล์ม g/cm³', 'Film density')}${pnum('den', 0.1)}</label><label>${T('ผลได้ mg/C', 'Yield mg/C')}${pnum('mgc', 1)}</label><label>${T('แรงดัน V', 'Voltage')}${pnum('V', 10)}</label><label>${T('เวลาชุบ นาที', 'Time min')}${pnum('min', 0.5)}</label><label>${T('ราคาสี ฿/kg', 'Paint ฿/kg')}${pnum('price', 5)}</label><label>${T('ราคาจ้าง ฿/m²', 'Job rate ฿/m²')}${pnum('out', 5)}</label>`
@@ -43186,6 +43226,9 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     if (S.hang) { const w = R.root.localToWorld(V3(S.hang.H)), q = proj([w.x, w.y, w.z]); out.push({ t: 'ring', p: q, c: '#F59E0B' }); const g = R.root.localToWorld(V3(S.hang.cg)), qg = proj([g.x, g.y, g.z]); out.push({ t: 'dot', p: qg, c: '#0F172A', r: 4 }); out.push({ t: 'lead', p: qg, c: '#0F172A', text: 'CG' }); }
   }
   function simClick(a) {
+    if (a === 'plPick') { setMode(S.mode === 'plarea' ? 'orbit' : 'plarea'); drawPane(); return true; }
+    if (a === 'plHoles') { S.groups.filter(g => g.kind === 'hole').forEach(g => g.items.forEach(it => (it.f.faces || []).forEach(i => plM(it.part).add(i)))); plRefresh(); drawPane(); return true; }
+    if (a === 'plClear') { S.parts.forEach(p => plM(p).clear()); plRefresh(); drawPane(); return true; }
     if (a === 'ptMach' || a === 'ptJig' || a === 'ptPlate') { S.ptab = a === 'ptMach' ? 'mach' : a === 'ptJig' ? 'jig' : 'plate'; drawPane(); return true; }
     if (a === 'plStd') { PS.pp = PS.pp || {}; PS.pp[PS.pl] = Object.assign({}, PSTD[PS.pl]); savePS(); drawPane(); return true; }
     if (a === 'plEdp' || a === 'plZn' || a === 'plEdpA') { PS.pl = a === 'plEdp' ? 'edp' : a === 'plEdpA' ? 'edpa' : 'zn'; savePS(); if (S.plMap) plMapOff(); drawPane(); return true; }
