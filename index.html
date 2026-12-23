@@ -40573,7 +40573,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
   }
   function onChange(e) {
     const t = e.target;
-    if (t.dataset.ps && t.tagName === 'SELECT') { simInput(t); return; }
+    if ((t.dataset.ps || t.dataset.jigsel != null) && t.tagName === 'SELECT') { simInput(t); return; }
     if (t.dataset.join != null) { S.join = t.value; localStorage.setItem('c3_join', S.join); resplit(); return; }
     if (t.dataset.bc) { BC[t.dataset.bc] = t.type === 'checkbox' ? t.checked : t.value; saveBC(); drawPane(); return; }
     if (t.dataset.col === 'model' || t.dataset.col === 'model2') { setModelColor(t.value); return; }
@@ -40984,7 +40984,10 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
   }
   function tip(h) { const t = $('#c3Tip'); if (!t) return; t.innerHTML = h; t.classList.toggle('on', !!h); }
   function pickAt(e) {
-    const h = hit(e); if (!h) return;
+    const h = hit(e);
+    if (S.mode === 'hang') { let ep = null; try { ep = edgePick(e); } catch (x) {} const f = ep && ep.rim && ep.rim.f; // คลิกใกล้ขอบรู = เลือกรูนั้น
+      if (f && f.kind === 'hole' && !(h && h.face && h.face.type === 'cyl' && h.face.inward)) { hangAt({ part: ep.part, face: { type: 'cyl', inward: true, axis: f.axis, p0: f.p0, p1: f.p1, len: f.len, r: f.r }, point: ep.part.mesh.localToWorld(new R.THREE.Vector3(ep.rim.c[0], ep.rim.c[1], ep.rim.c[2])) }); hint(); req(); return; } }
+    if (!h) return;
     if (S.mode === 'hang') { hangAt(h); hint(); req(); return; }
     if (S.mode === 'plarea') { plToggle(h.part, h.fi); hint(); return; }
     if (S.mode === 'thk') {
@@ -42420,7 +42423,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
   S.exp = 0; S.ptab = 'mach'; S.hang = null; S.plMap = null; S.mPlay = null; S.qiData = null;
   const PS = Object.assign({
     mtype: 'auto', rate: 600, rateL: 450, rLz: 1500, rBr: 600, qty: 10, setup: 30,
-    bar: 1000, gap: 40, lv: 2, tL: 2000, tW: 800, tD: 1500, rows: 1, barDir: 'x', perJig: 0,
+    bar: 1000, gap: 40, lv: 2, tL: 2000, tW: 800, tD: 1500, rows: 1, barDir: 'x', perJig: 0, jt: 'rack', arms: 4, hd: 3, jigs: [],
     pl: 'edp', edpT: 20, edpSol: 20, edpDen: 1.5, edpEff: 90, edpPrice: 180, edpV: 220, edpMgC: 30, edpMin: 3, edpOut: 120,
     znT: 8, znCD: 2, znType: 'alk', znPrice: 110, znV: 6, znOut: 90, kwh: 4.5
   }, (() => { try { return JSON.parse(localStorage.getItem('c3_proc') || '{}'); } catch (e) { return {}; } })());
@@ -42486,17 +42489,6 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     return v >= 2;
   }
   function getBVH() { const key = visParts().map(p => p.name).join('|') + S.parts.length; if (!S._bvh || S._bvh.key !== key) S._bvh = { key, H: bvhBuild(visParts()) }; return S._bvh.H; }
-
-  /* ── มวลและจุดศูนย์ถ่วง (ใช้ภายในสำหรับการแขวน) ── */
-  function massCG(parts) {
-    let V = 0, cx = 0, cy = 0, cz = 0;
-    parts.forEach(p => { const pos = p.mesh.geometry.attributes.position.array, idx = p.mesh.geometry.index.array;
-      for (let t = 0; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
-        const ax = pos[a], ay = pos[a + 1], az = pos[a + 2], bx = pos[b], by = pos[b + 1], bz = pos[b + 2], qx = pos[c], qy = pos[c + 1], qz = pos[c + 2];
-        const v = (ax * (by * qz - bz * qy) - ay * (bx * qz - bz * qx) + az * (bx * qy - by * qx)) / 6; V += v; cx += v * (ax + bx + qx) / 4; cy += v * (ay + by + qy) / 4; cz += v * (az + bz + qz) / 4; } });
-    if (Math.abs(V) < 1e-9) { const t = totals(); return t ? { cg: [0, 1, 2].map(k => (t.min[k] + t.max[k]) / 2), vol: 0 } : null; }
-    return { cg: [cx / V, cy / V, cz / V], vol: Math.abs(V) };
-  }
 
   /* ── ระเบิดชิ้น + การแปลงตำแหน่ง ── */
   function simApply() {
@@ -43087,70 +43079,20 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
 
   /* ── JIG: แขวนชิ้นงาน ── */
   function jigClear() { if (R && R.simG && !S.mPlay) simClearG(); }
-  function hangAt(h) {
-    if (S.mPlay) machStop(true);
-    R.root.quaternion.set(0, 0, 0, 1); R.root.position.set(0, 0, 0); S.parts.forEach(p => { p.mesh.position.set(0, 0, 0); p.edge.position.set(0, 0, 0); }); S.exp = 0; R.root.updateMatrixWorld(true);
-    const THREE = R.THREE, f = h.face, P = [h.point.x, h.point.y, h.point.z], mc = massCG(visParts()); if (!mc) return;
-    const G = mc.cg; let q = new THREE.Quaternion(), H = P.slice(), kind = 'pt';
-    if (f && f.type === 'cyl' && f.inward) {
-      kind = 'hole'; const a = f.axis, base = f.p0, s = dot([P[0] - base[0], P[1] - base[1], P[2] - base[2]], a), Hc = [0, 1, 2].map(k => base[k] + a[k] * s);
-      const q1 = new THREE.Quaternion().setFromUnitVectors(V3(a), new THREE.Vector3(PS.barDir === 'x' ? 0 : 1, PS.barDir === 'x' ? 1 : 0, 0));
-      const v = V3([G[0] - Hc[0], G[1] - Hc[1], G[2] - Hc[2]]).applyQuaternion(q1), hx = PS.barDir === 'x' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
-      const vp = v.clone().sub(hx.clone().multiplyScalar(v.dot(hx))); let q2 = new THREE.Quaternion();
-      if (vp.length() > 1e-9) q2.setFromUnitVectors(vp.normalize(), new THREE.Vector3(0, 0, -1)); // หมุนรอบแกนรูให้ CG อยู่ใต้จุดแขวน
-      q = q2.multiply(q1); const top = new THREE.Vector3(0, 0, 1).applyQuaternion(q.clone().invert()); H = [0, 1, 2].map(k => Hc[k] + [top.x, top.y, top.z][k] * f.r);
-    } else { const v = norm([G[0] - P[0], G[1] - P[1], G[2] - P[2]]); q.setFromUnitVectors(V3(v), new THREE.Vector3(0, 0, -1)); }
-    const Hv = V3(H); R.root.quaternion.copy(q); R.root.position.copy(Hv.clone().sub(Hv.clone().applyQuaternion(q))); R.root.updateMatrixWorld(true);
-    S.hang = { H, kind, r: f && f.r, cg: G }; jigBuild(); setMode('orbit'); S.tab = 'proc'; S.ptab = 'jig'; drawPane();
-  }
-  function jigCalc() {
-    if (!R) return null; const THREE = R.THREE, b = new THREE.Box3();
-    visParts().forEach(p => b.expandByObject(p.mesh)); if (b.isEmpty()) return null;
-    const dx = b.max.x - b.min.x, dy = b.max.y - b.min.y, dz = b.max.z - b.min.z, along = PS.barDir === 'x' ? dx : dy, across = PS.barDir === 'x' ? dy : dx;
-    const perBar = Math.max(0, Math.floor((PS.bar + PS.gap) / (along + PS.gap))), lv = Math.max(1, Math.min(PS.lv, Math.floor((PS.tD - 150) / (dz + PS.gap)) || 1));
-    const rows = Math.max(1, Math.min(PS.rows, Math.floor((PS.tW - 100) / (across + PS.gap)) || 1)), n = perBar * lv * rows;
-    const warn = []; if (along > PS.bar) warn.push(T('ชิ้นงานยาวกว่าราวแขวน', 'Part longer than the bar')); if (dz > PS.tD - 150) warn.push(T('ชิ้นงานสูงเกินความลึกบ่อ', 'Part taller than tank depth')); if (across > PS.tW - 100) warn.push(T('ชิ้นงานกว้างเกินบ่อ', 'Part wider than tank')); if (PS.bar > PS.tL - 200) warn.push(T('ราวแขวนยาวเกินบ่อ', 'Bar longer than tank'));
-    return { b, dx, dy, dz, along, across, perBar, lv, rows, n, warn };
-  }
-  function jigBuild() {
-    simClearG(); if (!S.hang) return; const J = jigCalc(); if (!J) return;
-    const THREE = R.THREE, G = simG(), H = V3(S.hang.H).applyMatrix4(R.root.matrixWorld), pitch = J.along + PS.gap, n = Math.min(J.perBar, 12), lvN = Math.min(J.lv, 3);
-    const ax = PS.barDir === 'x' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), hookL = Math.max(20, J.dz * 0.25);
-    const mBar = new THREE.MeshPhongMaterial({ color: 0x334155 }), mHook = new THREE.MeshPhongMaterial({ color: 0x94A3B8 });
-    for (let l = 0; l < lvN; l++) {
-      const dzL = -l * (J.dz + PS.gap + hookL), barY = H.z + hookL + dzL, len = Math.max(PS.bar, n * pitch);
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(PS.barDir === 'x' ? len : 8, PS.barDir === 'x' ? 8 : len, 8), mBar); bar.position.set(H.x + (PS.barDir === 'x' ? (n - 1) * pitch / 2 : 0), H.y + (PS.barDir === 'x' ? 0 : (n - 1) * pitch / 2), barY); G.add(bar);
-      for (let i = 0; i < n; i++) {
-        const off = ax.clone().multiplyScalar(i * pitch).add(new THREE.Vector3(0, 0, dzL));
-        if (i || l) { const c = R.root.clone(); c.position.add(off); c.traverse(o => { o.userData.shared = true; }); G.add(c); }
-        const hk = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, hookL, 8), mHook); hk.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)); hk.position.copy(H.clone().add(off).add(new THREE.Vector3(0, 0, hookL / 2))); G.add(hk);
-      }
-    }
-    const bb = new THREE.Box3().setFromObject(G).union(J.b); zoomTo({ min: [bb.min.x, bb.min.y, bb.min.z], max: [bb.max.x, bb.max.y, bb.max.z] });
-    PS.perJig = J.n; savePS();
-  }
-  function paneJig() {
-    const J = S.hang ? jigCalc() : null;
-    return `<div class="c3-note" style="margin-top:0">${T('กด “เลือกจุดแขวน” แล้วคลิกที่รูบนชิ้นงาน (หรือจุดใดก็ได้สำหรับลวดแขวน) ชิ้นงานจะห้อยลงตามน้ำหนักจริง (จุดศูนย์ถ่วงอยู่ใต้จุดแขวน) แล้วจัดเรียงบนราว JIG ให้ดู', 'Press “Pick hang point”, then click a hole (or any point for a wire hook). The part swings so its centre of gravity hangs below, then copies are laid out on the JIG bar')}</div>
-      <div class="c3-row" style="gap:.3rem;margin:.4rem 0"><button class="c3-mini pri" data-m="hang" style="flex:1">${T('เลือกจุดแขวน', 'Pick hang point')}</button>${S.hang ? `<button class="c3-mini" data-a="jigOff">${T('ยกเลิกการแขวน', 'Unhang')}</button>` : ''}</div>
-      <div class="c3-pgrid"><label>${T('ความยาวราว (mm)', 'Bar length')}${num('bar', PS.bar, 50)}</label><label>${T('ระยะห่างชิ้น (mm)', 'Gap')}${num('gap', PS.gap, 5)}</label><label>${T('จำนวนชั้น', 'Levels')}${num('lv', PS.lv, 1)}</label><label>${T('ราวต่อ JIG', 'Bars / JIG')}${num('rows', PS.rows, 1)}</label><label>${T('บ่อ ยาว', 'Tank L')}${num('tL', PS.tL, 50)}</label><label>${T('บ่อ กว้าง', 'Tank W')}${num('tW', PS.tW, 50)}</label><label>${T('บ่อ ลึก', 'Tank D')}${num('tD', PS.tD, 50)}</label><label>${T('ทิศราว', 'Bar dir')}<select class="c3-in" data-ps="barDir"><option value="x" ${PS.barDir === 'x' ? 'selected' : ''}>X</option><option value="y" ${PS.barDir === 'y' ? 'selected' : ''}>Y</option></select></label></div>
-      ${J ? `<div class="c3-h" style="margin-top:.7rem">${T('ผลการแขวน', 'Hanging result')}</div><dl class="c3-kv"><dt>${T('จุดแขวน', 'Hook')}</dt><dd>${S.hang.kind === 'hole' ? T('ผ่านรู Ø', 'through hole Ø') + fmt(2 * S.hang.r, 2) : T('ลวดแขวนที่จุด', 'wire at point')}</dd><dt>${T('ขนาดตอนห้อย', 'Hanging envelope')}</dt><dd>${fmt(J.dx, 0)} × ${fmt(J.dy, 0)} × ${fmt(J.dz, 0)}</dd><dt>${T('ชิ้นต่อราว', 'Per bar')}</dt><dd>${J.perBar}</dd><dt>${T('ชั้น × ราว', 'Levels × bars')}</dt><dd>${J.lv} × ${J.rows}</dd><dt><b>${T('ชิ้นต่อ JIG', 'Pieces / JIG')}</b></dt><dd><b>${J.n}</b></dd><dt>${T('พื้นที่ผิวต่อ JIG', 'Area / JIG')}</dt><dd>${fmt(J.n * (totals().area / 1e6), 3)} m²</dd></dl>${J.warn.map(w => `<div class="c3-stray" style="margin-top:.4rem">⚠ ${w}</div>`).join('')}
-      <div class="c3-note">${T('ตำแหน่งการห้อยมีผลกับจุดอากาศค้าง/น้ำยาขังในแท็บชุบ ลองเลือกรูแขวนหลายแบบแล้วเทียบผล', 'Hanging orientation changes air pockets / drag-out in the plating tab; try different holes')}</div>` : ''}`;
-  }
-
   /* ── ชุบ EDP-E / ซิงค์ ── */
   // ค่ามาตรฐานของแต่ละกระบวนการ (ค่ากลางที่ใช้ทั่วไปในอุตสาหกรรม แก้ได้)
   const PSTD = {
-    edp: { T: 20, sol: 20, den: 1.4, eff: 95, mgc: 30, V: 250, min: 3, price: 180, out: 120 },
-    edpa: { T: 15, sol: 10, den: 1.3, eff: 90, mgc: 20, V: 150, min: 2, price: 200, out: 130 },
-    zn: { T: 8, cd: 2, type: 'alk', V: 5, price: 110, out: 90 }
+    edp: { T: 20, sol: 20, den: 1.4, eff: 95, mgc: 30, V: 250, min: 3, price: 180, out: 120, kap: 1.4, ad: 250 },
+    edpa: { T: 15, sol: 10, den: 1.3, eff: 90, mgc: 20, V: 150, min: 2, price: 200, out: 130, kap: 0.7, ad: 200 },
+    zn: { T: 8, cd: 2, type: 'alk', V: 5, price: 110, out: 90, kap: 300, ce: 70 }
   };
   const PINFO = () => ({
     edp: [[T('ชนิด', 'Type'), T('แคทไอออนิก อีพ็อกซี่ (ชิ้นงานเป็นขั้วลบ)', 'Cathodic epoxy (part = cathode)')], [T('อุณหภูมิบ่อ', 'Bath temp'), '28–32 °C'], ['pH', '5.5–6.5'], [T('อบ', 'Cure'), '170–180 °C × 20 min'], [T('ความหนาที่ใช้ทั่วไป', 'Typical film'), '15–25 µm'], [T('การเข้าซอก', 'Throw power'), T('สูงมาก', 'Very high')], [T('ทนเกลือ (SST)', 'Salt spray'), '≥ 500–1000 h']],
     edpa: [[T('ชนิด', 'Type'), T('แอนไอออนิก อะคริลิก (ชิ้นงานเป็นขั้วบวก)', 'Anodic acrylic (part = anode)')], [T('อุณหภูมิบ่อ', 'Bath temp'), '22–28 °C'], ['pH', '7.5–8.5'], [T('อบ', 'Cure'), '160–180 °C × 20–30 min'], [T('ความหนาที่ใช้ทั่วไป', 'Typical film'), '10–20 µm'], [T('การเข้าซอก', 'Throw power'), T('ปานกลาง', 'Medium')], [T('ทนเกลือ (SST)', 'Salt spray'), '≈ 240–500 h']],
-    zn: [[T('มาตรฐาน', 'Standard'), 'ISO 2081 / JIS H8610 · Fe/Zn' + PP().T], [T('อุณหภูมิบ่อ', 'Bath temp'), '20–30 °C'], [T('ประสิทธิภาพกระแส', 'Cathode efficiency'), PP().type === 'acid' ? '≈ 95 %' : '≈ 70 %'], [T('ชั้นเคลือบหลังชุบ', 'Passivation'), T('ไตรวาเลนท์ ใส/รุ้ง/ดำ', 'Trivalent clear/iridescent/black')], [T('ทนเกลือ (SST) ถึงสนิมขาว', 'SST to white rust'), '72–120 h']]
+    zn: [[T('มาตรฐาน', 'Standard'), 'ISO 2081 / JIS H8610 · Fe/Zn' + PP().T], [T('อุณหภูมิบ่อ', 'Bath temp'), '20–30 °C'], [T('ประสิทธิภาพกระแส', 'Cathode efficiency'), '≈ ' + PP().ce + ' %'], [T('ชั้นเคลือบหลังชุบ', 'Passivation'), T('ไตรวาเลนท์ ใส/รุ้ง/ดำ', 'Trivalent clear/iridescent/black')], [T('ทนเกลือ (SST) ถึงสนิมขาว', 'SST to white rust'), '72–120 h']]
   });
-  const PP = () => { PS.pp = PS.pp || {}; const k = PS.pl in PSTD ? PS.pl : 'edp'; PS.pp[k] = Object.assign({}, PSTD[k], PS.pp[k] || {}); return PS.pp[k]; };
+  const ZN_ACID = { kap: 120, ce: 95 };
+  const PP = () => { PS.pp = PS.pp || {}; const k = PS.pl in PSTD ? PS.pl : 'edp'; const q = PS.pp[k] || {}; PS.pp[k] = Object.assign({}, PSTD[k], q.type === 'acid' ? ZN_ACID : {}, q); return PS.pp[k]; };
   const pnum = (k, st) => `<input class="c3-in" type="number" step="${st || 1}" min="0" data-ps="pp.${k}" value="${PP()[k]}">`;
 
   /* ── เครื่องมือคำนวณผิวชุบ: เลือกผิวที่ไม่ชุบ (บังผิว) · เส้นประตามขอบผิว ── */
@@ -43204,7 +43146,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       const cost = paint / 1000 * p.price + kWh * PS.kwh;
       return { A, N, nom: p.T, rows: [[T('ฟิล์มสีแห้ง', 'Dry film'), fmt(sol, 2) + ' g'], [T('สีที่ใช้ (รวมสูญเสีย)', 'Paint used'), fmt(paint, 1) + ' g'], [T('ประจุไฟฟ้า', 'Charge'), fmt(C, 0) + ' C'], [T('กระแสเฉลี่ยต่อ JIG', 'Avg current / JIG'), fmt(I, 1) + ' A @ ' + p.V + ' V'], [T('พลังงาน', 'Energy'), fmt(kWh * 1000, 1) + ' Wh']], time: p.min, cost, out: A * p.out };
     }
-    const eff = p.type === 'acid' ? 0.95 : 0.7, rate = 0.2848 * p.cd * eff, time = p.T / rate, I = A * 100 * p.cd, zn = A * p.T * 7.14 * 1.1, Ah = I * time / 60, kWh = p.V * Ah / 1000;
+    const eff = Math.min(100, Math.max(1, p.ce)) / 100, rate = 0.2848 * p.cd * eff, time = p.T / rate, I = A * 100 * p.cd, zn = A * p.T * 7.14 * 1.1, Ah = I * time / 60, kWh = p.V * Ah / 1000;
     const cost = zn / 1000 * p.price + kWh * PS.kwh;
     return { A, N, nom: p.T, rows: [[T('อัตราการชุบ', 'Deposition rate'), fmt(rate, 3) + ' µm/min'], [T('สังกะสีที่ใช้', 'Zinc used'), fmt(zn, 2) + ' g'], [T('กระแสต่อชิ้น', 'Current / pc'), fmt(I, 2) + ' A'], [T('กระแสต่อ JIG', 'Current / JIG'), fmt(I * N, 1) + ' A @ ' + p.V + ' V'], [T('พลังงาน', 'Energy'), fmt(kWh * 1000, 1) + ' Wh']], time, cost, out: A * p.out };
   }
@@ -43218,67 +43160,22 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
       <div class="c3-row" style="justify-content:space-between;margin:.1rem 0 .4rem"><span class="c3-pc" style="--c:${isStd ? '#059669' : '#D97706'}">${isStd ? T('ใช้ค่ามาตรฐาน', 'Standard values') : T('แก้ค่าเอง', 'Custom values')}</span>${isStd ? '' : `<button class="c3-mini" data-a="plStd">${T('กลับเป็นค่ามาตรฐาน', 'Reset to standard')}</button>`}</div>
       <dl class="c3-kv"><dt>${T('พื้นที่ผิวต่อชิ้น', 'Area / pc')}</dt><dd>${fmt(C.A, 4)} m²<br><small>${fmt(C.A * 100, 2)} dm²</small></dd><dt>${T('ชิ้นต่อ JIG', 'Pcs / JIG')}</dt><dd>${PS.perJig || '—'} <a href="#" data-a="ptJig" style="font-size:.68rem">${T('คำนวณ', 'calc')}</a></dd>${C.rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}<dt>${T('เวลาชุบ', 'Plating time')}</dt><dd>${fmt(C.time, 1)} ${T('นาที', 'min')}</dd><dt><b>${T('ต้นทุนวัสดุ+ไฟ / ชิ้น', 'Material+power / pc')}</b></dt><dd><b>${fmt(C.cost, 2)} ฿</b></dd><dt><b>${T('ราคาจ้างชุบ / ชิ้น', 'Job price / pc')}</b></dt><dd><b>${fmt(C.out, 2)} ฿</b></dd></dl>
       <div class="c3-h" style="margin-top:.7rem">${T('ข้อมูลมาตรฐานของกระบวนการ', 'Process standard')}</div><dl class="c3-kv">${PINFO()[pl in PSTD ? pl : 'edp'].map(r => `<dt>${r[0]}</dt><dd style="white-space:normal">${r[1]}</dd>`).join('')}</dl>
-      <div class="c3-pgrid" style="margin-top:.6rem">${inputs}<label>${T('ค่าไฟ ฿/kWh', 'Power ฿/kWh')}${num('kwh', PS.kwh, 0.1)}</label></div>
+      <div class="c3-pgrid" style="margin-top:.6rem">${inputs}<label>${T('การนำไฟฟ้าน้ำยา mS/cm', 'Bath conductivity mS/cm')}${pnum('kap', ed ? 0.1 : 10)}</label>${ed ? `<label>${T('ระยะถึงอาโนด mm', 'Anode distance mm')}${pnum('ad', 10)}</label>` : `<label>${T('ประสิทธิภาพกระแส %', 'Current efficiency %')}${pnum('ce', 1)}</label>`}<label>${T('ค่าไฟ ฿/kWh', 'Power ฿/kWh')}${num('kwh', PS.kwh, 0.1)}</label></div>
       <div class="c3-h" style="margin-top:.8rem">${T('จำลองการชุบบนผิวชิ้นงาน', 'Coating simulation')}</div>
-      <div class="c3-row" style="gap:.3rem"><button class="c3-mini pri" data-a="plSim" style="flex:1">${R2 ? T('คำนวณใหม่', 'Recompute') : T('จำลองความหนา + จุดอากาศค้าง/น้ำยาขัง', 'Simulate thickness + air/drain traps')}</button>${R2 ? `<button class="c3-mini" data-a="plOff">${T('ปิด', 'Off')}</button>` : ''}</div>
-      ${R2 ? `<div class="c3-legend"><i style="background:linear-gradient(90deg,#2563EB,#22C55E,#EF4444)"></i><span>${fmt(R2.lo, 1)}</span><span>${fmt(R2.nom, 1)} µm</span><span>${fmt(R2.hi, 1)}</span></div>
-      <dl class="c3-kv"><dt>${T('ความหนาเฉลี่ย', 'Average')}</dt><dd>${fmt(R2.avg, 1)} µm</dd><dt>${T('ต่ำสุด (ในรู/ซอก)', 'Minimum (recesses)')}</dt><dd>${fmt(R2.min, 1)} µm</dd><dt>${T('พื้นที่ต่ำกว่า 80% สเปก', 'Area < 80% spec')}</dt><dd>${fmt(R2.low, 1)} %</dd><dt style="color:#C026D3">${T('จุดอากาศค้าง (สีไม่ติด)', 'Air pockets (no coat)')}</dt><dd>${fmt(R2.air / 100, 2)} cm²</dd><dt style="color:#0891B2">${T('จุดน้ำยาขัง (ต้องมีรูระบาย)', 'Drain traps')}</dt><dd>${fmt(R2.pool / 100, 2)} cm²</dd></dl>
-      <div class="c3-note">${R2.air > 0 ? T('มีจุดอากาศค้าง: เจาะรูระบายอากาศที่จุดสูงสุดของโพรง หรือเปลี่ยนจุดแขวน · ', 'Air pockets: add vent holes at the top of the cavity or change the hang point · ') : ''}${R2.pool > 0 ? T('มีจุดน้ำยาขัง: เจาะรูระบายที่จุดต่ำสุด เพื่อลดน้ำยาติดออกไป (Drag-out) · ', 'Drain traps: add drain holes at the lowest point · ') : ''}${PS.pl === 'edp' ? T('EDP-E (แคทไอออนิก อีพ็อกซี่) เข้าซอกได้ดีมาก แต่ในรูลึกฟิล์มจะบางลง (Faraday)', 'EDP-E throws very well but thins in deep holes') : PS.pl === 'edpa' ? T('EDP-A (แอนไอออนิก อะคริลิก) เข้าซอกได้น้อยกว่า EDP-E ในรู/ซอกฟิล์มจะบางกว่า', 'EDP-A throws less than EDP-E') : T('ซิงค์ไฟฟ้ากระจายตัวไม่ดี ในรู/ซอกจะบาง ขอบและมุมนูนจะหนากว่าค่าเฉลี่ย', 'Zinc throws poorly: thin in recesses, thicker at edges')} · ${T('ทิศ “ขึ้น” ใช้ตามการแขวน JIG ถ้ายังไม่แขวนใช้แกน Z', '“Up” follows the JIG hanging, else +Z')}</div>` : `<div class="c3-note">${T('ยิงรังสีจากผิวทุกจุดเพื่อดูว่าน้ำยา/กระแสเข้าถึงได้แค่ไหน แล้วระบายสีความหนาที่คาดบนชิ้นงาน พร้อมหาโพรงที่อากาศค้างหรือน้ำยาขังตามทิศการแขวน', 'Rays from every surface point estimate access for the bath/current, colour the expected thickness and find air pockets / drain traps for the hanging orientation')}</div>`}`;
+      <div class="c3-row" style="gap:.3rem"><button class="c3-mini pri" data-a="plSim" style="flex:1">${R2 ? T('คำนวณใหม่', 'Recompute') : T('จำลองความหนาตามกระแสไฟฟ้าจริง', 'Simulate thickness from the electric field')}</button>${R2 ? `<button class="c3-mini" data-a="plOff">${T('ปิด', 'Off')}</button>` : ''}</div>
+      ${plResHtml(R2)}`;
   }
-  async function plateSim() {
-    if (!R || !visParts().length) return; plMapOff(true);
-    const pp = PP(), H = getBVH(), up = new R.THREE.Vector3(0, 0, 1).applyQuaternion(R.root.quaternion.clone().invert()), U = [up.x, up.y, up.z], nom = pp.T;
-    const nV = visParts().reduce((s, p) => s + p.mesh.geometry.attributes.position.count, 0), K = nV > 80000 ? 8 : nV > 30000 ? 12 : 20, Lmax = S.diag * 0.35, eps = S.diag * 2e-5;
-    const hemi = []; for (let i = 0; i < K; i++) { const z = 1 - (i + 0.5) / K, r = Math.sqrt(1 - z * z), a = i * 2.39996; hemi.push([r * Math.cos(a), r * Math.sin(a), z]); }
-    const e1 = norm(cross(U, Math.abs(U[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), e2 = cross(U, e1), ring = (s) => [0, 1, 2, 3, 4, 5, 6, 7].map(j => { const a = j * Math.PI / 4, c = Math.cos(a), si = Math.sin(a); return norm([0, 1, 2].map(k => (c * e1[k] + si * e2[k]) * 0.966 + U[k] * 0.259 * s)); });
-    const ringUp = ring(1), ringDn = ring(-1);
-    busy(true, S.file ? S.file.name : '', T('กำลังจำลองการชุบ…', 'Simulating coating…'), { steps: [T('ยิงรังสีจากผิวชิ้นงาน', 'Cast rays from the surface')], step: 0, pct: 0 });
-    let done = 0, last = Date.now(); const out = { nom, sum: 0, A: 0, min: Infinity, low: 0, air: 0, pool: 0, lo: nom * 0.3, hi: nom * 1.3, marks: [] };
-    try {
-      for (const p of visParts()) {
-        const g = p.mesh.geometry, pos = g.attributes.position.array, nor = g.attributes.normal.array, n = pos.length / 3, col = new Float32Array(n * 3), val = new Float32Array(n), flag = new Uint8Array(n);
-        for (let i = 0; i < n; i++) {
-          const v = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]; let nn = [nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]]; const l = Math.hypot(nn[0], nn[1], nn[2]) || 1; nn = nn.map(x => x / l);
-          const o = [v[0] + nn[0] * eps, v[1] + nn[1] * eps, v[2] + nn[2] * eps], a1 = norm(cross(nn, Math.abs(nn[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), a2 = cross(nn, a1);
-          let free = 0; for (const h of hemi) { const d = [0, 1, 2].map(k => a1[k] * h[0] + a2[k] * h[1] + nn[k] * h[2]); if (bvhRay(H, o, d, Lmax) < 0) free++; }
-          const acc = free / K, nu = dot(nn, U);
-          if (nu < -0.35 && ringUp.every(d => bvhRay(H, o, d, S.diag * 0.6) >= 0)) flag[i] = 1;
-          else if (nu > 0.35 && ringDn.every(d => bvhRay(H, o, d, S.diag * 0.6) >= 0)) flag[i] = 2;
-          val[i] = flag[i] === 1 ? 0 : nom * (PS.pl === 'edp' ? 0.5 + 0.52 * acc : PS.pl === 'edpa' ? 0.3 + 0.72 * Math.pow(acc, 1.1) : 0.12 + 0.92 * Math.pow(acc, 1.3));
-          done++; if (Date.now() - last > 60) { busy(true, S.file ? S.file.name : '', T('กำลังจำลองการชุบ… ', 'Simulating coating… ') + Math.round(done / nV * 100) + '%', { step: 0, pct: done / nV }); await frame(); last = Date.now(); }
-        }
-        const idx = g.index.array;
-        for (let t = 0; t < idx.length; t += 3) {
-          const a = idx[t], b = idx[t + 1], c = idx[t + 2], P0 = [pos[a * 3], pos[a * 3 + 1], pos[a * 3 + 2]], u1 = [pos[b * 3] - P0[0], pos[b * 3 + 1] - P0[1], pos[b * 3 + 2] - P0[2]], u2 = [pos[c * 3] - P0[0], pos[c * 3 + 1] - P0[1], pos[c * 3 + 2] - P0[2]], cr = cross(u1, u2), ar = Math.hypot(cr[0], cr[1], cr[2]) / 2;
-          const tv = (val[a] + val[b] + val[c]) / 3; out.sum += tv * ar; out.A += ar; if (tv < out.min) out.min = tv; if (tv < 0.8 * nom) out.low += ar;
-          if (flag[a] === 1 && flag[b] === 1 && flag[c] === 1) out.air += ar; if (flag[a] === 2 && flag[b] === 2 && flag[c] === 2) out.pool += ar;
-        }
-        for (let i = 0; i < n; i++) {
-          let c;
-          if (flag[i] === 1) c = [0.75, 0.15, 0.83]; else if (flag[i] === 2 && (i % 1 === 0) && val[i] >= 0) c = mixCol(val[i], out.lo, nom, out.hi).map((x, k) => x * 0.5 + [0.03, 0.57, 0.7][k] * 0.5);
-          else c = mixCol(val[i], out.lo, nom, out.hi);
-          col[i * 3] = c[0]; col[i * 3 + 1] = c[1]; col[i * 3 + 2] = c[2];
-          if (flag[i] && out.marks.length < 400) out.marks.push({ p: [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], k: flag[i] });
-        }
-        g.setAttribute('color', new R.THREE.BufferAttribute(col, 3));
-      }
-      out.avg = out.A ? out.sum / out.A : 0; out.low = out.A ? out.low / out.A * 100 : 0; if (!isFinite(out.min)) out.min = 0;
-      out.marks = clusterMarks(out.marks);
-      S.plMap = out; applyLook(); S.tab = 'proc'; S.ptab = 'plate'; drawPane();
-    } finally { busy(false); }
-  }
-  function clusterMarks(ms) { const tol = S.diag * 0.12, cl = []; ms.forEach(m => { const c = cl.find(x => x.k === m.k && Math.hypot(x.p[0] - m.p[0], x.p[1] - m.p[1], x.p[2] - m.p[2]) < tol); if (c) { c.n++; } else cl.push({ p: m.p.slice(), k: m.k, n: 1 }); }); return cl.filter(c => c.n >= 2).slice(0, 12); }
   function mixCol(v, lo, nom, hi) {
     const A = [0.15, 0.39, 0.92], B = [0.13, 0.77, 0.37], C = [0.94, 0.27, 0.27];
     if (v <= nom) { const t = Math.max(0, Math.min(1, (v - lo) / (nom - lo || 1))); return A.map((x, k) => x + (B[k] - x) * t); }
     const t = Math.max(0, Math.min(1, (v - nom) / (hi - nom || 1))); return B.map((x, k) => x + (C[k] - x) * t);
   }
-  function plMapOff(keep) { if (!S.plMap && !keep) return; S.parts.forEach(p => { if (p.mesh.geometry.attributes.color) p.mesh.geometry.deleteAttribute('color'); p.mesh.material.vertexColors = false; p.mesh.material.needsUpdate = true; }); S.plMap = null; if (R) applyLook(); }
-  function plMapLook() { if (!S.plMap) return; S.parts.forEach(p => { if (p.mesh.geometry.attributes.color) { p.mesh.material.vertexColors = true; p.mesh.material.color.set('#FFFFFF'); p.mesh.material.needsUpdate = true; } }); }
+  function plMapOff(keep) { if (!S.plMap && !keep) return; if (R && R.plSG) { R.root.remove(R.plSG); R.plSG.geometry.dispose(); R.plSG.material.dispose(); R.plSG = null; } S.plMap = null; if (R) applyLook(); }
+  function plMapLook() { if (!S.plMap || !R.plSG) return; S.parts.forEach(p => { p.mesh.visible = false; }); }
   function simAnnots(out, proj) {
     if (R.qiRim) rimPrims(out, proj, R.qiRim, '#E11D48');
     if (R.hoverRim && S.mode === 'orbit') rimPrims(out, proj, R.hoverRim, '#38BDF8');
-    if (S.plMap && S.plMap.marks) S.plMap.marks.forEach((m, i) => { const w = R.root.localToWorld(V3(m.p)), q = proj([w.x, w.y, w.z]); out.push({ t: 'ring', p: q, c: m.k === 1 ? '#C026D3' : '#0891B2' }); if (S.plMap.marks.findIndex(x => x.k === m.k) === i) out.push({ t: 'lead', p: q, c: m.k === 1 ? '#C026D3' : '#0891B2', text: m.k === 1 ? T('อากาศค้าง', 'Air pocket') : T('น้ำยาขัง', 'Drain trap') }); });
+    { const tr = (S.hang && !S.hang.anim && S.hang.trap) || (S.plMap && S.plMap.trap); if (tr) tr.marks.forEach(m => { const w = R.root.localToWorld(V3(m.p)), q = proj([w.x, w.y, w.z]), c = m.k === 1 ? '#C026D3' : '#0891B2'; out.push({ t: 'ring', p: q, c }); out.push({ t: 'lead', p: q, c, text: (m.k === 1 ? T('อากาศค้าง ', 'Air ') : T('น้ำยาขัง ', 'Liquid ')) + fmt(m.ml, m.ml < 10 ? 2 : 0) + ' ml' }); }); }
     if (S.hang) { const w = R.root.localToWorld(V3(S.hang.H)), q = proj([w.x, w.y, w.z]); out.push({ t: 'ring', p: q, c: '#F59E0B' }); const g = R.root.localToWorld(V3(S.hang.cg)), qg = proj([g.x, g.y, g.z]); out.push({ t: 'dot', p: qg, c: '#0F172A', r: 4 }); out.push({ t: 'lead', p: qg, c: '#0F172A', text: 'CG' }); }
   }
   function simClick(a) {
@@ -43292,6 +43189,8 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     if (a === 'plEdp' || a === 'plZn' || a === 'plEdpA') { PS.pl = a === 'plEdp' ? 'edp' : a === 'plEdpA' ? 'edpa' : 'zn'; savePS(); if (S.plMap) plMapOff(); drawPane(); return true; }
     if (a === 'plSim') { plateSim(); return true; }
     if (a === 'plOff') { plMapOff(); drawPane(); req(); return true; }
+    if (jigClick(a)) return true;
+    if (a === 'plCal') { plCal(); return true; }
     if (a === 'jigOff') { simReset(); fit(); drawPane(); return true; }
     if (a === 'mPlay') { if (!S.mPlay) machStart(); else { S.mPlay.pause = !S.mPlay.pause; S.mPlay.last = performance.now(); if (S.mPlay.pause && !S.mPlay.M.ops[S.mPlay.i]) machStart(); drawPane(); } return true; }
     if (a === 'mStop') { machStop(); fit(); return true; }
@@ -43304,14 +43203,338 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     return false;
   }
   function simInput(t) {
-    if (t.dataset.ps && t.dataset.ps.startsWith('pp.')) { const k = t.dataset.ps.slice(3), p = PP(); if (k === 'outd') { const v = parseFloat(t.value); if (v >= 0) p.out = v * 100; } else p[k] = t.tagName === 'SELECT' ? t.value : (parseFloat(t.value) >= 0 ? parseFloat(t.value) : p[k]); savePS(); clearTimeout(simInput.tm); simInput.tm = setTimeout(() => { const ae = document.activeElement, kk = ae && ae.dataset.ps, pos = ae && ae.selectionStart; drawPane(); if (kk) { const n = $(`#c3Pane [data-ps="${kk}"]`); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } } }, t.tagName === 'SELECT' ? 0 : 450); return true; }
+    if (t.dataset.jigsel != null) { jigPick(t.value); return true; }
+    if (t.dataset.ps && t.dataset.ps.startsWith('pp.')) { const k = t.dataset.ps.slice(3), p = PP(); if (k === 'outd') { const v = parseFloat(t.value); if (v >= 0) p.out = v * 100; } else if (k === 'type') { p.type = t.value; Object.assign(p, t.value === 'acid' ? ZN_ACID : { kap: PSTD.zn.kap, ce: PSTD.zn.ce }); } else p[k] = t.tagName === 'SELECT' ? t.value : (parseFloat(t.value) >= 0 ? parseFloat(t.value) : p[k]); savePS(); clearTimeout(simInput.tm); simInput.tm = setTimeout(() => { const ae = document.activeElement, kk = ae && ae.dataset.ps, pos = ae && ae.selectionStart, jn = $('#c3JigN'), jv = jn && jn.value, jf = jn && ae === jn; drawPane(); if (jv || jf) { const n = $('#c3JigN'); if (n) { n.value = jv; if (jf) { n.focus(); n.setSelectionRange(pos, pos); } } } if (kk) { const n = $(`#c3Pane [data-ps="${kk}"]`); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } } }, t.tagName === 'SELECT' ? 0 : 450); return true; }
     if (t.dataset.ps) { const k = t.dataset.ps; PS[k] = t.tagName === 'SELECT' ? t.value : (parseFloat(t.value) >= 0 ? parseFloat(t.value) : PS[k]); savePS();
-      if (S.hang && ['bar', 'gap', 'lv', 'rows', 'tL', 'tW', 'tD', 'barDir'].includes(k)) { if (k === 'barDir') { S.hang = null; simReset(); } else jigBuild(); }
-      clearTimeout(simInput.tm); simInput.tm = setTimeout(() => { const ae = document.activeElement, kk = ae && ae.dataset.ps, pos = ae && ae.selectionStart; drawPane(); if (kk) { const n = $(`#c3Pane [data-ps="${kk}"]`); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } } }, t.tagName === 'SELECT' ? 0 : 450); return true; }
+      if (S.hang && ['bar', 'gap', 'lv', 'rows', 'tL', 'tW', 'tD', 'barDir', 'jt', 'arms', 'hd'].includes(k)) { if (k === 'barDir') { S.hang = null; simReset(); } else { if (k === 'hd') S.hang.sf = hookSF(); jigBuild(); } }
+      clearTimeout(simInput.tm); simInput.tm = setTimeout(() => { const ae = document.activeElement, kk = ae && ae.dataset.ps, pos = ae && ae.selectionStart, jn = $('#c3JigN'), jv = jn && jn.value, jf = jn && ae === jn; drawPane(); if (jv || jf) { const n = $('#c3JigN'); if (n) { n.value = jv; if (jf) { n.focus(); n.setSelectionRange(pos, pos); } } } if (kk) { const n = $(`#c3Pane [data-ps="${kk}"]`); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } } }, t.tagName === 'SELECT' ? 0 : 450); return true; }
     if (t.dataset.exp != null) { S.exp = t.value / 100; if (S.hang || S.mPlay) { const e = S.exp; simReset(true); S.exp = e; } simApply(); const l = $('#c3ExpV'); if (l) l.textContent = t.value + '%'; syncBar(); return true; }
     return false;
   }
   const expRow = () => `<div class="c3-exp"><span>${T('ระเบิดชิ้นส่วน', 'Explode')}</span><input type="range" min="0" max="100" value="${Math.round(S.exp * 100)}" data-exp><b id="c3ExpV">${Math.round(S.exp * 100)}%</b></div>`;
+  /* ══════════════ แกนคำนวณฟิสิกส์: จุดศูนย์ถ่วง · อากาศค้าง/น้ำยาขัง · สนามไฟฟ้าในบ่อชุบ (ไม่ใช้ THREE) ══════════════ */
+  const PHYS = {
+    g: 9.80665,
+    // ปริมาตร/จุดศูนย์ถ่วงด้วยเส้นตรงตัดผ่านเนื้อ (นับเข้า-ออก) ไม่ขึ้นกับทิศผิวในไฟล์ → ใช้ได้แม้ผิวกลับด้าน
+    lineCG(pos, idx, N) {
+      const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < idx.length; i++) for (let k = 0; k < 3; k++) { const v = pos[idx[i] * 3 + k]; if (v < mn[k]) mn[k] = v; if (v > mx[k]) mx[k] = v; }
+      let best = null;
+      for (let ax = 0; ax < 3; ax++) {
+        const u = (ax + 1) % 3, w = (ax + 2) % 3, du = mx[u] - mn[u], dw = mx[w] - mn[w]; if (!(du > 0 && dw > 0)) continue;
+        const h = Math.max(du, dw) / N, nu = Math.max(4, Math.ceil(du / h)), nw = Math.max(4, Math.ceil(dw / h)), hu = du / nu, hw = dw / nw, C = new Array(nu * nw);
+        for (let t = 0; t < idx.length; t += 3) {
+          const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3, au = pos[a + u], aw = pos[a + w], bu = pos[b + u], bw = pos[b + w], cu = pos[c + u], cw = pos[c + w];
+          const D = (bu - au) * (cw - aw) - (cu - au) * (bw - aw); if (!D) continue;
+          const i0 = Math.max(0, Math.floor((Math.min(au, bu, cu) - mn[u]) / hu - 0.52)), i1 = Math.min(nu - 1, Math.ceil((Math.max(au, bu, cu) - mn[u]) / hu)), j0 = Math.max(0, Math.floor((Math.min(aw, bw, cw) - mn[w]) / hw - 0.52)), j1 = Math.min(nw - 1, Math.ceil((Math.max(aw, bw, cw) - mn[w]) / hw));
+          for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+            const x = mn[u] + (i + 0.5013713) * hu, y = mn[w] + (j + 0.4983171) * hw, s = ((x - au) * (cw - aw) - (cu - au) * (y - aw)) / D, r = ((bu - au) * (y - aw) - (x - au) * (bw - aw)) / D;
+            if (s <= 0 || r <= 0 || s + r >= 1) continue; (C[i * nw + j] || (C[i * nw + j] = [])).push(pos[a + ax] + s * (pos[b + ax] - pos[a + ax]) + r * (pos[c + ax] - pos[a + ax]));
+          }
+        }
+        let V = 0, cu = 0, cw = 0, ca = 0, odd = 0, tot = 0;
+        for (let i = 0; i < nu; i++) for (let j = 0; j < nw; j++) { const L = C[i * nw + j]; if (!L) continue; tot++; if (L.length & 1) { odd++; continue; } L.sort((p, q) => p - q); for (let k = 0; k < L.length; k += 2) { const d = (L[k + 1] - L[k]) * hu * hw; V += d; ca += d * (L[k] + L[k + 1]) / 2; cu += d * (mn[u] + (i + 0.5013713) * hu); cw += d * (mn[w] + (j + 0.4983171) * hw); } }
+        const f = tot ? odd / tot : 1; if (V > 0 && (!best || f < best.odd - 1e-9)) { const cg = [0, 0, 0]; cg[ax] = ca / V; cg[u] = cu / V; cg[w] = cw / V; best = { vol: V / Math.max(0.2, 1 - f), cg, odd: f }; }
+      }
+      return best;
+    },
+    partCG(pos, idx, N) {
+      const o = [pos[idx[0] * 3], pos[idx[0] * 3 + 1], pos[idx[0] * 3 + 2]]; let V = 0, c = [0, 0, 0], A = 0, ca = [0, 0, 0];
+      for (let t = 0; t < idx.length; t += 3) {
+        const p = [0, 1, 2].map(e => [0, 1, 2].map(k => pos[idx[t + e] * 3 + k] - o[k])), n = cross([p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]], [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]]), ar = Math.hypot(n[0], n[1], n[2]) / 2, v = dot(p[0], cross(p[1], p[2])) / 6;
+        V += v; A += ar; for (let k = 0; k < 3; k++) { const s = p[0][k] + p[1][k] + p[2][k]; c[k] += v * s / 4; ca[k] += ar * s / 3; }
+      }
+      const L = PHYS.lineCG(pos, idx, N);
+      if (L && L.odd < 0.2) { if (Math.abs(Math.abs(V) - L.vol) < 0.03 * L.vol) return { vol: Math.abs(V), cg: c.map((x, k) => o[k] + x / V), how: 'solid' }; return { vol: L.vol, cg: L.cg, how: 'line' }; }
+      return A > 0 ? { vol: A, cg: ca.map((x, k) => o[k] + x / A), how: 'shell' } : null; // ผิวเปิด ไม่มีเนื้อ → ถ่วงตามพื้นที่ (ถือว่าแผ่นหนา 1 mm)
+    },
+    /* ตารางช่องของน้ำยา: ช่องติดกันทะลุถึงกันหรือถูกผิวชิ้นงานกั้น (ตรวจด้วยเส้นตัดผิวจริง จึงไม่รั่วแม้แผ่นบาง) */
+    grid(T, mn, n, h) {
+      const [nx, ny, nz] = n, N = nx * ny * nz, B = new Uint8Array(N), st = [1, nx, nx * ny], jit = [0.00137, -0.00171, 0.00093].map(x => x * h), o = mn.map((v, k) => v + h / 2 + jit[k]);
+      for (let t = 0; t < T.length; t += 9) for (let ax = 0; ax < 3; ax++) {
+        const u = (ax + 1) % 3, w = (ax + 2) % 3, au = T[t + u], aw = T[t + w], bu = T[t + 3 + u], bw = T[t + 3 + w], cu = T[t + 6 + u], cw = T[t + 6 + w], D = (bu - au) * (cw - aw) - (cu - au) * (bw - aw); if (Math.abs(D) < 1e-14) continue;
+        const i0 = Math.max(0, Math.ceil((Math.min(au, bu, cu) - o[u]) / h - 1e-6)), i1 = Math.min(n[u] - 1, Math.floor((Math.max(au, bu, cu) - o[u]) / h + 1e-6)), j0 = Math.max(0, Math.ceil((Math.min(aw, bw, cw) - o[w]) / h - 1e-6)), j1 = Math.min(n[w] - 1, Math.floor((Math.max(aw, bw, cw) - o[w]) / h + 1e-6));
+        for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+          const x = o[u] + i * h, y = o[w] + j * h, s = ((x - au) * (cw - aw) - (cu - au) * (y - aw)) / D, r = ((bu - au) * (y - aw) - (x - au) * (bw - aw)) / D; if (s < -1e-7 || r < -1e-7 || s + r > 1 + 1e-7) continue;
+          const k = Math.floor((T[t + ax] + s * (T[t + 3 + ax] - T[t + ax]) + r * (T[t + 6 + ax] - T[t + ax]) - o[ax]) / h); if (k < 0 || k >= n[ax] - 1) continue; B[i * st[u] + j * st[w] + k * st[ax]] |= 1 << ax;
+        }
+      }
+      return { n, h, o, st, B, N };
+    },
+    /* เติมน้ำยาจากล่างขึ้นบน (dir=1 หาอากาศค้าง) หรือปล่อยน้ำยาออก (dir=-1 หาน้ำยาขัง) · ช่องที่ทุกทางออกต้องอ้อมลงต่ำกว่า/ขึ้นสูงกว่าตัวเอง = ค้าง */
+    flood(G, dir) {
+      const { n, st, B, N } = G, [nx, ny, nz] = n, lev = new Int16Array(N).fill(-1), Q = Array.from({ length: nz }, () => []), kz = i => { const k = (i / st[2]) | 0; return dir > 0 ? k : nz - 1 - k; };
+      const push = (i, l) => { if (lev[i] < 0) { lev[i] = l; Q[l].push(i); } };
+      for (let l = nz - 1; l >= 0; l--) { // ขอบกรอบ = ภายนอก
+        const k = dir > 0 ? l : nz - 1 - l; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (k === 0 || k === nz - 1 || i === 0 || j === 0 || i === nx - 1 || j === ny - 1) push(i + j * nx + k * st[2], l);
+      }
+      for (let l = nz - 1; l >= 0; l--) { const q = Q[l]; while (q.length) {
+        const c = q.pop(), i = c % nx, j = ((c / nx) | 0) % ny, k = (c / st[2]) | 0, go = m => { if (lev[m] < 0) push(m, Math.min(l, kz(m))); };
+        if (i > 0 && !(B[c - 1] & 1)) go(c - 1); if (i < nx - 1 && !(B[c] & 1)) go(c + 1); if (j > 0 && !(B[c - nx] & 2)) go(c - nx); if (j < ny - 1 && !(B[c] & 2)) go(c + nx); if (k > 0 && !(B[c - st[2]] & 4)) go(c - st[2]); if (k < nz - 1 && !(B[c] & 4)) go(c + st[2]);
+      } }
+      const trap = new Uint8Array(N); for (let c = 0; c < N; c++) if (lev[c] >= 0 && lev[c] < kz(c)) trap[c] = 1;
+      return { lev, trap };
+    },
+    pockets(G, trap, dir) { // รวมช่องที่ค้างเป็นโพรง: ปริมาตร + จุดที่ควรเจาะ (สูงสุดของอากาศ / ต่ำสุดของน้ำยา)
+      const { n, st, B, N, h, o } = G, seen = new Uint8Array(N), out = [];
+      for (let s = 0; s < N; s++) if (trap[s] && !seen[s]) {
+        const q = [s]; seen[s] = 1; let m = 0, best = -Infinity, sum = [0, 0, 0], sn = 0;
+        while (q.length) { const c = q.pop(), I = [c % n[0], ((c / n[0]) | 0) % n[1], (c / st[2]) | 0]; m++; const z = I[2] * dir; if (z > best) { best = z; sum = [0, 0, 0]; sn = 0; } if (z === best) { I.forEach((v, k) => sum[k] += v); sn++; }
+          for (let a = 0; a < 3; a++) { const x = c - st[a], y = c + st[a]; if (I[a] > 0 && !(B[x] & (1 << a)) && trap[x] && !seen[x]) { seen[x] = 1; q.push(x); } if (I[a] < n[a] - 1 && !(B[c] & (1 << a)) && trap[y] && !seen[y]) { seen[y] = 1; q.push(y); } } }
+        out.push({ cells: m, vol: m * h * h * h, p: sum.map((v, k) => o[k] + v / sn * h) });
+      }
+      return out.sort((a, b) => b.vol - a.vol);
+    },
+    /* สนามไฟฟ้า ∇·(κ∇φ)=0 ในน้ำยา · ผิวชิ้นงานมีความต้านทานผิว R (ขั้ว/ฟิล์ม) · ข้างและบนล่างคือเส้นสมมาตรกับชิ้นข้างเคียง · อาโนดอยู่ด้านหน้า-หลัง */
+    field(G, wet) {
+      const { n, st, B, N } = G, [nx, ny, nz] = n, id = new Int32Array(N).fill(-1); let m = 0;
+      const q = []; for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) [0, ny - 1].forEach(j => { const c = i + j * nx + k * st[2]; if (id[c] < 0 && wet[c]) { id[c] = m++; q.push(c); } });
+      for (let a = 0; a < q.length; a++) { const c = q[a], I = [c % nx, ((c / nx) | 0) % ny, (c / st[2]) | 0]; for (let x = 0; x < 3; x++) { const y = c - st[x], z = c + st[x]; if (I[x] > 0 && !(B[y] & (1 << x)) && id[y] < 0 && wet[y]) { id[y] = m++; q.push(y); } if (I[x] < n[x] - 1 && !(B[c] & (1 << x)) && id[z] < 0 && wet[z]) { id[z] = m++; q.push(z); } } }
+      const nb = new Int32Array(m * 6).fill(-1), dg = new Float64Array(m), an = new Uint8Array(m);
+      for (let a = 0; a < m; a++) { const c = q[a], I = [c % nx, ((c / nx) | 0) % ny, (c / st[2]) | 0]; if (I[1] === 0 || I[1] === ny - 1) an[a] = 1; for (let x = 0; x < 3; x++) { const y = c - st[x], z = c + st[x]; if (I[x] > 0 && !(B[y] & (1 << x)) && id[y] >= 0) { nb[a * 6 + x * 2] = id[y]; dg[a]++; } if (I[x] < n[x] - 1 && !(B[c] & (1 << x)) && id[z] >= 0) { nb[a * 6 + x * 2 + 1] = id[z]; dg[a]++; } } }
+      return { m, id, nb, dg, an, q };
+    },
+    coarse(F, G, kh, D) { // ระดับหยาบ (บล็อก 9³ ช่อง) แก้ตรงด้วย Cholesky → ช่วยให้คำตอบลู่เข้าเร็ว
+      const { m, nb, q } = F, [nx, ny] = G.n; if (!F.ag) { const M = new Map(), ag = F.ag = new Int32Array(m), b = Math.max(6, Math.round(Math.cbrt(m / 260))); for (let a = 0; a < m; a++) { const c = q[a], k = ((c % nx) / b | 0) + 1000 * (((c / nx | 0) % ny) / b | 0) + 1e6 * ((c / G.st[2] | 0) / b | 0); let g = M.get(k); if (g == null) { g = M.size; M.set(k, g); } ag[a] = g; } F.nc = M.size; }
+      const n = F.nc, ag = F.ag, A = new Float64Array(n * n); for (let a = 0; a < m; a++) { const I = ag[a]; A[I * n + I] += D[a]; for (let e = a * 6; e < a * 6 + 6; e++) { const t = nb[e]; if (t >= 0 && ag[t] !== I) { A[I * n + I] += kh; A[I * n + ag[t]] -= kh; } } }
+      for (let c = 0; c < n; c++) { let d = A[c * n + c]; for (let k = 0; k < c; k++) d -= A[c * n + k] * A[c * n + k]; d = Math.sqrt(Math.max(d, 1e-14 * (A[c * n + c] || 1))); A[c * n + c] = d; for (let r = c + 1; r < n; r++) { let v = A[r * n + c]; for (let k = 0; k < c; k++) v -= A[r * n + k] * A[c * n + k]; A[r * n + c] = v / d; } }
+      const y = new Float64Array(n); return (r, z) => { y.fill(0); for (let a = 0; a < m; a++) y[ag[a]] += r[a]; for (let c = 0; c < n; c++) { let v = y[c]; for (let k = 0; k < c; k++) v -= A[c * n + k] * y[k]; y[c] = v / A[c * n + c]; } for (let c = n - 1; c >= 0; c--) { let v = y[c]; for (let k = c + 1; k < n; k++) v -= A[k * n + c] * y[k]; y[c] = v / A[c * n + c]; } for (let a = 0; a < m; a++) z[a] += y[ag[a]]; };
+    },
+    async cg(F, G, kh, D, b, x, tol, tick) { // conjugate gradient · ตัวเร่ง = Jacobi + ระดับหยาบ : (κh·L + diag D) x = b
+      const { m, nb, dg } = F, r = new Float64Array(m), z = new Float64Array(m), p = new Float64Array(m), Ap = new Float64Array(m), M = new Float64Array(m), C = PHYS.coarse(F, G, kh, D); for (let i = 0; i < m; i++) M[i] = 1 / (kh * dg[i] + D[i] || 1);
+      const mul = (v, o) => { for (let i = 0, j = 0; i < m; i++, j += 6) { let s = 0, t; if ((t = nb[j]) >= 0) s += v[t]; if ((t = nb[j + 1]) >= 0) s += v[t]; if ((t = nb[j + 2]) >= 0) s += v[t]; if ((t = nb[j + 3]) >= 0) s += v[t]; if ((t = nb[j + 4]) >= 0) s += v[t]; if ((t = nb[j + 5]) >= 0) s += v[t]; o[i] = (kh * dg[i] + D[i]) * v[i] - kh * s; } };
+      const pre = () => { for (let i = 0; i < m; i++) z[i] = r[i] * M[i]; C(r, z); }, dt = (a, c) => { let s = 0; for (let i = 0; i < m; i++) s += a[i] * c[i]; return s; };
+      r.set(b); pre(); const bb = dt(b, z); mul(x, Ap); for (let i = 0; i < m; i++) r[i] = b[i] - Ap[i]; pre(); p.set(z); let rz = dt(r, z), it = 0;
+      for (; it < 1500 && rz > tol * tol * bb; it++) { mul(p, Ap); const al = rz / dt(p, Ap); for (let i = 0; i < m; i++) { x[i] += al * p[i]; r[i] -= al * Ap[i]; } pre(); const r2 = dt(r, z), be = r2 / rz; rz = r2; for (let i = 0; i < m; i++) p[i] = z[i] + be * p[i]; if (tick && it % 6 === 5) await tick(); }
+      return it;
+    },
+    /* จำลองการชุบ · smp = จุดบนผิว {p,n,a(mm²)} ในพิกัดแขวน · คืนความหนา µm ทุกจุด
+       ซิงค์: กระแสรวมคงที่ + ขั้วแบบทาเฟล + ประสิทธิภาพกระแสขึ้นกับความหนาแน่นกระแส · EDP: แรงดันคงที่ + ความต้านทานฟิล์มที่โตตามเวลา */
+    async plate(G, wet, S1, o, tick) {
+      const F = PHYS.field(G, wet), h = G.h / 1000, kh = o.kap * h, ns = S1.length / 7, cell = new Int32Array(ns).fill(-1), sd = new Float64Array(ns), ar = new Float64Array(ns), [nx, ny, nz] = G.n; let Atot = 0;
+      for (let s = 0; s < ns; s++) { // ช่องน้ำยาหน้าผิว (ฝั่งที่ตั้งฉากออกจากเนื้อ)
+        const j = s * 7, P = [S1[j], S1[j + 1], S1[j + 2]]; ar[s] = S1[j + 6] * 1e-6;
+        for (const sg of [1, -1]) { let bd = Infinity, bc = -1, bs = 0; const nn = [S1[j + 3] * sg, S1[j + 4] * sg, S1[j + 5] * sg], I = [0, 1, 2].map(k => Math.round((P[k] + nn[k] * 0.75 * G.h - G.o[k]) / G.h));
+          for (let c = I[2] - 1; c <= I[2] + 1; c++) for (let b = I[1] - 1; b <= I[1] + 1; b++) for (let a = I[0] - 1; a <= I[0] + 1; a++) { if (a < 0 || b < 0 || c < 0 || a >= nx || b >= ny || c >= nz) continue; const q = F.id[a + b * nx + c * G.st[2]]; if (q < 0) continue; const d = [G.o[0] + a * G.h - P[0], G.o[1] + b * G.h - P[1], G.o[2] + c * G.h - P[2]], t = d[0] * nn[0] + d[1] * nn[1] + d[2] * nn[2]; if (t < 0.12 * G.h || t > 1.5 * G.h) continue; const l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] - t * t, w = l2 + (t - 0.6 * G.h) ** 2 * 0.4; if (l2 < 1.6 * G.h * G.h && w < bd) { bd = w; bc = q; bs = t; } }
+          if (bc >= 0) { cell[s] = bc; sd[s] = bs / 1000; break; } }
+        if (cell[s] >= 0) Atot += ar[s];
+      }
+      const m = F.m, D = new Float64Array(m), b = new Float64Array(m), x = new Float64Array(m), nA = F.an.reduce((a, v) => a + v, 0), thk = new Float64Array(ns), cur = new Float64Array(ns); let itN = 0;
+      if (o.kind === 'zn') {
+        const i0 = o.cd * 100, I = i0 * Atot, bT = o.b, eta = new Float64Array(ns); cur.fill(i0);
+        for (let pass = 0; pass < 14; pass++) {
+          D.fill(0); for (let a = 0; a < m; a++) b[a] = F.an[a] ? I / nA : 0;
+          for (let s = 0; s < ns; s++) { const c = cell[s]; if (c < 0) continue; const ik = cur[s], g = ar[s] / (bT / ik + sd[s] / o.kap); D[c] += g; b[c] += g * (bT * (Math.log(ik / i0) - 1)); }
+          itN += await PHYS.cg(F, G, kh, D, b, x, 3e-5, tick); let ch = 0, It = 0;
+          for (let s = 0; s < ns; s++) { const c = cell[s]; if (c < 0) continue; const ik = cur[s], v = Math.max(i0 * 1e-4, (x[c] - bT * (Math.log(ik / i0) - 1)) / (bT / ik + sd[s] / o.kap)), nv = Math.min(ik * 3, Math.max(ik / 3, v)); ch += Math.abs(nv - ik) * ar[s]; cur[s] = nv; It += nv * ar[s]; }
+          if (ch < 0.004 * I) break;
+        }
+        let It = 0; for (let s = 0; s < ns; s++) if (cell[s] >= 0) It += cur[s] * ar[s]; const k = I / It; o.bal = It / I;
+        for (let s = 0; s < ns; s++) if (cell[s] >= 0) { const i = cur[s] * k; thk[s] = 0.2848 / 100 * i * o.eff(i / 100) * o.min; }
+      } else {
+        const Ra = Math.max(0, o.ad / 1000 - o.mar / 1000 - h / 2 + h) / o.kap, ga = h * h / (Ra || 1e-9), rho = o.rho, dl = new Float64Array(ns), d1 = new Float64Array(ns), tt = []; for (let t = 1.5; t < o.min * 60; t *= 1.7) tt.push(t); tt.push(o.min * 60); let t0 = 0; o.Q = 0;
+        for (const t1 of tt) {
+          const V = t => t < o.ramp ? t / o.ramp : 1, dt = t1 - t0, Vm = o.V * (V(t0) + V((t0 + t1) / 2) * 4 + V(t1)) / 6; d1.set(dl); { const k = o._V ? Vm / o._V : 0; if (k) for (let a = 0; a < m; a++) x[a] *= k; else x.fill(Vm); o._V = Vm; }
+          for (let inr = 0; inr < (t0 < 20 ? 4 : 2); inr++) {
+            D.fill(0); b.fill(0); for (let a = 0; a < m; a++) if (F.an[a]) { D[a] = ga; b[a] = ga * Vm; }
+            for (let s = 0; s < ns; s++) if (cell[s] >= 0) D[cell[s]] += ar[s] / (rho * (dl[s] + d1[s]) / 2 + o.R0 + sd[s] / o.kap);
+            itN += await PHYS.cg(F, G, kh, D, b, x, 3e-5, tick);
+            for (let s = 0; s < ns; s++) if (cell[s] >= 0) { const R = sd[s] / o.kap + o.R0, c = rho * dl[s] * dl[s] / 2 + R * dl[s] + o.kv * x[cell[s]] * dt; d1[s] = (-R + Math.sqrt(R * R + 2 * rho * c)) / rho; }
+          }
+          dl.set(d1); t0 = t1;
+        }
+        for (let s = 0; s < ns; s++) if (cell[s] >= 0) { thk[s] = dl[s] * 1e6; }
+      }
+      return { thk, cell, F, x, itN, Atot, cur };
+    }
+  };
+  /* ══════════════ แขวนชิ้นงานบน JIG ตามแรงโน้มถ่วง + จำลองการชุบ ══════════════ */
+  const BATH_RHO = { edp: 1.05, edpa: 1.03, zn: 1.2 }; // g/cm³ ของน้ำยา
+  const JT = () => ({ rack: T('เสา + ราวขวางหลายชั้น', 'Posts + cross bars'), frame: T('โครงสี่เหลี่ยม', 'Rectangular frame'), tree: T('เสาเดี่ยว ตะขอรอบเสา', 'Single post, hooks around'), bar: T('ราวเดี่ยวชั้นเดียว', 'Single bar') });
+  function massCG(parts) { // จุดศูนย์ถ่วงจากปริมาตรเนื้อจริง ทนต่อไฟล์ที่ผิวกลับด้าน
+    let V = 0, c = [0, 0, 0], shell = false; const N = Math.max(40, Math.round(180 / Math.sqrt(parts.length || 1)));
+    parts.forEach(p => { if (!p._cg) p._cg = PHYS.partCG(p.mesh.geometry.attributes.position.array, p.mesh.geometry.index.array, N) || { vol: 0, cg: [0, 0, 0] }; const g = p._cg; V += g.vol; g.cg.forEach((x, k) => c[k] += x * g.vol); if (g.how === 'shell') shell = true; });
+    if (!(V > 0)) { const t = totals(); return t ? { cg: [0, 1, 2].map(k => (t.min[k] + t.max[k]) / 2), vol: 0, shell: true } : null; }
+    return { cg: c.map(x => x / V), vol: V, shell };
+  }
+  const upV = () => new R.THREE.Vector3(0, 0, 1), xAxis = () => new R.THREE.Vector3(PS.barDir === 'x' ? 1 : 0, PS.barDir === 'x' ? 0 : 1, 0), cAxis = () => new R.THREE.Vector3(PS.barDir === 'x' ? 0 : 1, PS.barDir === 'x' ? 1 : 0, 0);
+  function wireTilt(D, L, d) { // มุมเอียงมากสุดที่ลวด Ø d ยังลอดรู Ø D ลึก L ได้ : D cosφ − L sinφ = d
+    if (d >= D) return 0; let a = 0, b = Math.PI / 2; for (let i = 0; i < 50; i++) { const m = (a + b) / 2; D * Math.cos(m) - L * Math.sin(m) > d ? a = m : b = m; } return a;
+  }
+  function setRoot(q, Hl, Hw) { const h = V3(Hl); R.root.quaternion.copy(q); R.root.position.copy(V3(Hw).sub(h.applyQuaternion(q))); R.root.updateMatrixWorld(true); }
+  function hangAt(h) {
+    if (S.mPlay) machStop(true); const THREE = R.THREE;
+    // จุดที่คลิกเป็นพิกัดบนจอ (ชิ้นอาจถูกแขวน/แยกอยู่) → แปลงกลับเป็นพิกัดชิ้นงานก่อน
+    const lp = h.part.mesh.worldToLocal(h.point.clone()), P = [lp.x, lp.y, lp.z], q0 = R.root.quaternion.clone();
+    plMapOff(); S.parts.forEach(p => { p.mesh.position.set(0, 0, 0); p.edge.position.set(0, 0, 0); }); S.exp = 0;
+    const f = h.face, mc = massCG(visParts()); if (!mc) return; const G = mc.cg;
+    let q = new THREE.Quaternion(), H = P.slice(), kind = 'pt', tilt = 0, jam = false, need = 0;
+    if (f && f.type === 'cyl' && f.inward) {
+      kind = 'hole'; const a = f.axis, L = Math.max(0.01, f.len), base = f.p0, end = f.p1, along = (dot(vsub(end, base), a) >= 0) ? 1 : -1, ax = a.map(x => x * along);
+      const sG = dot(vsub(G, base), ax), rad = vsub(vsub(G, base), ax.map(x => x * sG)), rG = vlen(rad), up0 = rG > 1e-6 ? rad.map(x => -x / rG) : norm(cross(ax, Math.abs(ax[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
+      // ตะขอแตะขอบบนของรู; ถ้าชิ้นเอียงเกินแรงเสียดทาน ชิ้นจะไถลจนตะขอไปอยู่ปลายรูด้านที่ไกลจุดศูนย์ถ่วง
+      let s = Math.max(0, Math.min(L, dot(vsub(P, base), ax))); const ht = rG + f.r; if (Math.abs(sG - s) > 0.2 * ht) s = sG > L / 2 ? 0 : L;
+      need = Math.atan2(sG - s, ht); const lim = wireTilt(2 * f.r, L, PS.hd); tilt = Math.max(-lim, Math.min(lim, need)); jam = Math.abs(need) > lim + 0.02;
+      H = [0, 1, 2].map(k => base[k] + ax[k] * s + up0[k] * f.r);
+      const M = new THREE.Matrix4().makeBasis(V3(ax), V3(cross(up0, ax)), V3(up0)), W = new THREE.Matrix4().makeBasis(cAxis(), upV().cross(cAxis()), upV());
+      q.setFromRotationMatrix(W.multiply(M.transpose()));
+      q.premultiply(new THREE.Quaternion().setFromAxisAngle(upV().cross(cAxis()).normalize(), tilt)); // เอียงให้จุดศูนย์ถ่วงอยู่ใต้ตะขอ
+    } else { // ลวด/ตะขอจับที่จุด: จุดศูนย์ถ่วงอยู่ใต้จุดแขวนพอดี แล้วหันด้านกว้างตามราว
+      const v = norm(vsub(G, P)); q.setFromUnitVectors(V3(v), new THREE.Vector3(0, 0, -1));
+      let xx = 0, yy = 0, xy = 0; visParts().forEach(p => { const A = p.mesh.geometry.attributes.position.array, st = Math.max(1, Math.floor(A.length / 3 / 4000)) * 3; for (let i = 0; i < A.length; i += st) { const w = new THREE.Vector3(A[i] - G[0], A[i + 1] - G[1], A[i + 2] - G[2]).applyQuaternion(q); xx += w.x * w.x; yy += w.y * w.y; xy += w.x * w.y; } });
+      q.premultiply(new THREE.Quaternion().setFromAxisAngle(upV(), (PS.barDir === 'x' ? 0 : Math.PI / 2) - 0.5 * Math.atan2(2 * xy, xx - yy)));
+    }
+    const mass = mc.vol / 1000 * S.dens / 1000, d = PS.hd, W = mass * PHYS.g; // kg, N
+    const sig = 32 * W * 2 * d / (Math.PI * d * d * d) + 4 * W / (Math.PI * d * d);  // ตะขอโค้ง รัศมีแนวแรง 2d
+    const HG = S.hang = { H, kind, r: f && f.r, L: f && f.len, cg: G, q, mass, vol: mc.vol, shell: mc.shell, W, sf: 205 / sig, tilt: Math.abs(tilt) * 180 / Math.PI, jam, need: Math.abs(need) * 180 / Math.PI, noFit: kind === 'hole' && PS.hd >= 2 * f.r, anim: true };
+    setRoot(q, H, H); HG.trap = trapCalc();
+    // แกว่งแบบลูกตุ้มจริงแล้วค่อยหยุดนิ่ง
+    const L1 = Math.max(1, vlen(vsub(G, H))) / 1000, k2 = Math.pow(S.diag / 1000, 2) / 14, w = Math.max(4, Math.min(12, Math.sqrt(PHYS.g * L1 / (L1 * L1 + k2)))), dq = q0.clone().multiply(q.clone().invert()), t0 = performance.now();
+    if (dq.w < 0) dq.set(-dq.x, -dq.y, -dq.z, -dq.w); const ang = 2 * Math.acos(Math.min(1, dq.w)), axs = ang > 1e-4 ? new THREE.Vector3(dq.x, dq.y, dq.z).normalize() : new THREE.Vector3(1, 0, 0);
+    simClearG(); setMode('orbit'); S.tab = 'proc'; S.ptab = 'jig'; drawPane();
+    const done = () => { HG.anim = false; setRoot(q, H, H); jigBuild(); drawPane(); req(); };
+    if (ang < 0.01) return done();
+    const step = () => { if (S.hang !== HG) return; const t = (performance.now() - t0) / 1000; if (t > 2.2) return done(); const amp = ang * Math.exp(-2.1 * t) * Math.cos(w * t); setRoot(new THREE.Quaternion().setFromAxisAngle(axs, amp).multiply(q), H, H); req(); requestAnimationFrame(step); };
+    step();
+  }
+  /* สามเหลี่ยมผิวในพิกัดแขวน: x = ตามราว, y = หน้า-หลัง (เข้าหาอาโนด), z = ขึ้น */
+  const sw = p => PS.barDir === 'x' ? p : [p[1], -p[0], p[2]], unsw = p => PS.barDir === 'x' ? p : [-p[1], p[0], p[2]];
+  function hangTris() {
+    const ps = visParts(), n = ps.reduce((s, p) => s + p.mesh.geometry.index.count, 0), O = new Float64Array(n * 3), v = new R.THREE.Vector3(); let k = 0; const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    ps.forEach(p => { const A = p.mesh.geometry.attributes.position.array, I = p.mesh.geometry.index.array; for (let i = 0; i < I.length; i++) { v.set(A[I[i] * 3], A[I[i] * 3 + 1], A[I[i] * 3 + 2]).applyMatrix4(R.root.matrixWorld); const w = sw([v.x, v.y, v.z]); for (let q = 0; q < 3; q++) { O[k++] = w[q]; if (w[q] < mn[q]) mn[q] = w[q]; if (w[q] > mx[q]) mx[q] = w[q]; } } });
+    return { T: O, mn, mx, sz: mx.map((x, q) => x - mn[q]) };
+  }
+  function trapCalc() { // อากาศค้างตอนจุ่ม / น้ำยาขังตอนยกขึ้น
+    const M = hangTris(), h = Math.max(0.2, Math.cbrt((M.sz[0] + 1) * (M.sz[1] + 1) * (M.sz[2] + 1) / 7e5), Math.max(...M.sz) / 400), n = M.sz.map(s => Math.ceil(s / h) + 4), G = PHYS.grid(M.T, M.mn.map(v => v - 2 * h), n, h);
+    const out = { h, air: 0, pool: 0, marks: [] }; [1, -1].forEach(dir => { const F = PHYS.flood(G, dir), min = Math.max(20, 9 * h * h * h); PHYS.pockets(G, F.trap, dir).filter(p => p.vol > min).forEach((p, i) => { out[dir > 0 ? 'air' : 'pool'] += p.vol / 1000; if (i < 6) { const l = R.root.worldToLocal(V3(unsw(p.p))); out.marks.push({ k: dir > 0 ? 1 : 2, p: [l.x, l.y, l.z], ml: p.vol / 1000 }); } }); });
+    return out;
+  }
+  function jigCalc() {
+    if (!R) return null; const THREE = R.THREE, b = new THREE.Box3(), HG = S.hang;
+    visParts().forEach(p => { p.mesh.updateMatrixWorld(true); b.union(p.mesh.geometry.boundingBox.clone().applyMatrix4(p.mesh.matrixWorld)); });
+    if (HG) { const M = hangTris(), a = unsw(M.mn), c = unsw(M.mx); b.set(new THREE.Vector3(Math.min(a[0], c[0]), Math.min(a[1], c[1]), a[2]), new THREE.Vector3(Math.max(a[0], c[0]), Math.max(a[1], c[1]), c[2])); } if (b.isEmpty()) return null;
+    const dx = b.max.x - b.min.x, dy = b.max.y - b.min.y, dz = b.max.z - b.min.z, along = PS.barDir === 'x' ? dx : dy, across = PS.barDir === 'x' ? dy : dx, Hz = HG ? HG.H[2] : b.max.z, above = Math.max(0, b.max.z - Hz), below = Hz - b.min.z;
+    const hookL = Math.max(25, Math.min(70, dz * 0.25), above + 15), lvH = hookL + below + PS.gap, jt = PS.jt || 'rack', lvMax = Math.max(1, Math.floor((PS.tD - 150 + PS.gap) / lvH)), lv = jt === 'bar' ? 1 : Math.max(1, Math.min(PS.lv, lvMax));
+    const arms = Math.max(1, Math.round(PS.arms || 4)), rad = Math.max(along / 2 + 25, arms > 2 ? (along + PS.gap) / (2 * Math.sin(Math.PI / arms)) : 0, across / 2 + 25) , perBar = jt === 'tree' ? arms : Math.max(0, Math.floor((PS.bar + PS.gap) / (along + PS.gap)));
+    const rows = jt === 'tree' ? Math.max(1, Math.round(PS.rows)) : Math.max(1, Math.min(PS.rows, Math.floor((PS.tW - 100) / (across + PS.gap)) || 1)), n = perBar * lv * rows, warn = [];
+    if (jt !== 'tree' && along > PS.bar) warn.push(T('ชิ้นงานยาวกว่าราวแขวน', 'Part longer than the bar')); if (hookL + below > PS.tD - 150) warn.push(T('ชิ้นงานสูงเกินความลึกบ่อ', 'Part taller than tank depth')); if ((jt === 'tree' ? 2 * rad + across : across) > PS.tW - 100) warn.push(T('ชิ้นงานกว้างเกินบ่อ', 'Part wider than tank')); if (jt !== 'tree' && PS.bar > PS.tL - 200) warn.push(T('ราวแขวนยาวเกินบ่อ', 'Bar longer than tank'));
+    if (PS.lv > lvMax && jt !== 'bar') warn.push(T(`บ่อลึกพอสำหรับ ${lvMax} ชั้น จาก ${PS.lv} ชั้นที่ตั้งไว้`, `Tank depth fits ${lvMax} of ${PS.lv} levels`));
+    let phys = null;
+    if (HG) { const rho = BATH_RHO[PS.pl] || 1.05, air = HG.trap ? HG.trap.air : 0, buoy = (HG.vol / 1000 + air) * rho / 1000, net = HG.mass - buoy; phys = { buoy, net };
+      let Ap = 0; const M = hangTris().T; for (let i = 0; i < M.length; i += 9) Ap += Math.abs((M[i + 3] - M[i]) * (M[i + 7] - M[i + 1]) - (M[i + 6] - M[i]) * (M[i + 4] - M[i + 1])) / 4; phys.v = net > 0 ? Math.sqrt(2 * net * PHYS.g / (rho * 1000 * 1.5 * Math.max(1e-9, Ap * 1e-6))) : 0;
+      if (HG.shell) warn.push(T('ไฟล์นี้มีแต่ผิว ไม่มีเนื้อ น้ำหนักและจุดศูนย์ถ่วงจึงเป็นค่าประมาณ (คิดแผ่นหนา 1 mm)', 'Surface-only file: weight and CG assume 1 mm sheet'));
+      if (HG.noFit) warn.push(T(`ลวดตะขอ Ø${PS.hd} ใหญ่กว่ารู Ø${fmt(2 * HG.r, 2)} เกี่ยวไม่ได้`, `Hook wire Ø${PS.hd} does not fit hole Ø${fmt(2 * HG.r, 2)}`)); else if (HG.jam) warn.push(T(`ชิ้นอยากเอียง ${fmt(HG.need, 0)}° แต่ลวดคับรู เอียงได้แค่ ${fmt(HG.tilt, 0)}° ใช้ลวดเล็กลงหรือเปลี่ยนรู`, `Part wants ${fmt(HG.need, 0)}° tilt; the wire binds at ${fmt(HG.tilt, 0)}°`));
+      if (HG.sf < 2) warn.push(T('ลวดตะขอเล็กไป อาจง้างออก ให้ใช้ลวดใหญ่ขึ้น', 'Hook wire too thin; it may open')); if (net <= 0) warn.push(T('ชิ้นงานลอยในน้ำยา ต้องมัดหรือหนีบ', 'Part floats in the bath; clamp it')); else if (phys.v < 0.1) warn.push(T(`จุ่มช้ากว่า ${fmt(phys.v * 60, 1)} m/นาที ไม่งั้นชิ้นจะลอยหลุดตะขอ`, `Dip slower than ${fmt(phys.v * 60, 1)} m/min or parts lift off`)); }
+    return { b, dx, dy, dz, along, across, perBar, lv, rows, n, warn, hookL, lvH, below, above, jt, arms, rad, phys };
+  }
+  function jigBuild(noZoom) {
+    simClearG(); if (!S.hang || S.hang.anim) return; const J = jigCalc(); if (!J) return;
+    const THREE = R.THREE, G = simG(), H = V3(S.hang.H), pitch = J.along + PS.gap, tree = J.jt === 'tree', n = Math.min(J.perBar, 12), lvN = Math.min(J.lv, 4), ax = xAxis(), ca = cAxis(), z = upV(), d = PS.hd;
+    const green = new THREE.MeshPhongMaterial({ color: 0x2F7D4F, shininess: 60 }), wire = new THREE.MeshPhongMaterial({ color: 0x5B6572, shininess: 70 });
+    const at = (a, c, h) => H.clone().addScaledVector(ax, a).addScaledVector(ca, c).addScaledVector(z, h);
+    const rod = (p, q, r, m) => { const v = q.clone().sub(p), g = new THREE.Mesh(new THREE.CylinderGeometry(r, r, v.length(), 14), m); g.position.copy(p).addScaledVector(v, 0.5); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); G.add(g); return g; };
+    const rB = Math.max(3, Math.min(8, S.diag * 0.03)), off = J.jt === 'bar' ? 0 : J.across / 2 + rB + 14, bz = J.hookL, HL = S.hang.kind === 'hole' ? S.hang.L / 2 + d + 2 : 0;
+    const hook = (o, rot) => { // ตะขอโค้งลอดรู (หรือลวดผูกที่จุด)
+      const P = S.hang.kind === 'hole' ? [[off, bz], [Math.max(HL + d * 2, off * 0.5), bz], [HL + d, bz * 0.55], [HL, d], [HL * 0.5, -d / 2], [-HL * 0.5, -d / 2], [-HL - d, d * 0.8], [-HL - d * 1.6, d * 3]] : off ? [[off, bz], [off * 0.4, bz], [0, bz * 0.6], [0, 0]] : [[0, bz], [0, 0]];
+      const c = new THREE.CatmullRomCurve3(P.map(p => at(0, p[0], p[1]).sub(H)), false, 'centripetal'), m = new THREE.Mesh(new THREE.TubeGeometry(c, 40, d / 2, 8), wire); if (rot) m.quaternion.copy(rot); m.position.copy(o); G.add(m); };
+    if (tree) {
+      const C = at(0, J.rad, 0), bot = -(lvN - 1) * J.lvH - J.below; rod(at(0, J.rad, bz + 60), at(0, J.rad, bot), rB * 1.6, green);
+      for (let l = 0; l < lvN; l++) for (let i = 0; i < J.arms; i++) {
+        const rot = new THREE.Quaternion().setFromAxisAngle(z, i * 2 * Math.PI / J.arms), o = H.clone().sub(C).applyQuaternion(rot).add(C).addScaledVector(z, -l * J.lvH);
+        if (i || l) { const c = R.root.clone(); c.quaternion.premultiply(rot); c.position.sub(C).applyQuaternion(rot).add(C).addScaledVector(z, -l * J.lvH); c.traverse(q => { q.userData.shared = true; }); G.add(c); }
+        rod(C.clone().addScaledVector(z, bz - l * J.lvH), o.clone().addScaledVector(ca.clone().applyQuaternion(rot), off).addScaledVector(z, bz), rB * 0.7, green); hook(o, rot);
+      }
+    } else {
+      const x0 = -pitch / 2, x1 = (n - 1) * pitch + pitch / 2, len = x1 - x0, bot = -(lvN - 1) * J.lvH - (J.jt === 'frame' ? J.below + 15 : J.below * 0.5), top = bz + 50;
+      for (let l = 0; l < lvN; l++) { const h = -l * J.lvH; rod(at(x0, off, bz + h), at(x1, off, bz + h), rB, green);
+        for (let i = 0; i < n; i++) { const o = at(i * pitch, 0, h); if (i || l) { const c = R.root.clone(); c.position.addScaledVector(ax, i * pitch).addScaledVector(z, h); c.traverse(q => { q.userData.shared = true; }); G.add(c); } hook(o); } }
+      const np = J.jt === 'rack' ? Math.max(1, Math.round(len / 350)) : 1;
+      if (J.jt === 'bar') [x0, x1].forEach(x => rod(at(x, 0, bz), at(x, 0, bz + 90), rB * 0.8, green)); else for (let i = 0; i <= np; i++) rod(at(x0 + len * i / np, off, top), at(x0 + len * i / np, off, bot), rB * (J.jt === 'rack' ? 1.6 : 1.2), green);
+      if (J.jt === 'frame') { rod(at(x0, off, top), at(x1, off, top), rB * 1.2, green); rod(at(x0, off, bot), at(x1, off, bot), rB * 1.2, green); }
+    }
+    PS.perJig = J.n; savePS(); G.updateMatrixWorld(true);
+    if (!noZoom) { const bb = new THREE.Box3().setFromObject(G).union(J.b); zoomTo({ min: [bb.min.x, bb.min.y, bb.min.z], max: [bb.max.x, bb.max.y, bb.max.z] }); }
+  }
+  const JKEYS = ['jt', 'bar', 'gap', 'lv', 'rows', 'arms', 'hd', 'tL', 'tW', 'tD'];
+  function jigClick(a) {
+    if (a === 'jigSave') { const i = $('#c3JigN'), nm = i && i.value.trim(); if (!nm) { showToastSafe(T('ใส่ชื่อ JIG ก่อนบันทึก', 'Name the JIG first'), 'error'); if (i) i.focus(); return true; } const o = { name: nm }; JKEYS.forEach(k => o[k] = PS[k]); PS.jigs = (PS.jigs || []).filter(x => x.name !== nm).concat(o); PS.jig = nm; savePS(); drawPane(); showToastSafe(T('บันทึก JIG แล้ว: ', 'JIG saved: ') + esc(nm), 'success'); return true; }
+    if (a === 'jigDel') { PS.jigs = (PS.jigs || []).filter(x => x.name !== PS.jig); PS.jig = ''; savePS(); drawPane(); return true; }
+    return false;
+  }
+  function jigPick(nm) { const o = (PS.jigs || []).find(x => x.name === nm); PS.jig = o ? nm : ''; if (o) JKEYS.forEach(k => { if (o[k] != null) PS[k] = o[k]; }); savePS(); if (S.hang) { S.hang.sf = hookSF(); jigBuild(); } drawPane(); }
+  const hookSF = () => { const d = PS.hd, W = S.hang.W; return 205 / (64 * W / (Math.PI * d * d) + 4 * W / (Math.PI * d * d)); };
+  function paneJig() {
+    const HG = S.hang, J = HG ? jigCalc() : null, jt = PS.jt || 'rack', tr = HG && HG.trap, kg = v => v < 1 ? fmt(v * 1000, 1) + ' g' : fmt(v, 3) + ' kg', opt = (o, v) => Object.keys(o).map(k => `<option value="${k}" ${k === v ? 'selected' : ''}>${o[k]}</option>`).join('');
+    return `<div class="c3-row" style="gap:.3rem;margin:0 0 .4rem"><button class="c3-mini pri" data-m="hang" style="flex:1">${HG ? T('เปลี่ยนจุดแขวน', 'Change hang point') : T('เลือกจุดแขวน', 'Pick hang point')}</button>${HG ? `<button class="c3-mini" data-a="jigOff">${T('ยกเลิกการแขวน', 'Unhang')}</button>` : ''}</div>
+      ${J ? `<dl class="c3-kv"><dt><b>${T('ชิ้นต่อ JIG', 'Pieces / JIG')}</b></dt><dd><b>${J.n}</b> <small>(${J.perBar} × ${J.lv}${T(' ชั้น', ' lv')}${J.rows > 1 ? ' × ' + J.rows : ''})</small></dd><dt>${T('น้ำหนักต่อชิ้น', 'Weight / pc')}</dt><dd>${kg(HG.mass)}</dd><dt>${T('น้ำหนักรวมต่อ JIG', 'Load / JIG')}</dt><dd>${kg(HG.mass * J.n)}</dd><dt>${T('เกี่ยวที่', 'Hook')}</dt><dd>${HG.kind === 'hole' ? T('รู Ø', 'hole Ø') + fmt(2 * HG.r, 2) : T('จุดที่คลิก', 'picked point')}</dd>${HG.kind === 'hole' ? `<dt>${T('ชิ้นเอียงจากแนวตะขอ', 'Tilt')}</dt><dd>${fmt(HG.tilt, 1)}°</dd>` : ''}<dt>${T('น้ำหนักในน้ำยา', 'Weight in bath')}</dt><dd>${J.phys.net > 0 ? kg(J.phys.net) : T('ลอย', 'floats')}</dd><dt>${T('ลวดตะขอรับไหวไหม', 'Hook strength')}</dt><dd>${HG.sf >= 2 ? '✓ ' : '⚠ '}${HG.sf > 99 ? '> 99' : fmt(HG.sf, 1)}× </dd>
+        <dt style="color:#C026D3">${T('อากาศค้างตอนจุ่ม', 'Trapped air')}</dt><dd>${tr.air > 0 ? fmt(tr.air, 2) + ' ml' : T('ไม่มี ✓', 'none ✓')}</dd><dt style="color:#0891B2">${T('น้ำยาขังตอนยกขึ้น', 'Trapped liquid')}</dt><dd>${tr.pool > 0 ? fmt(tr.pool, 2) + ' ml' : T('ไม่มี ✓', 'none ✓')}</dd><dt>${T('พื้นที่ชุบต่อ JIG', 'Plated area / JIG')}</dt><dd>${fmt(J.n * plArea().pl / 1e4, 2)} dm²</dd></dl>
+      ${J.warn.map(w => `<div class="c3-stray" style="margin-top:.4rem">⚠ ${w}</div>`).join('')}${tr.air > 0 || tr.pool > 0 ? `<div class="c3-note">${T('วงกลมบนชิ้นงานคือจุดที่ควรเจาะรูระบาย หรือเปลี่ยนจุดแขวนแล้วดูว่าหายไหม', 'Rings show where to drill a vent/drain; or try another hang point')}</div>` : ''}`
+        : `<div class="c3-note" style="margin-top:0">${T('กดปุ่มแล้วคลิกรูที่จะเกี่ยวตะขอ (หรือจุดใดก็ได้) ชิ้นงานจะแกว่งแล้วห้อยลงตามจุดศูนย์ถ่วง', 'Press, then click the hole (or any point). The part swings and settles with its CG below the hook')}</div>`}
+      <div class="c3-h" style="margin-top:.8rem">${T('แบบ JIG', 'JIG type')}</div>
+      ${(PS.jigs || []).length ? `<div class="c3-row" style="gap:.3rem;margin-bottom:.35rem"><select class="c3-in" data-jigsel style="flex:1"><option value="">${T('— JIG ที่บันทึกไว้ —', '— saved JIGs —')}</option>${PS.jigs.map(x => `<option value="${esc(x.name)}" ${x.name === PS.jig ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>${PS.jig ? `<button class="c3-mini" data-a="jigDel" style="flex:0 0 auto">${T('ลบ', 'Delete')}</button>` : ''}</div>` : ''}
+      <select class="c3-in" data-ps="jt">${opt(JT(), jt)}</select>
+      <div class="c3-pgrid" style="margin-top:.4rem">${jt === 'tree' ? `<label>${T('ตะขอรอบเสา', 'Hooks / level')}${num('arms', PS.arms, 1)}</label>` : `<label>${T('ความยาวราว mm', 'Bar length mm')}${num('bar', PS.bar, 50)}</label>`}<label>${T('ระยะห่างชิ้น mm', 'Gap mm')}${num('gap', PS.gap, 5)}</label>${jt === 'bar' ? '' : `<label>${T('จำนวนชั้น', 'Levels')}${num('lv', PS.lv, 1)}</label>`}<label>${jt === 'tree' ? T('จำนวนเสา', 'Posts') : T('จำนวนแถว', 'Rows')}${num('rows', PS.rows, 1)}</label><label>${T('ลวดตะขอ Ø mm', 'Hook wire Ø')}${num('hd', PS.hd, 0.5)}</label><label>${T('ทิศราว', 'Bar direction')}<select class="c3-in" data-ps="barDir"><option value="x" ${PS.barDir === 'x' ? 'selected' : ''}>X</option><option value="y" ${PS.barDir === 'y' ? 'selected' : ''}>Y</option></select></label><label>${T('บ่อ ยาว', 'Tank L')}${num('tL', PS.tL, 50)}</label><label>${T('บ่อ กว้าง', 'Tank W')}${num('tW', PS.tW, 50)}</label><label>${T('บ่อ ลึก', 'Tank D')}${num('tD', PS.tD, 50)}</label></div>
+      <div class="c3-row" style="gap:.3rem;margin-top:.5rem"><input class="c3-in" id="c3JigN" placeholder="${T('ชื่อ JIG เช่น JIG-A ตะขอ 60', 'JIG name')}" value="${esc(PS.jig || '')}"><button class="c3-mini" data-a="jigSave" style="flex:0 0 auto">${T('บันทึก JIG', 'Save JIG')}</button></div>`;
+  }
+
+  /* ── จำลองการชุบ ── */
+  function refineTris(L) { // แบ่งผิวเป็นสามเหลี่ยมเล็ก เก็บเลขชิ้น/ผิว
+    const pos = [], fc = [], pa = []; visParts().forEach((p, pi) => { const A = p.mesh.geometry.attributes.position.array, I = p.mesh.geometry.index.array; for (let t = 0; t < I.length; t += 3) { const st = [[0, 1, 2].flatMap(k => [A[I[t + k] * 3], A[I[t + k] * 3 + 1], A[I[t + k] * 3 + 2]])], f = p.a.triFace[t / 3];
+      while (st.length) { const a = st.pop(), d = (i, j) => Math.hypot(a[i] - a[j], a[i + 1] - a[j + 1], a[i + 2] - a[j + 2]), e = [d(0, 3), d(3, 6), d(6, 0)], m = e[0] >= e[1] && e[0] >= e[2] ? 0 : e[1] >= e[2] ? 1 : 2; if (e[m] <= L) { for (let q = 0; q < 9; q++) pos.push(a[q]); fc.push(f); pa.push(pi); continue; } const i = m * 3, j = (m + 1) % 3 * 3, k = (m + 2) % 3 * 3, M = [0, 1, 2].map(q => (a[i + q] + a[j + q]) / 2); st.push([a[i], a[i + 1], a[i + 2], ...M, a[k], a[k + 1], a[k + 2]], [...M, a[j], a[j + 1], a[j + 2], a[k], a[k + 1], a[k + 2]]); } } });
+    return { pos, fc, pa };
+  }
+  async function plateSim(cells) {
+    if (!R || !visParts().length) return; if (S.hang && S.hang.anim) { S.hang.anim = false; setRoot(S.hang.q, S.hang.H, S.hang.H); } if (S.exp > 0) { S.exp = 0; simApply(); } plMapOff(true); R.root.updateMatrixWorld(true);
+    const pp = PP(), nom = pp.T, C = plateCalc(), ed = PS.pl !== 'zn', nm = S.file ? S.file.name : '', st = { steps: [T('หาอากาศค้างและน้ำยาขัง', 'Find trapped air and liquid'), T('คำนวณสนามไฟฟ้าในน้ำยา', 'Solve the electric field in the bath'), T('สรุปความหนา', 'Summarise thickness')] };
+    busy(true, nm, T('กำลังจำลองการชุบ…', 'Simulating coating…'), Object.assign({ step: 0, pct: 0 }, st)); await frame();
+    try {
+      const M = hangTris(), trap = (S.hang && S.hang.trap) || trapCalc(), J = jigCalc(), gz = S.hang ? J.lvH - M.sz[2] : PS.gap, gx = Math.max(4, PS.gap), gzz = Math.max(4, gz), px = M.sz[0] + gx, pz = M.sz[2] + gzz, mar = Math.min(pp.ad || 200, Math.max(20, 0.6 * Math.max(px, pz)));
+      const h = Math.cbrt(px * pz * (M.sz[1] + 2 * mar) / (cells || 180000)), n = [Math.max(6, Math.round(px / h)), Math.max(6, Math.round((M.sz[1] + 2 * mar) / h)), Math.max(6, Math.round(pz / h))], cy = (M.mn[1] + M.mx[1]) / 2;
+      const mn = [(M.mn[0] + M.mx[0]) / 2 - n[0] * h / 2, cy - n[1] * h / 2, M.mn[2] - gzz / 2 - (n[2] * h - pz) / 2], G = PHYS.grid(M.T, mn, n, h), af = PHYS.flood(G, 1).trap, wet = new Uint8Array(G.N); for (let i = 0; i < G.N; i++) wet[i] = af[i] ? 0 : 1; await frame();
+      const Atot = totals().area, F = refineTris(Math.max(h * 1.1, Math.sqrt(Atot / 26000))), ns = F.fc.length, S1 = new Float64Array(ns * 7), v = [0, 1, 2].map(() => new R.THREE.Vector3()), ps = visParts(), skip = new Uint8Array(ns);
+      for (let s = 0; s < ns; s++) { for (let k = 0; k < 3; k++) v[k].set(F.pos[s * 9 + k * 3], F.pos[s * 9 + k * 3 + 1], F.pos[s * 9 + k * 3 + 2]).applyMatrix4(R.root.matrixWorld); const a = sw([v[0].x, v[0].y, v[0].z]), b = sw([v[1].x, v[1].y, v[1].z]), c = sw([v[2].x, v[2].y, v[2].z]), N = cross(vsub(b, a), vsub(c, a)), l = Math.hypot(N[0], N[1], N[2]) || 1e-12; for (let k = 0; k < 3; k++) { S1[s * 7 + k] = (a[k] + b[k] + c[k]) / 3; S1[s * 7 + 3 + k] = N[k] / l; } S1[s * 7 + 6] = l / 2; if (plM(ps[F.pa[s]]).has(F.fc[s])) skip[s] = 1; }
+      // รูเล็กกว่าความละเอียดตาราง → ใช้คำตอบทางทฤษฎีของรูแคบ (กระแสลดตามความลึก)
+      const small = []; ps.forEach((p, pi) => p.a.feats.forEach(f => { if (f.kind === 'hole' && 2 * f.r < 4 * h) small.push({ f, pi, set: new Set(f.faces) }); }));
+      const hole = new Int32Array(ns).fill(-1); small.forEach((q, qi) => { for (let s = 0; s < ns; s++) if (F.pa[s] === q.pi && q.set.has(F.fc[s])) hole[s] = qi; });
+      const use = []; for (let s = 0; s < ns; s++) if (!skip[s] && hole[s] < 0) use.push(s); const S2 = new Float64Array(use.length * 7); use.forEach((s, i) => S2.set(S1.subarray(s * 7, s * 7 + 7), i * 7));
+      const kap = Math.max(1e-3, pp.kap) / 10, o = { kap, ad: pp.ad || 200, mar: n[1] * h / 2 - M.sz[1] / 2, min: C.time }; let last = Date.now(), tk = 0; const tick = async () => { if (Date.now() - last > 60) { tk++; busy(true, nm, T('คำนวณสนามไฟฟ้าในน้ำยา…', 'Solving the electric field…'), { step: 1, pct: 1 - Math.exp(-tk / 40) }); await frame(); last = Date.now(); } };
+      if (ed) { const kv = pp.mgc / 1000 / pp.den * 1e-6, ramp = Math.min(30, o.min * 15), t = o.min * 60 - ramp / 2, Rb = o.ad / 1000 / kap; Object.assign(o, { kind: 'ed', V: pp.V, kv, ramp, R0: 0, rho: 2 * (kv * pp.V * t - Rb * nom * 1e-6) / (nom * nom * 1e-12) }); if (!(o.rho > 0)) { showToastSafe(T('แรงดัน/เวลานี้สร้างฟิล์มหนาตามที่ตั้งไม่ได้ ลองเพิ่มแรงดันหรือเวลา', 'This voltage/time cannot build the target film'), 'error'); return; } }
+      else Object.assign(o, { kind: 'zn', cd: pp.cd, b: pp.type === 'acid' ? 0.051 : 0.075, eff: pp.type === 'acid' ? () => pp.ce / 100 : i => Math.min(0.97, pp.ce / 100 * Math.pow(Math.max(0.02, i / pp.cd), -0.25)) });
+      const Rz = await PHYS.plate(G, wet, S2, o, tick), val = new Float64Array(ns); use.forEach((s, i) => { val[s] = Rz.cell[i] >= 0 ? Rz.thk[i] : 0; });
+      busy(true, nm, T('สรุปความหนา…', 'Summarising…'), { step: 2, pct: 1 }); await frame();
+      const inAir = p => { const I = p.map((x, k) => Math.round((x - G.o[k]) / h)); return I.every((x, k) => x >= 0 && x < n[k]) && af[I[0] + I[1] * n[0] + I[2] * G.st[2]]; }, H0 = getBVH();
+      small.forEach((q, qi) => { const f = q.f, ax = norm(vsub(f.p1, f.p0)), L = Math.max(1e-3, vlen(vsub(f.p1, f.p0))), mid = f.p0.map((x, k) => (x + f.p1[k]) / 2), w = p => { const z = V3(p).applyMatrix4(R.root.matrixWorld); return sw([z.x, z.y, z.z]); };
+        const end = [[f.p0, -1], [f.p1, 1]].map(([p, sg]) => { const hit = bvhRay(H0, mid, ax.map(x => x * sg), L / 2 + Math.max(h, f.r)); if (hit >= 0) return null; const W = w(p); let A = 0, B = 0; use.forEach((s, i) => { if (Rz.cell[i] < 0) return; const d = Math.hypot(S1[s * 7] - W[0], S1[s * 7 + 1] - W[1], S1[s * 7 + 2] - W[2]); if (d < f.r + 2.5 * h && d > f.r * 0.8) { const a = S1[s * 7 + 6]; A += a; B += a * val[s]; } }); return A ? B / A : null; });
+        const m = Math.max(end[0] || 0, end[1] || 0), Rf = ed ? o.rho * m * 1e-6 / 2 : o.b / Math.max(1, pp.cd * 100 * m / nom), lam = Math.sqrt(kap * f.r / 1000 * Rf / 2) * 1000, sh = x => Math.sinh(Math.min(40, x)), ch = x => Math.cosh(Math.min(40, x));
+        for (let s = 0; s < ns; s++) if (hole[s] === qi && !skip[s]) { const c = [0, 1, 2].map(k => (F.pos[s * 9 + k] + F.pos[s * 9 + 3 + k] + F.pos[s * 9 + 6 + k]) / 3), z = Math.max(0, Math.min(L, dot(vsub(c, f.p0), ax))); if (!m || inAir([S1[s * 7], S1[s * 7 + 1], S1[s * 7 + 2]])) { val[s] = 0; continue; }
+          val[s] = end[0] != null && end[1] != null ? (end[0] * sh((L - z) / lam) + end[1] * sh(z / lam)) / sh(L / lam) : (end[0] != null ? end[0] * ch((L - z) / lam) : end[1] * ch(z / lam)) / ch(L / lam); } });
+      const out = { nom, trap, lo: nom * 0.4, hi: nom * 1.6, h, A: 0, sum: 0, min: Infinity, air: 0, zn: !ed, bal: o.bal }, sig = [];
+      for (let s = 0; s < ns; s++) { if (skip[s]) continue; const a = S1[s * 7 + 6]; out.A += a; out.sum += a * val[s]; if (val[s] < nom * 0.02) { out.air += a; continue; } if (val[s] < out.min) out.min = val[s]; const f = ps[F.pa[s]].a.faces[F.fc[s]]; if (!(f && f.type === 'cyl' && f.inward && f.r < 10)) sig.push([val[s], a]); }
+      sig.sort((x, y) => x[0] - y[0]); const At = sig.reduce((s, x) => s + x[1], 0), pc = q => { let c = 0; for (const x of sig) { c += x[1]; if (c >= q * At) return x[0]; } return 0; }; out.p5 = pc(0.05); out.p95 = pc(0.95); let lw = 0; for (let s = 0; s < ns; s++) if (!skip[s] && val[s] < 0.8 * nom) lw += S1[s * 7 + 6]; out.low = lw / out.A * 100; out.avg = out.sum / out.A; if (!isFinite(out.min)) out.min = 0;
+      if (!ed && out.p5 > 0) { out.need = C.time * nom / out.p5; out.needAvg = out.avg * nom / out.p5; } out.time = C.time;
+      // เฉลี่ยสีตามจุดร่วมในผิวเดียวกันให้เนียน
+      const K = new Map(), acc = [], key = new Int32Array(ns * 3); for (let s = 0; s < ns; s++) for (let k = 0; k < 3; k++) { const i = s * 9 + k * 3, q = F.pa[s] + '|' + F.fc[s] + '|' + Math.round(F.pos[i] * 200) + ',' + Math.round(F.pos[i + 1] * 200) + ',' + Math.round(F.pos[i + 2] * 200); let j = K.get(q); if (j == null) { j = acc.length / 2; K.set(q, j); acc.push(0, 0); } key[s * 3 + k] = j; const a = S1[s * 7 + 6]; acc[j * 2] += a * val[s]; acc[j * 2 + 1] += a; }
+      const col = new Float32Array(ns * 9); for (let s = 0; s < ns; s++) for (let k = 0; k < 3; k++) { const j = key[s * 3 + k], x = acc[j * 2] / (acc[j * 2 + 1] || 1), c = skip[s] ? [0.98, 0.75, 0.55] : val[s] < nom * 0.02 ? [0.75, 0.15, 0.83] : mixCol(x, out.lo, nom, out.hi); col.set(c, s * 9 + k * 3); }
+      const g = new R.THREE.BufferGeometry(); g.setAttribute('position', new R.THREE.BufferAttribute(new Float32Array(F.pos), 3)); g.setAttribute('color', new R.THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+      R.plSG = new R.THREE.Mesh(g, new R.THREE.MeshPhongMaterial({ vertexColors: true, side: R.THREE.DoubleSide, shininess: 15, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes: S.clip.axis ? [R.clipPlane] : [] })); R.plSG.raycast = () => {}; R.root.add(R.plSG);
+      out.val = val; S.plMap = out; applyLook(); if (S.hang) jigBuild(true); S.tab = 'proc'; S.ptab = 'plate'; drawPane();
+    } finally { busy(false); }
+  }
+  function plResHtml(M) {
+    if (!M) return `<div class="c3-note">${T('คำนวณการกระจายกระแสในน้ำยาตามรูปทรงจริง ท่าที่แขวน และระยะห่างชิ้นบน JIG แล้วระบายสีความหนาบนชิ้นงาน', 'Solves the current distribution for the real shape, hanging pose and JIG spacing, then colours the thickness')}</div>`;
+    const tr = M.trap, r = (a, b, s) => `<dt${s ? ` style="${s}"` : ''}>${a}</dt><dd>${b}</dd>`;
+    return `<div class="c3-legend"><i style="background:linear-gradient(90deg,#2563EB,#22C55E 50%,#EF4444)"></i><span>≤ ${fmt(M.lo, 1)}</span><span>${fmt(M.nom, 1)} µm</span><span>≥ ${fmt(M.hi, 1)}</span></div>
+      <dl class="c3-kv">${r('<b>' + T('ความหนาเฉลี่ย', 'Average') + '</b>', '<b>' + fmt(M.avg, 1) + ' µm</b>')}${r(T('ช่วงความหนา (90% ของผิว)', 'Range (90% of surface)'), fmt(M.p5, 1) + ' – ' + fmt(M.p95, 1) + ' µm')}${r(T('บางสุด (ในรู/ซอก)', 'Thinnest (holes/recesses)'), fmt(M.min, 1) + ' µm')}${r(T('ผิวที่บางกว่า 80% ของสเปก', 'Below 80% of spec'), fmt(M.low, 1) + ' %')}${M.air > 0 ? r(T('ผิวที่ชุบไม่ติด', 'Uncoated'), fmt(M.air / 1e4, 3) + ' dm²', 'color:#C026D3') : ''}${r(T('อากาศค้าง / น้ำยาขัง', 'Trapped air / liquid'), fmt(tr.air, 1) + ' / ' + fmt(tr.pool, 1) + ' ml')}</dl>
+      ${M.h > 10 ? `<div class="c3-stray" style="margin-top:.4rem">${T(`ชิ้นใหญ่มาก คำนวณละเอียดได้ ${fmt(M.h, 0)} mm ต่อช่อง ค่าในซอกเล็กกว่านี้เป็นค่าประมาณ ควรเปิดคำนวณทีละชิ้น`, `Very large model: ${fmt(M.h, 0)} mm grid, smaller recesses are approximate. Simulate parts one at a time.`)}</div>` : ''}
+      ${M.zn && M.need ? `<div class="c3-stray" style="margin-top:.4rem;border-color:var(--c-line);background:var(--c-soft)">${T(`ถ้าลูกค้ากำหนด <b>ขั้นต่ำ ${fmt(M.nom, 0)} µm</b> บน 95% ของผิว ต้องชุบ <b>${fmt(M.need, 0)} นาที</b> (เฉลี่ยจะเป็น ${fmt(M.needAvg, 1)} µm) ไม่ใช่ ${fmt(M.time, 0)} นาที`, `For a <b>minimum of ${fmt(M.nom, 0)} µm</b> on 95% of the surface plate for <b>${fmt(M.need, 0)} min</b> (average ${fmt(M.needAvg, 1)} µm), not ${fmt(M.time, 0)} min`)}</div>` : ''}
+      <div class="c3-row" style="gap:.3rem;margin-top:.5rem"><input class="c3-in" id="c3PlMeas" type="number" min="0" step="0.1" placeholder="${T('ค่าเฉลี่ยที่วัดได้จริง µm', 'Measured average µm')}"><button class="c3-mini" data-a="plCal" style="flex:0 0 auto">${T('ปรับเทียบ', 'Calibrate')}</button></div>
+      <div class="c3-note">${T('อยากให้ตรงกับบ่อของโรงงาน: ชุบชิ้นจริง 1 JIG วัดความหนาหลายจุด ใส่ค่าเฉลี่ย แล้วกดปรับเทียบ ระบบจะปรับค่าของบ่อให้', 'To match your line: plate one real JIG, measure several points, enter the average and calibrate')}</div>`;
+  }
+  function plCal() {
+    const v = parseFloat(($('#c3PlMeas') || {}).value), M = S.plMap, p = PP(); if (!(v > 0) || !M) { showToastSafe(T('ใส่ความหนาเฉลี่ยที่วัดได้ก่อน', 'Enter the measured average first'), 'error'); return; } const k = v / M.avg;
+    if (M.zn) { const c = p.ce * k; if (c > 100) { showToastSafe(T('ค่าที่วัดได้สูงกว่าที่กระแสนี้จะชุบได้ ตรวจกระแส เวลา หรือพื้นที่อีกครั้ง', 'Measured value exceeds the Faraday limit; check current, time or area'), 'error'); return; } p.ce = +c.toFixed(1); } else p.T = +(p.T * k).toFixed(1);
+    savePS(); plateSim();
+  }
   /* ══ แผ่นคลี่ → วงตัด (ใช้ทั้งภาพจำลองเลเซอร์และไฟล์ DXF) ══ */
   // ขอบตัดจริง = ขอบสามเหลี่ยมผิวบนของแผ่นคลี่ที่ไม่มีคู่ จึงไม่รวมเส้นสัมผัสของส่วนโค้งพับ
   function flatLoops(sh) {
@@ -43434,7 +43657,7 @@ postMessage({id:d.id,root:r.root,meshes:ms},tr);});};`;
     try { new MutationObserver(() => { if (R && S.parts.length) { applyLook(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(install, 0)); else setTimeout(install, 0);
-  window.CAD3D = { S, D, PS, dVal, cubeRender, analyzeMesh, openFile, buildSheet, machPlan, sheetInfo, flatLoops, flatDxf, quote, quoteText, plateSim, hangAt, simReset, hit, edgePick, get R() { return R; } };
+  window.CAD3D = { S, D, PS, dVal, cubeRender, analyzeMesh, openFile, buildSheet, machPlan, sheetInfo, flatLoops, flatDxf, quote, quoteText, plateSim, hangAt, jigCalc, trapCalc, massCG, PHYS, PP, simReset, hit, edgePick, get R() { return R; } };
 })();
 </script>
 <script id="boot-end">(function(){function go(){setTimeout(function(){requestAnimationFrame(function(){window.__bootDone&&window.__bootDone();});},80);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script>
