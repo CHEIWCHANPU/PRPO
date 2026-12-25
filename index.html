@@ -9103,6 +9103,19 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
  <div class="page" id="page-manual">
  <style>
  .manual-cat-btn.active { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
+ /* คลิป YouTube: รูปปกบนการ์ด + ตัวอย่างในฟอร์ม + หน้าต่างเล่นคลิป */
+ .mnl-yt-thumb { position:relative; display:block; width:auto; height:auto !important; aspect-ratio:16/9; flex-shrink:0; margin:-1.1rem -1.2rem 0.9rem; padding:0; border:0; border-bottom:1px solid var(--border); background:#10141c; overflow:hidden; border-radius:14px 14px 0 0 !important; cursor:pointer; font:inherit; }
+ .mnl-yt-thumb img { position:absolute; inset:0; width:100%; height:100% !important; object-fit:cover; object-position:center !important; display:block; }
+ .mnl-yt-none { position:absolute; left:0; right:0; bottom:.7rem; text-align:center; color:#aeb6c4; font-size:.777rem; }
+ .mnl-yt-play { position:absolute; right:.6rem; bottom:.6rem; width:40px; height:28px; border-radius:8px; background:#e60012; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,.4); }
+ .mnl-yt-play svg { width:18px; height:18px; fill:#fff; }
+ .mnl-yt-thumb:focus-visible { outline:3px solid var(--accent); outline-offset:-3px; }
+ #m-youtube-preview { display:none; align-items:center; gap:.7rem; margin-top:.5rem; font-size:.777rem; color:var(--muted); }
+ #m-youtube-preview.on { display:flex; }
+ #m-youtube-preview.bad { color:var(--danger); }
+ #m-youtube-preview img { width:128px; height:72px !important; object-fit:cover; border-radius:6px; background:#10141c; flex-shrink:0; }
+ #manualVideoOverlay .mnl-video-box { position:relative; width:100%; aspect-ratio:16/9; max-height:calc(100dvh - 9rem); background:#000; }
+ #manualVideoOverlay iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
  </style>
  <div class="toolbar" style="margin-bottom:0.9rem;flex-wrap:wrap;gap:0.6rem">
  <div class="search-box" style="max-width:300px">
@@ -9116,7 +9129,7 @@ html body .topbar.tb2 .account-pill .account-pill-label { max-width: 190px !impo
  <button class="btn btn-ghost manual-cat-btn" data-cat="อื่นๆ" onclick="setManualCategoryFilter('อื่นๆ', this)" style="padding:0.4rem 0.9rem;font-size: 0.777rem">อื่นๆ</button>
  </div>
  <button class="btn btn-ghost mnl-folder-btn" onclick="openManualFolder(this)" style="margin-left:auto" title="เปิดโฟลเดอร์เก็บไฟล์ PDF ใน Google Drive "><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg> โฟลเดอร์ Google Drive</button>
- <button class="btn btn-primary" onclick="openManualModal()">+ อัพโหลดคู่มือ (PDF)</button>
+ <button class="btn btn-primary" onclick="openManualModal()">+ เพิ่มคู่มือ (PDF / YouTube)</button>
  </div>
  <div id="manualGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1rem"></div>
  </div>
@@ -15183,7 +15196,63 @@ function toManualEmbedUrl(url) {
  return url;
 }
 
+/* ── คลิป YouTube ของคู่มือ ──
+ เก็บลิงก์ไว้ในคอลัมน์ "แท็ก" ของชีต MANUALS (Apps Script เดิมรองรับอยู่แล้ว ไม่ต้องแก้ .gs)
+ แท็กอื่นที่มีอยู่ก่อนจะคงไว้ คั่นด้วยเว้นวรรค */
+function parseYoutubeUrl(text) {
+ const raw = String(text || '').trim();
+ if (!raw) return null;
+ let u;
+ try { u = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw); } catch (e) { return null; }
+ const host = u.hostname.toLowerCase().replace(/^(www|m|music)\./, '');
+ let id = '';
+ if (host === 'youtu.be') id = u.pathname.split('/')[1] || '';
+ else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+ const p = u.pathname.split('/');
+ id = /^(shorts|embed|live|v)$/.test(p[1] || '') ? (p[2] || '') : (u.searchParams.get('v') || '');
+ }
+ if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
+ const t = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(u.searchParams.get('t') || u.searchParams.get('start') || '');
+ const start = t ? (+t[1] || 0) * 3600 + (+t[2] || 0) * 60 + (+t[3] || 0) : 0;
+ return { id, start, url: 'https://youtu.be/' + id + (start ? '?t=' + start : '') };
+}
+function manualYtFromTags(tags) {
+ for (const w of String(tags || '').split(/[\s,]+/)) { const y = /youtu/i.test(w) && parseYoutubeUrl(w); if (y) return y; }
+ return null;
+}
+function manualTagsWithYt(tags, yt) {
+ const s = String(tags || '');
+ const rest = s.split(/([\s,]+)/).filter(w => !(/youtu/i.test(w) && parseYoutubeUrl(w))).join('').trim().replace(/^,+|,+$/g, '').trim();
+ return [rest, yt ? yt.url : ''].filter(Boolean).join(' ');
+}
+function previewManualYoutube() {
+ const box = document.getElementById('m-youtube-preview');
+ const val = document.getElementById('m-youtube').value.trim();
+ const yt = parseYoutubeUrl(val);
+ box.classList.toggle('on', !!val);
+ box.classList.toggle('bad', !!val && !yt);
+ if (!val) box.innerHTML = '';
+ else if (!yt) box.textContent = 'ลิงก์นี้ไม่ใช่ลิงก์คลิป YouTube กรุณาคัดลอกจากปุ่ม "แชร์" ใต้คลิป';
+ else box.innerHTML = `<img src="https://i.ytimg.com/vi/${yt.id}/hqdefault.jpg" alt="" referrerpolicy="no-referrer"><span>รูปปกนี้จะขึ้นบนการ์ดคู่มือ</span>`;
+}
+function viewManualVideo(id) {
+ const item = manuals.find(m => String(m.id) === String(id));
+ const yt = item && manualYtFromTags(item.tags);
+ if (!yt) return;
+ document.getElementById('manualVideoTitle').textContent = item.title;
+ document.getElementById('manualVideoOpenTab').href = yt.url;
+ // ต้องส่ง referrer ให้ YouTube ไม่เช่นนั้นจะขึ้น Error 153
+ document.getElementById('manualVideoBox').innerHTML = `<iframe src="https://www.youtube.com/embed/${yt.id}?autoplay=1&rel=0&playsinline=1${yt.start ? '&start=' + yt.start : ''}" title="คลิปสอนงาน" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+ document.getElementById('manualVideoOverlay').classList.add('open');
+ if (WEB_APP_URL && item.id) fetch(WEB_APP_URL + '?action=viewManual&id=' + encodeURIComponent(item.id)).catch(() => {});
+}
+function closeManualVideo() {
+ document.getElementById('manualVideoOverlay').classList.remove('open');
+ document.getElementById('manualVideoBox').innerHTML = ''; // หยุดเสียงคลิปทันที
+}
+
 function openManualModal(id) {
+ document.getElementById('m-youtube').value = '';
  document.getElementById('m-id').value = id || '';
  document.getElementById('m-fileName').value = '';
  document.getElementById('m-file').value = '';
@@ -15199,18 +15268,20 @@ function openManualModal(id) {
  document.getElementById('m-category').value = m.category || 'คู่มือการทำงาน';
  document.getElementById('m-note').value = m.note || '';
  document.getElementById('m-fileName').value = m.fileName || '';
+ document.getElementById('m-youtube').value = (manualYtFromTags(m.tags) || {}).url || '';
  statusEl.innerHTML = m.url
  ? `ไฟล์เดิม — "${m.fileName || 'ไฟล์ PDF'}" <a href="${m.url}" target="_blank" style="color:var(--accent);text-decoration:none">เปิดดู →</a> — การแก้ไขนี้ปรับได้เฉพาะข้อมูล ไม่แทนที่ไฟล์ (ถ้าต้องการเปลี่ยนไฟล์ ให้ลบแล้วอัพโหลดใหม่)`
  : 'ไม่มีไฟล์แนบ';
  if (fileWrap) fileWrap.style.display = 'none'; // Apps Script ฝั่ง update ยังไม่รองรับแทนที่ไฟล์
  } else {
- document.getElementById('manualModalTitle').textContent = 'อัพโหลดคู่มือการทำงาน';
+ document.getElementById('manualModalTitle').textContent = 'เพิ่มคู่มือการทำงาน';
  document.getElementById('m-title').value = '';
  document.getElementById('m-category').value = 'คู่มือการทำงาน';
  document.getElementById('m-note').value = '';
  statusEl.textContent = 'เลือกไฟล์ PDF เพื่ออัพโหลด (ไม่เกิน 20MB)';
  if (fileWrap) fileWrap.style.display = '';
  }
+ previewManualYoutube();
  document.getElementById('manualModalOverlay').classList.add('open');
 }
 
@@ -15257,17 +15328,23 @@ async function saveManual() {
  const isEdit = !!id;
 
  if (!title) { showToast('กรุณากรอกชื่อคู่มือ', 'error'); return; }
- if (!isEdit && !manualPendingBase64) { showToast('กรุณาเลือกไฟล์ PDF ก่อนบันทึก', 'error'); return; }
+ const ytText = document.getElementById('m-youtube').value.trim();
+ const yt = parseYoutubeUrl(ytText);
+ if (ytText && !yt) { showToast('ลิงก์ YouTube ไม่ถูกต้อง', 'error'); return; }
+ if (!isEdit && !manualPendingBase64 && !yt) { showToast('กรุณาใส่ลิงก์ YouTube หรือเลือกไฟล์ PDF ก่อนบันทึก', 'error'); return; }
+ const editing = isEdit ? manuals.find(m => String(m.id) === String(id)) : null;
+ if (isEdit && editing && !editing.url && !yt) { showToast('คู่มือนี้ไม่มีไฟล์ PDF จึงต้องมีลิงก์ YouTube', 'error'); return; }
+ const tags = manualTagsWithYt(editing ? editing.tags : '', yt);
  if (!WEB_APP_URL) { showToast('กรุณาตั้งค่า Web App URL ก่อน (หน้า Setup)', 'error'); return; }
 
  const category = document.getElementById('m-category').value;
  const description = document.getElementById('m-note').value.trim();
 
  const body = isEdit
- ? { action: 'editManual', id, title, category, description }
+ ? { action: 'editManual', id, title, category, description, tags }
  : {
  action: 'addManual', title, category, description,
- tags: '', version: 'v1.0', status: 'ใช้งาน',
+ tags, version: 'v1.0', status: 'ใช้งาน',
  fileName: document.getElementById('m-fileName').value,
  base64: manualPendingBase64
  };
@@ -15275,7 +15352,7 @@ async function saveManual() {
  // แก้ไข (ไม่มีไฟล์แนบใหม่) → อัปเดตหน้าจอทันทีแบบ optimistic ไม่ต้องรอเซิร์ฟเวอร์
  if (isEdit) {
  const idx = manuals.findIndex(m => String(m.id) === String(id));
- if (idx >= 0) manuals[idx] = { ...manuals[idx], title, category, note: description };
+ if (idx >= 0) manuals[idx] = { ...manuals[idx], title, category, note: description, tags };
  closeManualModal(); renderManuals();
  addHistoryLog('edit', title, category, 'คู่มือการทำงาน: แก้ไขข้อมูล');
  }
@@ -15291,15 +15368,15 @@ async function saveManual() {
  // เพิ่มใหม่ (มีการอัปโหลดไฟล์จริง) → ต้องรอผลอัปโหลดก่อน แล้วเติมเข้ารายการทันที ไม่ต้องโหลดทั้งชุดซ้ำ
  closeManualModal();
  manuals.push(mapManualRow(json.data || {
- 'ID': json.id, 'ชื่อคู่มือ': title, 'หมวดหมู่': category, 'รายละเอียด': description,
- 'ชื่อไฟล์': body.fileName, 'ลิงก์ไฟล์': json.fileUrl || json.url || '', 'สถานะ': 'ใช้งาน'
+ 'ID': json.id, 'ชื่อคู่มือ': title, 'หมวดหมู่': category, 'รายละเอียด': description, 'แท็ก': tags,
+ 'ชื่อไฟล์': body.fileName, 'FILE_ID': json.fileId || '', 'ลิงก์ไฟล์': json.fileUrl || json.url || '', 'สถานะ': 'ใช้งาน'
  }));
  renderManuals();
  addHistoryLog('add', title, category, 'คู่มือการทำงาน: เพิ่มคู่มือใหม่');
- showResultModal('อัพโหลดคู่มือสำเร็จ', 'success');
+ showResultModal('เพิ่มคู่มือสำเร็จ', 'success');
  } catch (err) {
  if (isEdit) { showResultModal('บันทึกไม่สำเร็จ', 'error', err.message); return; }
- showResultModal('อัพโหลดคู่มือไม่สำเร็จ', 'error', err.message);
+ showResultModal('เพิ่มคู่มือไม่สำเร็จ', 'error', err.message);
  }
 }
 
@@ -15360,12 +15437,19 @@ function renderManuals() {
  );
  if (!list.length) {
  grid.innerHTML = '<div style="color:var(--muted);font-size: 0.892rem;padding:2rem 0;text-align:center;grid-column:1/-1">' +
- (manuals.length ? 'ไม่พบคู่มือที่ค้นหา' : 'ยังไม่มีคู่มือการทำงาน — กด "+ อัพโหลดคู่มือ (PDF)" เพื่อเริ่มต้น') + '</div>';
+ (manuals.length ? 'ไม่พบคู่มือที่ค้นหา' : 'ยังไม่มีคู่มือการทำงาน — กด "+ เพิ่มคู่มือ (PDF / YouTube)" เพื่อเริ่มต้น') + '</div>';
  return;
  }
  grid.innerHTML = list.map(m => {
+ const yt = manualYtFromTags(m.tags);
  const dateStr = m.uploadedAt ? new Date(m.uploadedAt).toLocaleDateString('th-TH', { year:'numeric', month:'short', day:'numeric' }) : '';
- const thumbHtml = m.fileId
+ const thumbHtml = yt
+ ? `<button type="button" class="manual-thumb mnl-yt-thumb" onclick="viewManualVideo('${m.id}')" aria-label="ดูคลิปสอนงาน">
+ <span class="mnl-yt-none">ไม่พบรูปปกคลิป</span>
+ <img src="https://i.ytimg.com/vi/${yt.id}/hqdefault.jpg" loading="lazy" alt="" referrerpolicy="no-referrer" onerror="this.remove()">
+ <span class="mnl-yt-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>
+ </button>`
+ : m.fileId
  ? `<div class="manual-thumb" style="margin:-1.1rem -1.2rem 0.9rem;height:150px;background:var(--surface2);display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:4px 14px 0 0;border-bottom:1px solid var(--border)">
  <img src="https://drive.google.com/thumbnail?id=${m.fileId}&sz=w500" loading="lazy" alt="หน้าแรก ${m.title}" style="width:100%;height:100%;object-fit:cover;object-position:top center;display:block"
  onerror="this.parentElement.innerHTML='<span style=&quot;font-size:2.6rem;opacity:.5&quot;>${manualCategoryIcon(m.category)}</span>'">
@@ -15391,8 +15475,9 @@ function renderManuals() {
  ${m.note ? `<div class="supplier-field"><span style="color:var(--muted);font-size: 0.777rem">${m.note}</span></div>` : ''}
  ${dateStr ? `<div class="supplier-field"> อัพโหลดเมื่อ: <span class="supplier-field-val">${dateStr}</span></div>` : ''}
  <div style="display:flex;gap:0.5rem;margin-top:0.7rem">
- <button class="btn btn-primary" style="flex:1;padding:0.5rem;font-size: 0.819rem" onclick="viewManual('${m.id}')">เปิดดู PDF</button>
- <a class="btn btn-ghost" style="padding:0.5rem 0.8rem;font-size: 0.819rem" href="${m.url}" target="_blank" rel="noopener" title="ดาวน์โหลด / เปิดในแท็บใหม่">⬇</a>
+ ${yt ? `<button class="btn btn-primary" style="flex:1;padding:0.5rem;font-size: 0.819rem" onclick="viewManualVideo('${m.id}')">▶ ดูคลิป</button>` : ''}
+ ${m.url || !yt ? `<button class="btn ${yt ? 'btn-ghost' : 'btn-primary'}" style="flex:1;padding:0.5rem;font-size: 0.819rem" onclick="viewManual('${m.id}')">เปิดดู PDF</button>
+ <a class="btn btn-ghost" style="padding:0.5rem 0.8rem;font-size: 0.819rem" href="${m.url}" target="_blank" rel="noopener" title="ดาวน์โหลด / เปิดในแท็บใหม่">⬇</a>` : ''}
  </div>
  </div>`;
  }).join('');
@@ -18540,7 +18625,12 @@ function renderLeaderboard() {
  </div>
  <div class="form-group full"><label class="form-label">หมายเหตุ</label><input type="text" class="form-input" id="m-note" placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)"></div>
  <div class="form-group full">
- <label class="form-label">ไฟล์ PDF *</label>
+ <label class="form-label" for="m-youtube">ลิงก์คลิป YouTube</label>
+ <input type="url" class="form-input" id="m-youtube" placeholder="วางลิงก์ เช่น https://youtu.be/..." autocomplete="off" oninput="previewManualYoutube()">
+ <div id="m-youtube-preview" aria-live="polite"></div>
+ </div>
+ <div class="form-group full">
+ <label class="form-label">ไฟล์ PDF (ไม่ต้องแนบถ้าใส่ลิงก์ YouTube แล้ว)</label>
  <input type="file" id="m-file" class="form-input" style="padding:0.5rem" accept=".pdf,application/pdf" onchange="handleManualFileUpload(event)">
  <div id="manualFile-status" style="margin-top:0.5rem;font-size: 0.777rem;color:var(--muted)">เลือกไฟล์ PDF เพื่ออัพโหลด (ไม่เกิน 20MB)</div>
  </div>
@@ -18583,6 +18673,20 @@ function renderLeaderboard() {
  <button class="btn btn-ghost" onclick="closeCsEditModal()">ยกเลิก</button>
  <button class="btn btn-primary" onclick="saveCsEdit()">บันทึก</button>
  </div>
+ </div>
+</div>
+
+<!-- WORK MANUAL: YOUTUBE VIDEO MODAL -->
+<div class="modal-overlay" id="manualVideoOverlay">
+ <div class="modal" style="max-width:1040px;width:94vw">
+ <div class="modal-header">
+ <div class="modal-title" id="manualVideoTitle">คลิปสอนงาน</div>
+ <div style="display:flex;align-items:center;gap:0.5rem;flex-shrink:0">
+ <a id="manualVideoOpenTab" href="#" target="_blank" rel="noopener" class="btn btn-ghost" style="padding:0.35rem 0.8rem;font-size: 0.777rem">↗ เปิดใน YouTube</a>
+ <button class="modal-close" onclick="closeManualVideo()" aria-label="ปิด"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+ </div>
+ </div>
+ <div class="modal-body" style="padding:0"><div class="mnl-video-box" id="manualVideoBox"></div></div>
  </div>
 </div>
 
