@@ -29772,6 +29772,8 @@ html.mkm-lock,html.mkm-lock body{overflow:hidden !important}
     var quiet = false; try { quiet = !!(init && typeof init.body === 'string' && /"_quiet"\s*:\s*1/.test(init.body)); } catch (e) {}
     if (quiet) return prev.apply(this, arguments);
     var isWrite = a ? (WRITE.test(a) && !SKIP.test(a)) : (method === 'POST' && !!(init && typeof init.body === 'string') && !/"action"\s*:\s*"(get|list|auth(Check|Login))/i.test(init.body));
+    // คู่มือแบบลิงก์ YouTube (ไม่มีไฟล์ PDF) ไม่มีหน้าต่างอัปโหลดของตัวเอง → ใช้ popup นี้
+    if (a === 'addManual' && init && typeof init.body === 'string' && /"base64"\s*:\s*""/.test(init.body)) isWrite = true;
     if (!isWrite) return prev.apply(this, arguments);
     var k = kind(a), p;
     start(k);
